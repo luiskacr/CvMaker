@@ -136,3 +136,6 @@ En Vacante → Entrevista, después de preparar las preguntas. Configurable para
 - **Retroalimentación:** al final (una sola consulta, recomendado), en cada respuesta (una por respuesta) o sin IA.
 - **Preguntas:** 3, 5, 8 o todas, tomadas de la preparación (sin costo de IA), en orden aleatorio; cronómetro con aviso pasados 2,5 minutos.
 - Cada simulacro queda guardado con respuestas, tiempos y evaluación (general, por pregunta y las 3 cosas a practicar). Sin puntajes.
+
+## I. Calendario (construido)
+Página Calendario: vista de mes y agenda con entrevistas (eventos del historial con hora), próximos pasos con fecha, seguimientos sugeridos (días de Ajustes) y fin de esperas por empresa. *Agendar* agrega una entrevista o un próximo paso a una postulación abierta. Se descarga como .ics (todo o un evento) para Google Calendar, Outlook o Apple; es una copia, no una sincronización.

@@ -35,3 +35,11 @@ test('copias: se crean y se listan', async () => {
   assert.match(name, /^cvmaker-[\d-]+\.zip$/);
   assert.equal((await listBackups())[0].name, name);
 });
+
+test('calendario: el .ics es válido y escapa el texto', async () => {
+  const { ics } = await import('../src/lib/calendar.ts');
+  const out = ics([{ id: 'i-1', date: '2026-12-15', time: '14:30', kind: 'interview', title: 'Entrevista técnica, con panel; 2 personas', detail: 'Tech Lead · Delta', jobId: 'j', company: 'Delta' }, { id: 'n-1', date: '2026-12-20', time: '', kind: 'next', title: 'Esperar respuesta', detail: '', jobId: 'j', company: 'Delta' }]);
+  assert.ok(out.startsWith('BEGIN:VCALENDAR\r\n') && out.endsWith('END:VCALENDAR\r\n'));
+  assert.ok(out.includes('DTSTART:20261215T143000') && out.includes('DTSTART;VALUE=DATE:20261220') && out.includes('DTEND;VALUE=DATE:20261221'));
+  assert.ok(out.includes('SUMMARY:Entrevista técnica\\, con panel\\; 2 personas'));
+});

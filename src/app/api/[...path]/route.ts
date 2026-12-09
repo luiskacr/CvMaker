@@ -13,6 +13,7 @@ import * as db from '../../../lib/store.ts';
 import { AuthError, checkToken, decide, listInbox, mcpPath, proposalStatus, propose } from '../../../lib/inbox.ts';
 import { unknownNumbers } from '../../../lib/salary.ts';
 import { z } from 'zod';
+import { addEvent, events, ics } from '../../../lib/calendar.ts';
 import { backupFile, backupNow, exportZip, importZip, listBackups } from '../../../lib/backup.ts';
 import { chat, chatHistory, clearChat, clearCoach, coach, coachHistory } from '../../../lib/chat.ts';
 import { fetchPosting } from '../../../lib/fetchjob.ts';
@@ -127,6 +128,12 @@ async function handle(req: Request, parts: string[]): Promise<Response> {
   if (parts[2] === 'agent') {
     const token = await db.agentToken(m === 'POST' && parts[3] === 'renew');
     return Response.json({ token, mcp: mcpPath(), url: `http://${req.headers.get('host')}/api/agent/inbox` });
+  }
+  if (parts[2] === 'calendar') {
+    if (m === 'POST') { await addEvent(id, await req.json()); return Response.json({ ok: true }); }
+    const list = await events(id);
+    if (parts[3] === 'cvmaker.ics') return new Response(ics(list.filter((e) => !parts[4] || e.id === parts[4])), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'attachment; filename="cvmaker.ics"' } });
+    return Response.json(list);
   }
   if (parts[2] === 'docs') return docsRoute(req, d, id, parts.slice(3));
   if (parts[2] === 'stories' || parts[2] === 'growth') {

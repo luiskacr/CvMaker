@@ -1,5 +1,5 @@
 'use client';
-import { Briefcase, FileText, Home, Inbox, Menu, Search, Settings, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
+import { Briefcase, CalendarDays, FileText, Home, Inbox, Menu, Search, Settings, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -29,7 +29,7 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
   const patch = useCallback((v: Partial<Data>) => setD((x) => x && { ...x, ...v }), []);
   if (error) return <main className="home"><Callout tone="danger" title={error} /><Link href="/">← CvMaker</Link></main>;
   const lang = d?.config.uiLanguage ?? 'es', t: T = (es, en) => (lang === 'es' ? es : en);
-  const nav: [string, string, LucideIcon][] = [['', t('Inicio', 'Home'), Home], ['/profile', t('Perfil', 'Profile'), User], ['/career', t('Carrera', 'Career'), Sparkles], ['/cv', 'CV', FileText], ['/search', t('Buscar', 'Search'), Search], ['/inbox', t('Bandeja', 'Inbox'), Inbox], ['/jobs', t('Vacantes', 'Jobs'), Briefcase]];
+  const nav: [string, string, LucideIcon][] = [['', t('Inicio', 'Home'), Home], ['/profile', t('Perfil', 'Profile'), User], ['/career', t('Carrera', 'Career'), Sparkles], ['/cv', 'CV', FileText], ['/search', t('Buscar', 'Search'), Search], ['/inbox', t('Bandeja', 'Inbox'), Inbox], ['/jobs', t('Vacantes', 'Jobs'), Briefcase], ['/calendar', t('Calendario', 'Calendar'), CalendarDays]];
   const link = ([href, label, I]: [string, string, LucideIcon]) => {
     const full = `/p/${id}${href}`, current = href ? path.startsWith(full) : path === full;
     const n = href === '/inbox' ? inboxNew : 0;
