@@ -129,3 +129,10 @@ Otros agentes pueden **proponer** vacantes por API local o MCP. Llegan a una ban
 - **Coach de logros** (Perfil → cada puesto → *Mejorar logros con IA*): conversación de una pregunta a la vez (qué mejoró, para quién, cuánto, antes y después). Ayuda a estimar cifras con honestidad (rangos, "aprox.", cálculos simples) y marca las estimadas. Propone viñetas que se agregan al puesto con un toque. Requiere una IA conectada.
 - **Banco de historias** (Perfil): historias en formato situación, tarea, acción y resultado; se guardan también desde la preparación de entrevistas y la IA las usa al preparar la siguiente.
 - **Temas de mejora** (Carrera → Objetivo): lo que la persona decide trabajar, guardado desde el análisis de carrera, la práctica de respuestas, el análisis de una entrevista o a mano, con estado pendiente, trabajando o logrado.
+
+## H. Simulacro de entrevista (construido)
+En Vacante → Entrevista, después de preparar las preguntas. Configurable para controlar el gasto:
+- **Modo:** texto, o voz (el navegador lee la pregunta y transcribe la respuesta con su reconocimiento de voz; en Chrome lo procesa Google). Sin reconocimiento disponible, se ofrece el modo texto.
+- **Retroalimentación:** al final (una sola consulta, recomendado), en cada respuesta (una por respuesta) o sin IA.
+- **Preguntas:** 3, 5, 8 o todas, tomadas de la preparación (sin costo de IA), en orden aleatorio; cronómetro con aviso pasados 2,5 minutos.
+- Cada simulacro queda guardado con respuestas, tiempos y evaluación (general, por pregunta y las 3 cosas a practicar). Sin puntajes.

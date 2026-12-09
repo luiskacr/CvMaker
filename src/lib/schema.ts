@@ -183,12 +183,19 @@ export const DebriefResult = z.object({
   followUp: z.object({ subject: s, body: s }).default({ subject: '', body: '' }),
 });
 export type DebriefResult = z.infer<typeof DebriefResult>;
+export const MockResult = z.object({
+  overall: z.string(),
+  perQuestion: z.array(z.object({ question: z.string(), good: s, improve: s, better: s })).default([]),
+  focus: z.array(z.string()).default([]),
+});
+export type MockResult = z.infer<typeof MockResult>;
 /** Lo que se guarda por vacante: preparación, práctica, notas y salario hablado. */
 export const Interview = z.object({
   stage: s, context: s, prep: InterviewResult.nullable().default(null),
   answers: z.record(z.string(), z.object({ answer: z.string(), feedback: AnswerResult.nullable().default(null), at: s })).default({}),
   notes: s, salaryStated: s, offer: s,
   debriefs: z.array(z.object({ at: z.string(), stage: s, result: DebriefResult })).default([]),
+  mocks: z.array(z.object({ at: z.string(), mode: s, items: z.array(z.object({ question: z.string(), answer: s, seconds: z.number().default(0) })), result: MockResult.nullable().default(null) })).default([]),
 });
 export type Interview = z.infer<typeof Interview>;
 

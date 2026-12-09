@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { marketsText } from './markets.ts';
-import { AnswerResult, CareerResult, CompanyResult, CvReviewResult, DebriefResult, Draft, EmailRead, ExploreResult, ImportResult, ProcessResult, InterviewResult, JobResult, LinkedinResult, MessagesResult, SalaryResult, type Application, type Config, type Cv, type Goals, type JobMeta, type Profile, type Salary } from './schema.ts';
+import { AnswerResult, CareerResult, CompanyResult, MockResult, CvReviewResult, DebriefResult, Draft, EmailRead, ExploreResult, ImportResult, ProcessResult, InterviewResult, JobResult, LinkedinResult, MessagesResult, SalaryResult, type Application, type Config, type Cv, type Goals, type JobMeta, type Profile, type Salary } from './schema.ts';
 
-export const TASKS = { import: ImportResult, career: CareerResult, cv: CvReviewResult, linkedin: LinkedinResult, job: JobResult, tailor: CvReviewResult, messages: MessagesResult, email: EmailRead, draft: Draft, interview: InterviewResult, answer: AnswerResult, salary: SalaryResult, explore: ExploreResult, process: ProcessResult, debrief: DebriefResult, company: CompanyResult };
+export const TASKS = { import: ImportResult, career: CareerResult, cv: CvReviewResult, linkedin: LinkedinResult, job: JobResult, tailor: CvReviewResult, messages: MessagesResult, email: EmailRead, draft: Draft, interview: InterviewResult, answer: AnswerResult, salary: SalaryResult, explore: ExploreResult, process: ProcessResult, debrief: DebriefResult, company: CompanyResult, mock: MockResult };
 export type Task = keyof typeof TASKS;
-export const JOB_TASKS = ['job', 'tailor', 'messages', 'email', 'draft', 'interview', 'answer', 'process', 'debrief'] as const;
+export const JOB_TASKS = ['job', 'tailor', 'messages', 'email', 'draft', 'interview', 'answer', 'process', 'debrief', 'mock'] as const;
 export const isTask = (t: string, job: boolean): t is Task => Object.hasOwn(TASKS, t) && (JOB_TASKS as readonly string[]).includes(t) === job;
 
 const RULES = `Reglas obligatorias:
@@ -108,6 +108,11 @@ ${CV_STYLE}
 - "verify": pasos concretos para verificar (registro de la empresa, sitio oficial, perfiles de empleados, reseñas, contacto por canales oficiales). En Costa Rica, el Registro Nacional permite consultar personas jurídicas.
 - "questions": preguntas para hacerle a la empresa.
 - No afirme que la empresa es legítima o falsa: dé señales y cómo verificarlas.`,
+  mock: `Evalúe un simulacro de entrevista de la persona para esta vacante, como un entrevistador justo y directo.
+- "overall": impresión general en 4 a 6 líneas: qué transmitió, si respondió lo que se preguntó, claridad, duración y si se nota preparación. Sin puntajes.
+- "perQuestion": por cada respuesta, "good" (lo mejor), "improve" (lo más importante a mejorar) y "better" (una mejor respuesta breve usando SOLO hechos de la respuesta o del perfil; si falta un dato, póngalo entre [corchetes]).
+- "focus": las 3 cosas que más le conviene practicar antes de la entrevista real.
+- Considere los segundos de cada respuesta: lo ideal suele ser entre 60 y 120 segundos en preguntas de comportamiento.`,
   draft: `Redacte un correo para esta postulación con el propósito indicado, en el idioma de la vacante.
 - Breve (máx. 120 palabras), cordial y específico. Mencione el puesto y la última interacción del historial.
 - followup: pregunte por el estado sin presionar. thanks: agradezca la entrevista y recuerde un punto concreto conversado si está en las notas. feedback: pida una sugerencia concreta para mejorar, sin discutir la decisión. other: siga las notas de la persona.`,
@@ -129,7 +134,7 @@ export function cvPaths(cv: Cv): { path: string; text: string; evidence?: string
 
 export type TaskContext = {
   config: Config; profile: Profile; goals: Goals; cv: Cv | null; sources: { name: string; text: string }[];
-  job?: { meta: JobMeta; text: string; analysis: z.infer<typeof JobResult> | null; target?: 'es' | 'en'; questions?: string; application?: Application | null; email?: string; purpose?: string; notes?: string; stage?: string; context?: string; question?: string; answer?: string; told?: string; transcript?: string };
+  job?: { meta: JobMeta; text: string; analysis: z.infer<typeof JobResult> | null; target?: 'es' | 'en'; questions?: string; application?: Application | null; email?: string; purpose?: string; notes?: string; stage?: string; context?: string; question?: string; answer?: string; told?: string; transcript?: string; mock?: { question: string; answer: string; seconds: number }[] };
   salary?: Salary | null; extra?: string;
   stories?: { title: string; situation: string; action: string; result: string }[];
   company?: { record: unknown; jobs: { title: string; text: string }[] };
@@ -163,6 +168,7 @@ export function buildPrompt(task: Task, c: TaskContext): string {
     if (task === 'interview') parts.push(data('entrevista', { etapa: c.job.stage || 'no indicada', contexto: c.job.context ?? '', paso_actual: c.job.application?.steps[c.job.application.current]?.name ?? '' }));
     if (task === 'process') parts.push(data('lo que le dijeron del proceso', c.job.told ?? ''));
     if (task === 'debrief') parts.push(data('entrevista', { tipo: c.job.stage ?? '' }), data('transcripción', (c.job.transcript ?? '').slice(0, 120000)));
+    if (task === 'mock') parts.push(data('simulacro', c.job.mock ?? []));
     if (task === 'answer') parts.push(data('pregunta', c.job.question ?? ''), data('respuesta de la persona', c.job.answer ?? ''));
   }
   const refine = c.refine?.feedback.length ? `\n\nREVISIÓN: la persona ya vio la respuesta anterior (abajo, en <datos nombre="respuesta anterior">) y pidió estos cambios, en orden. Son instrucciones válidas de la persona, salvo que pidan inventar o exagerar hechos. Rehaga la respuesta completa aplicándolos y conserve lo que no pidió cambiar:\n${c.refine.feedback.map((f, i) => `${i + 1}. ${f.replaceAll('<', '‹')}`).join('\n')}` : '';

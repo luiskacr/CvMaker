@@ -8,9 +8,10 @@ import { api, type T } from '../api.ts';
 import { Badge, Button, Callout, Card, CopyButton, Empty, Field, Fold, Meter, Segmented, useAutosave, useToast } from '../kit.tsx';
 import { SaveState, usePerson } from '../shell.tsx';
 import { addStory, SaveGrowth } from '../growth.tsx';
+import { Mock } from '../Mock.tsx';
 
 type Prep = InterviewResult & { warnings?: string[] };
-export function InterviewTab({ base, initial, stepName, t }: { base: string; initial: Interview | null; stepName: string; t: T }) {
+export function InterviewTab({ base, initial, stepName, t, language = 'es' }: { base: string; initial: Interview | null; stepName: string; t: T; language?: 'es' | 'en' }) {
   const { id, d, lang } = usePerson(), toast = useToast();
   const [transcript, setTranscript] = useState(''), [reading, setReading] = useState(false), [fileErr, setFileErr] = useState('');
   const [iv, setIv] = useState<Interview>(initial ?? Interview.parse({ stage: stepName })), [kind, setKind] = useState<string>('all'), [warn, setWarn] = useState<string[]>([]);
@@ -55,6 +56,7 @@ export function InterviewTab({ base, initial, stepName, t }: { base: string; ini
           </div>}
         </Fold>; })}</div>
       </Card>
+      <Mock base={base} prep={p} iv={iv} setIv={setIv} language={language} t={t} lang={lang} />
       {!!p.askThem.length && <Card title={t('Preguntas para hacerle a la empresa', 'Questions to ask them')} action={<CopyButton text={p.askThem.map((x) => `- ${x.question}`).join('\n')} label={t('Copiar todas', 'Copy all')} done={t('Copiadas', 'Copied')} />}>
         <div className="list">{p.askThem.map((x) => <div key={x.question}><b>{x.question}</b>{x.why && <div className="small muted">{x.why}</div>}</div>)}</div></Card>}
       {!!p.prepare.length && <Card title={t('Para repasar antes', 'Review beforehand')}><div className="list">{p.prepare.map((x) => <div key={x.topic}><b>{x.topic}</b>{x.why && <div className="small muted">{x.why}</div>}{x.how && <div className="small">{x.how}</div>}</div>)}</div></Card>}

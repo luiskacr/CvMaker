@@ -279,6 +279,7 @@ async function scoped(req: Request, d0: Person, id: string, job: Job | null, wha
       if ((task === 'cv' || task === 'tailor') && !cv) throw new UserError('Primero cree el CV / Create the CV first');
       if ((task === 'tailor' || task === 'messages') && !job?.analysis) throw new UserError('Primero analice la vacante / Analyze the job first');
       if (task === 'email' && String(body.email ?? '').trim().length < 20) throw new UserError('Pegue el correo completo / Paste the full email');
+      if (task === 'mock' && !(Array.isArray(body.items) && body.items.some((x: { answer?: string }) => String(x.answer ?? '').trim().length > 10))) throw new UserError('Responda al menos una pregunta / Answer at least one question');
       if (task === 'answer' && String(body.answer ?? '').trim().length < 20) throw new UserError('Escriba su respuesta primero / Write your answer first');
       if (task === 'process' && String(body.told ?? '').trim().length < 10) throw new UserError('Escriba lo que le dijeron del proceso / Write what they told you about the process');
       if (task === 'debrief') {
@@ -286,7 +287,7 @@ async function scoped(req: Request, d0: Person, id: string, job: Job | null, wha
         await db.write(path.join(base, 'transcripts', `${db.stamp()}.txt`), String(body.transcript).slice(0, 500000));
       }
       const sources = await Promise.all((task === 'linkedin' || task === 'import' ? names : []).map(async (name) => ({ name, text: await db.readText(db.dir(id, 'sources', name)) ?? '' })));
-      const ctx: TaskContext = { ...d, cv, sources, job: job ? { meta: job.meta, text: job.text, analysis: job.analysis, target: job.analysis?.language, questions: String(body.questions ?? ''), application: job.application, email: String(body.email ?? ''), purpose: String(body.purpose ?? ''), notes: String(body.notes ?? ''), stage: String(body.stage ?? ''), context: String(body.context ?? ''), question: String(body.question ?? ''), answer: String(body.answer ?? ''), told: String(body.told ?? '').slice(0, 20000), transcript: String(body.transcript ?? '').slice(0, 120000) } : undefined,
+      const ctx: TaskContext = { ...d, cv, sources, job: job ? { meta: job.meta, text: job.text, analysis: job.analysis, target: job.analysis?.language, questions: String(body.questions ?? ''), application: job.application, email: String(body.email ?? ''), purpose: String(body.purpose ?? ''), notes: String(body.notes ?? ''), stage: String(body.stage ?? ''), context: String(body.context ?? ''), question: String(body.question ?? ''), answer: String(body.answer ?? ''), told: String(body.told ?? '').slice(0, 20000), transcript: String(body.transcript ?? '').slice(0, 120000), mock: (Array.isArray(body.items) ? body.items : []).slice(0, 30).map((x: { question?: unknown; answer?: unknown; seconds?: unknown }) => ({ question: String(x.question ?? '').slice(0, 500), answer: String(x.answer ?? '').slice(0, 6000), seconds: Number(x.seconds) || 0 })) } : undefined,
         salary: Salary.parse(await db.read(db.dir(id, 'salary.yml')) ?? {}), extra: String(body.extra ?? '') };
       if (task === 'interview') ctx.stories = Story.array().catch([]).parse(await db.read(db.dir(id, 'stories.yml')) ?? []).map((x) => ({ title: x.title, situation: x.situation, action: x.action, result: x.result }));
       if (task === 'company') {
@@ -332,7 +333,7 @@ async function scoped(req: Request, d0: Person, id: string, job: Job | null, wha
       return Response.json({ analysis: r, issues: jobIssues(r, ev) });
     }
     if (task === 'messages') { const r = ok(() => parseResult('messages', raw)); await db.write(path.join(base, 'messages.json'), r); return Response.json(r); }
-    if (task === 'email' || task === 'draft' || task === 'answer' || task === 'process' || task === 'debrief' || task === 'company') return Response.json(ok(() => parseResult(task, raw)));
+    if (task === 'email' || task === 'draft' || task === 'answer' || task === 'process' || task === 'debrief' || task === 'company' || task === 'mock') return Response.json(ok(() => parseResult(task, raw)));
     if (task === 'interview') {
       const r = ok(() => parseResult('interview', raw));
       r.questions.forEach((q, i) => { q.id = `q${i + 1}`; q.evidence = q.evidence.filter((e) => ev.has(e)); });

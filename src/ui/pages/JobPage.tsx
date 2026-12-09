@@ -55,7 +55,7 @@ export function JobPage({ job: jid }: { job: string }) {
     {tab === 'cv' && <CreateCv job={job} base={base} t={t} onCv={(cv) => { setJob({ ...job, cv }); reloadJobs(); }} />}
     {tab === 'messages' && <Messages job={job} base={base} t={t} onDone={(m) => setJob({ ...job, messages: m })} />}
     {tab === 'track' && <Track key={ver} base={base} meta={job.meta} exports={job.exports} initial={job.application} t={t} onChange={() => { reloadJobs(); api<Job>(base).then((j) => setJob((cur) => cur && { ...cur, application: j.application, exports: j.exports })); }} />}
-    {tab === 'interview' && <InterviewTab base={base} initial={job.interview} stepName={job.application?.steps[job.application.current]?.name ?? ''} t={t} />}
+    {tab === 'interview' && <InterviewTab language={job.analysis?.language ?? 'es'} base={base} initial={job.interview} stepName={job.application?.steps[job.application.current]?.name ?? ''} t={t} />}
     {tab === 'assistant' && <Chat person={id} scope={`job-${jid}`} t={t} intro={t('Asistente de esta vacante', 'Assistant for this job')} starters={[t('¿Qué tan bien encajo y qué debería resaltar?', 'How well do I fit and what should I highlight?'), t('¿Qué hago ahora con esta postulación?', 'What should I do now with this application?'), t('¿Qué me podrían preguntar en la próxima entrevista?', 'What might they ask in the next interview?'), t('Ayúdeme a responder el último correo.', 'Help me reply to the last email.')]} />}
     {tab === 'job' && <Post job={job} base={base} t={t} onMeta={(meta) => setJob({ ...job, meta })} />}
   </div>{confirmNode}
