@@ -124,3 +124,8 @@ No se incluyen cifras estáticas de fuentes secundarias en esta especificación:
 **Construido:** API local con clave, servidor MCP con `proponer_vacante` y `ver_propuesta`, bandeja con Nuevas, Después y Resueltas, aviso de duplicados y número de nuevas en el menú.
 
 Otros agentes pueden **proponer** vacantes por API local o MCP. Llegan a una bandeja donde la persona elige *me interesa*, *después* o *descartar*. Nada entra al CRM ni se envía sin esa decisión.
+
+## G. Mejorar el perfil (construido)
+- **Coach de logros** (Perfil → cada puesto → *Mejorar logros con IA*): conversación de una pregunta a la vez (qué mejoró, para quién, cuánto, antes y después). Ayuda a estimar cifras con honestidad (rangos, "aprox.", cálculos simples) y marca las estimadas. Propone viñetas que se agregan al puesto con un toque. Requiere una IA conectada.
+- **Banco de historias** (Perfil): historias en formato situación, tarea, acción y resultado; se guardan también desde la preparación de entrevistas y la IA las usa al preparar la siguiente.
+- **Temas de mejora** (Carrera → Objetivo): lo que la persona decide trabajar, guardado desde el análisis de carrera, la práctica de respuestas, el análisis de una entrevista o a mano, con estado pendiente, trabajando o logrado.

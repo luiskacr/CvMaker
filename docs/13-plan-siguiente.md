@@ -14,6 +14,6 @@ Pedido por la persona después de la fase 5. Se construye en este orden; cada bl
 | 8 | Calendario | Entrevistas, próximos pasos, recordatorios y esperas en un calendario dentro de la app; exportar .ics |
 | 9 | Seguimiento y aprendizaje | Métricas de la búsqueda, patrones en rechazos, correos (pegados o con el conector de la IA) y comparación de ofertas |
 
-**Avance (2026-12-09):** bloques 1 a 5 construidos y probados. Siguen 6 a 9.
+**Avance (2026-12-09):** bloques 1 a 6 construidos y probados. Siguen 7 a 9.
 
 Pendiente para después: ver [14-futuro.md](14-futuro.md).

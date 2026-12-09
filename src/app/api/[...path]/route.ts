@@ -8,13 +8,13 @@ import { commit, createDoc, isDocId, listDocs, readDoc, readVersion, renameDoc, 
 import { Letter, letterDocx, letterMarkdown, letterPage, letterTexts } from '../../../lib/letter.ts';
 import { buildCv, checkClaim, diffProfile, ensureIds, evidence, profileIssues } from '../../../lib/profile.ts';
 import { cvMarkdown } from '../../../lib/render.ts';
-import { Application, Company, Config, SavedSearch, Cv, Goals, Interview, JobMeta, JobResult, MessagesResult, Profile, Salary, stage, type Issue } from '../../../lib/schema.ts';
+import { Application, Company, Config, Growth, SavedSearch, Story, Cv, Goals, Interview, JobMeta, JobResult, MessagesResult, Profile, Salary, stage, type Issue } from '../../../lib/schema.ts';
 import * as db from '../../../lib/store.ts';
 import { AuthError, checkToken, decide, listInbox, mcpPath, proposalStatus, propose } from '../../../lib/inbox.ts';
 import { unknownNumbers } from '../../../lib/salary.ts';
 import { z } from 'zod';
 import { backupFile, backupNow, exportZip, importZip, listBackups } from '../../../lib/backup.ts';
-import { chat, chatHistory, clearChat } from '../../../lib/chat.ts';
+import { chat, chatHistory, clearChat, clearCoach, coach, coachHistory } from '../../../lib/chat.ts';
 import { fetchPosting } from '../../../lib/fetchjob.ts';
 import { marketOf } from '../../../lib/markets.ts';
 import { checkCompany, readSearches } from '../../../lib/monitor.ts';
@@ -129,6 +129,18 @@ async function handle(req: Request, parts: string[]): Promise<Response> {
     return Response.json({ token, mcp: mcpPath(), url: `http://${req.headers.get('host')}/api/agent/inbox` });
   }
   if (parts[2] === 'docs') return docsRoute(req, d, id, parts.slice(3));
+  if (parts[2] === 'stories' || parts[2] === 'growth') {
+    const file = db.dir(id, `${parts[2]}.yml`), schema = parts[2] === 'stories' ? Story.array() : Growth.array();
+    if (m === 'PUT') { await db.write(file, schema.parse(await req.json())); return Response.json({ ok: true }); }
+    const r = schema.safeParse(await db.read(file) ?? []);
+    return Response.json(r.success ? r.data : []);
+  }
+  if (parts[2] === 'coach' && parts[3]) {
+    if (m === 'GET') return Response.json(await coachHistory(id, parts[3]));
+    if (m === 'DELETE') { await clearCoach(id, parts[3]); return Response.json({ ok: true }); }
+    const b = await req.json();
+    return Response.json(await coach(id, d, parts[3], String(b.message ?? ''), String(b.provider ?? ''), String(b.model ?? ''), req.signal));
+  }
   if (parts[2] === 'searches') {
     if (m === 'PUT') { await db.write(db.dir(id, 'searches.yml'), SavedSearch.array().parse(await req.json())); return Response.json({ ok: true }); }
     return Response.json(await readSearches(id));
@@ -276,6 +288,7 @@ async function scoped(req: Request, d0: Person, id: string, job: Job | null, wha
       const sources = await Promise.all((task === 'linkedin' || task === 'import' ? names : []).map(async (name) => ({ name, text: await db.readText(db.dir(id, 'sources', name)) ?? '' })));
       const ctx: TaskContext = { ...d, cv, sources, job: job ? { meta: job.meta, text: job.text, analysis: job.analysis, target: job.analysis?.language, questions: String(body.questions ?? ''), application: job.application, email: String(body.email ?? ''), purpose: String(body.purpose ?? ''), notes: String(body.notes ?? ''), stage: String(body.stage ?? ''), context: String(body.context ?? ''), question: String(body.question ?? ''), answer: String(body.answer ?? ''), told: String(body.told ?? '').slice(0, 20000), transcript: String(body.transcript ?? '').slice(0, 120000) } : undefined,
         salary: Salary.parse(await db.read(db.dir(id, 'salary.yml')) ?? {}), extra: String(body.extra ?? '') };
+      if (task === 'interview') ctx.stories = Story.array().catch([]).parse(await db.read(db.dir(id, 'stories.yml')) ?? []).map((x) => ({ title: x.title, situation: x.situation, action: x.action, result: x.result }));
       if (task === 'company') {
         const slug = String(body.company ?? ''), rec = db.SAFE.test(slug) ? await db.read(db.dir(id, 'companies', `${slug}.yml`)) : null;
         if (!rec) throw new UserError('Empresa no encontrada / Company not found');

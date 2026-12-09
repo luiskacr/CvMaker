@@ -126,6 +126,18 @@ export const CompanyResult = z.object({
   verify: z.array(z.string()).default([]), questions: z.array(z.string()).default([]),
 });
 export type CompanyResult = z.infer<typeof CompanyResult>;
+
+/** Historias para entrevistas (situación, tarea, acción, resultado), reutilizables. */
+export const Story = z.object({ id: z.string(), title: z.string(), situation: s, task: s, action: s, result: s, tags: s, evidence: z.array(z.string()).default([]), source: s });
+export type Story = z.infer<typeof Story>;
+/** Temas de mejora de la persona, vengan de donde vengan (entrevistas, análisis, coach). */
+export const Growth = z.object({ id: z.string(), topic: z.string(), detail: s, source: z.enum(['debrief', 'interview', 'career', 'coach', 'manual']).default('manual'), status: z.enum(['open', 'working', 'done']).default('open'), created: s });
+export type Growth = z.infer<typeof Growth>;
+export const CoachReply = z.object({
+  reply: z.string(),
+  proposals: z.array(z.object({ text: z.string(), basis: s, estimated: z.boolean().default(false), measure: s })).default([]),
+});
+export type CoachReply = z.infer<typeof CoachReply>;
 export type Company = z.infer<typeof Company>;
 export const EmailRead = z.object({
   kind: z.enum(['rejection', 'interview', 'assessment', 'request', 'offer', 'acknowledgement', 'other']),

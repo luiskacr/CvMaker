@@ -33,6 +33,8 @@ data/people/<persona>/         # privado, fuera de git
   docs/<doc>/                  # biblioteca: meta.yml (nombre, tipo, rama de), doc.json,
                                #   versions/<fecha>.json (mensaje + foto), exports/
   companies/  searches.yml     # empresas (vigilancia diaria, notas, señales) y búsquedas guardadas
+  stories.yml  growth.yml      # banco de historias y temas de mejora
+  chats/coach-<puesto>.json    # conversaciones del coach de logros
   ../backups/                  # copias diarias (.zip), las últimas 14
   linkedin.json                # recomendaciones
   sources/                     # archivos/textos de origen con metadatos mínimos

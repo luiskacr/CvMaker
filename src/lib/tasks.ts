@@ -131,6 +131,7 @@ export type TaskContext = {
   config: Config; profile: Profile; goals: Goals; cv: Cv | null; sources: { name: string; text: string }[];
   job?: { meta: JobMeta; text: string; analysis: z.infer<typeof JobResult> | null; target?: 'es' | 'en'; questions?: string; application?: Application | null; email?: string; purpose?: string; notes?: string; stage?: string; context?: string; question?: string; answer?: string; told?: string; transcript?: string };
   salary?: Salary | null; extra?: string;
+  stories?: { title: string; situation: string; action: string; result: string }[];
   company?: { record: unknown; jobs: { title: string; text: string }[] };
   /** Para rehacer una respuesta: la anterior y lo que la persona pidió cambiar. */
   refine?: { previous: string; feedback: string[] };
@@ -158,6 +159,7 @@ export function buildPrompt(task: Task, c: TaskContext): string {
     }
     if (task === 'email') parts.push(data('correo recibido', c.job.email ?? ''));
     if (task === 'draft') parts.push(data('propósito', `${c.job.purpose ?? 'other'}\n${c.job.notes ?? ''}`));
+    if (task === 'interview' && c.stories?.length) parts.push(data('banco de historias de la persona (úselas si sirven)', c.stories));
     if (task === 'interview') parts.push(data('entrevista', { etapa: c.job.stage || 'no indicada', contexto: c.job.context ?? '', paso_actual: c.job.application?.steps[c.job.application.current]?.name ?? '' }));
     if (task === 'process') parts.push(data('lo que le dijeron del proceso', c.job.told ?? ''));
     if (task === 'debrief') parts.push(data('entrevista', { tipo: c.job.stage ?? '' }), data('transcripción', (c.job.transcript ?? '').slice(0, 120000)));

@@ -1,6 +1,7 @@
 'use client';
 import { ArrowUpRight, Banknote, Compass, IdCard, Plus, Search, Sparkles, Target, Telescope } from 'lucide-react';
 import { marketOf } from '../../lib/markets.ts';
+import { GrowthCard, SaveGrowth } from '../growth.tsx';
 import { SalaryTab } from './SalaryPage.tsx';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -38,6 +39,7 @@ function Goal() {
       </div>
       <AiTask<CareerResult> path={`/${id}`} task="career" t={t} refine={!!c} icon={Compass} variant={c ? 'secondary' : 'primary'} label={c ? t('Analizar de nuevo', 'Analyze again') : t('Analizar mi carrera', 'Analyze my career')} before={() => api(`/${id}/goals`, 'PUT', clean(g))} onResult={(career) => patch({ career })} />
     </Card>
+    <GrowthCard />
     {!c ? <Empty icon={Target} title={t('Todavía no hay análisis', 'No analysis yet')}>{t('Defina su objetivo y pida el análisis. Verá a qué puestos puede aplicar y qué le falta.', 'Set your goal and request the analysis. You will see which roles fit and what is missing.')}</Empty> : <>
       <Card><div className="row" style={{ alignItems: 'start' }}><div className="grow stack-sm"><span className="muted small">{t('Su perfil hoy', 'Your profile today')}</span><h2 style={{ fontSize: 20 }}>{c.current.title}</h2><p>{c.current.summary}</p></div><Badge tone="primary">{c.current.level}</Badge></div>
         {!!c.questions.length && <Callout title={t('Preguntas para precisar', 'Questions to refine it')}><ul style={{ paddingLeft: 18 }}>{c.questions.map((q) => <li key={q}>{q}</li>)}</ul></Callout>}</Card>
@@ -48,7 +50,7 @@ function Goal() {
           {!f.length && <p className="muted small">—</p>}</div>; })}</div></section>
       <section className="stack-sm"><h2>{t('Plan de mejora', 'Improvement plan')}</h2>
         <div className="stack-sm">{c.gaps.map((g, i) => <div className="card stack-sm" key={i}>
-          <div className="row"><h3 className="grow">{g.gap}</h3><Badge tone={g.type === 'unwritten' ? 'info' : 'warning'}>{types[g.type]}</Badge></div>
+          <div className="row"><h3 className="grow">{g.gap}</h3><Badge tone={g.type === 'unwritten' ? 'info' : 'warning'}>{types[g.type]}</Badge><SaveGrowth topic={g.gap} detail={g.action} source="career" t={t} /></div>
           <p className="muted small">{t('Para', 'For')}: {g.target} · {g.why}</p>
           <div className="grid"><div className="stack-sm" style={{ gap: 2 }}><span className="small muted">{t('Qué hacer', 'What to do')}</span><p>{g.action}</p></div><div className="stack-sm" style={{ gap: 2 }}><span className="small muted"><ArrowUpRight size={12} aria-hidden /> {t('Cómo demostrarlo', 'How to prove it')}</span><p>{g.proof}</p></div></div>
         </div>)}</div></section>

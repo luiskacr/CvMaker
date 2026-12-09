@@ -40,8 +40,10 @@ export function Tabs<K extends string>({ value, onChange, items, label }: { valu
 export function Segmented<K extends string>({ value, onChange, items, label }: { value: K; onChange: (k: K) => void; items: [K, string, LucideIcon?][]; label: string }) {
   return <div className="seg" role="group" aria-label={label}>{items.map(([k, l, I]) => <button type="button" key={k} aria-pressed={value === k} onClick={() => onChange(k)}>{I && <I aria-hidden />}{l}</button>)}</div>;
 }
+/** Plegable: "open" solo decide cómo empieza; después lo abre o cierra la persona (no se cierra solo al escribir). */
 export function Fold({ summary, children, open }: { summary: ReactNode; children: ReactNode; open?: boolean }) {
-  return <details className="fold" open={open}><summary><ChevronRight className="chev" aria-hidden />{summary}</summary><div className="body">{children}</div></details>;
+  const [initial] = useState(!!open);
+  return <details className="fold" open={initial}><summary><ChevronRight className="chev" aria-hidden />{summary}</summary><div className="body">{children}</div></details>;
 }
 export function Dialog({ open, onClose, title, description, children, footer, wide }: { open: boolean; onClose: () => void; title: string; description?: string; children?: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);

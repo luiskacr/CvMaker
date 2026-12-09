@@ -1,10 +1,11 @@
 'use client';
-import { Clipboard, ExternalLink, FileUp, Plus, Trash2, Upload, Wand2, X } from 'lucide-react';
+import { Clipboard, ExternalLink, FileUp, Plus, Sparkles, Trash2, Upload, Wand2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { Profile } from '../../lib/schema.ts';
 import { AiTask } from '../AiTask.tsx';
 import { api, type T } from '../api.ts';
 import { Badge, Button, Callout, Card, Dialog, Empty, Field, Fold, IconButton, PageHeader, useAutosave, useToast } from '../kit.tsx';
+import { Coach, StoriesCard } from '../growth.tsx';
 import { SaveState, sourceName, usePerson } from '../shell.tsx';
 
 const nid = () => `n-${crypto.randomUUID().slice(0, 8)}`;
@@ -12,6 +13,7 @@ type Import = { profile: Profile; conflicts: string[]; questions: string[]; diff
 
 export function ProfilePage() {
   const { id, d, patch, t } = usePerson();
+  const [coaching, setCoaching] = useState<{ id: string; title: string } | null>(null);
   const [p, setP] = useState(d.profile), [importing, setImporting] = useState(false), [questions, setQuestions] = useState<string[]>([]), [ver, setVer] = useState(0);
   const save = useAutosave(p, async (v) => patch({ ...(await api<{ issues: typeof d.issues }>(`/${id}/profile`, 'PUT', v)), profile: v }));
   const empty = !p.experience.length && !p.education.length && !p.contact.name;
@@ -22,7 +24,9 @@ export function ProfilePage() {
     {empty ? <Empty icon={FileUp} title={t('Empiece con su CV o LinkedIn', 'Start with your CV or LinkedIn')} action={<Button variant="primary" icon={Upload} onClick={() => setImporting(true)}>{t('Importar', 'Import')}</Button>}>{t('La IA lo organiza y usted lo revisa. También puede llenarlo a mano abajo.', 'AI organizes it and you review it. You can also fill it in by hand below.')}</Empty>
       : (d.issues.length > 0 || questions.length > 0) && <Callout tone={d.issues.some((i) => i.level === 'error') ? 'danger' : 'warning'} title={t('Por revisar', 'To review')}>
         <ul style={{ paddingLeft: 18 }}>{d.issues.map((i) => <li key={i.es}>{t(i.es, i.en)}</li>)}{questions.map((q, i) => <li key={i}>{q}</li>)}</ul></Callout>}
-    <Form key={ver} p={p} set={setP} t={t} />
+    <Form key={ver} p={p} set={setP} t={t} onCoach={setCoaching} />
+    <StoriesCard />
+    {coaching && <Coach open onClose={() => setCoaching(null)} exp={coaching.id} title={coaching.title} t={t} onAdd={(text) => setP((cur) => ({ ...cur, experience: cur.experience.map((x) => (x.id === coaching.id ? { ...x, bullets: [...x.bullets, { id: nid(), text }] } : x)) }))} />}
     <ImportDialog open={importing} onClose={() => setImporting(false)} onDone={(r) => { setP(r.profile); setVer((v) => v + 1); setQuestions([...r.conflicts, ...r.questions]); setImporting(false); }} />
   </div>;
 }
@@ -70,7 +74,7 @@ function ImportDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
 }
 
 type Item = { id: string; bullets?: { id: string; text: string }[] } & Record<string, unknown>;
-function Form({ p, set, t }: { p: Profile; set: (p: Profile) => void; t: T }) {
+function Form({ p, set, t, onCoach }: { p: Profile; set: (p: Profile) => void; t: T; onCoach: (x: { id: string; title: string }) => void }) {
   const input = (label: string, value: string, on: (v: string) => void, area = false, hint?: string) => <Field label={label} hint={hint}>{area ? <textarea className="input" rows={2} value={value} onChange={(e) => on(e.target.value)} /> : <input className="input" value={value} onChange={(e) => on(e.target.value)} />}</Field>;
   const contact = (k: 'name' | 'email' | 'phone' | 'location', label: string) => input(label, p.contact[k], (v) => set({ ...p, contact: { ...p.contact, [k]: v } }));
   const dates: [string, string][] = [['start', t('Inicio', 'Start')], ['end', t('Fin', 'End')]];
@@ -86,7 +90,7 @@ function Form({ p, set, t }: { p: Profile; set: (p: Profile) => void; t: T }) {
           {x.bullets?.map((y, j) => <div className="row" key={y.id || j} style={{ alignItems: 'start' }}><textarea className="input grow" style={{ minHeight: 38 }} aria-label={`${t('Logro', 'Achievement')} ${j + 1}`} rows={1} value={y.text} onChange={(e) => edit(i, { bullets: x.bullets!.map((z, k) => (k === j ? { ...z, text: e.target.value } : z)) })} />
             <IconButton icon={X} size="sm" label={t('Quitar logro', 'Remove achievement')} onClick={() => edit(i, { bullets: x.bullets!.filter((_, k) => k !== j) })} /></div>)}
           <div><Button size="sm" variant="ghost" icon={Plus} onClick={() => edit(i, { bullets: [...(x.bullets ?? []), { id: nid(), text: '' }] })}>{t('Agregar logro', 'Add achievement')}</Button></div></div>}
-        <div><Button size="sm" variant="danger" icon={Trash2} onClick={() => save(items.filter((_, j) => j !== i))}>{t('Quitar', 'Remove')}</Button></div>
+        <div className="row">{key === 'experience' && x.id && <Button size="sm" icon={Sparkles} onClick={() => onCoach({ id: x.id, title: String(x.title || x.company || '') })}>{t('Mejorar logros con IA', 'Improve achievements with AI')}</Button>}<Button size="sm" variant="danger" icon={Trash2} onClick={() => save(items.filter((_, j) => j !== i))}>{t('Quitar', 'Remove')}</Button></div>
       </Fold>; })}
     </Card>;
   };

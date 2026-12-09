@@ -7,6 +7,7 @@ import { AiTask } from '../AiTask.tsx';
 import { api, type T } from '../api.ts';
 import { Badge, Button, Callout, Card, CopyButton, Empty, Field, Fold, Meter, Segmented, useAutosave, useToast } from '../kit.tsx';
 import { SaveState, usePerson } from '../shell.tsx';
+import { addStory, SaveGrowth } from '../growth.tsx';
 
 type Prep = InterviewResult & { warnings?: string[] };
 export function InterviewTab({ base, initial, stepName, t }: { base: string; initial: Interview | null; stepName: string; t: T }) {
@@ -41,13 +42,14 @@ export function InterviewTab({ base, initial, stepName, t }: { base: string; ini
           {q.why && <p><span className="muted small">{t('Qué evalúan', 'What they assess')}: </span>{q.why}</p>}
           {q.tips && <p className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}><Lightbulb size={16} color="var(--warning)" aria-hidden style={{ flex: 'none', marginTop: 2 }} /><span>{q.tips}</span></p>}
           {q.story && <div className="card flat stack-sm" style={{ padding: 14 }}><b className="small">{t('Historia sugerida con su experiencia', 'Suggested story from your experience')}</b><p style={{ whiteSpace: 'pre-line' }}>{q.story}</p>
-            {q.evidence.map((e) => ev.get(e) && <span key={e} className="small muted">↳ {ev.get(e)}</span>)}</div>}
+            {q.evidence.map((e) => ev.get(e) && <span key={e} className="small muted">↳ {ev.get(e)}</span>)}
+            <div><Button size="sm" variant="ghost" icon={Check} onClick={async () => { await addStory(id, { title: q.question.slice(0, 80), situation: q.story, task: '', action: '', result: '', tags: kinds[q.kind], evidence: q.evidence, source: 'interview' }); toast(t('Guardada en su banco de historias (Perfil)', 'Saved to your story bank (Profile)')); }}>{t('Guardar en mi banco de historias', 'Save to my story bank')}</Button></div></div>}
           <Field label={t('Su respuesta', 'Your answer')} hint={t('Escríbala como la diría. La IA le da retroalimentación sin inventar datos.', 'Write it as you would say it. AI gives feedback without inventing facts.')}><textarea className="input" rows={4} value={a?.answer ?? ''} onChange={(e) => setAnswer(q.question, { answer: e.target.value })} /></Field>
           <AiTask<AnswerResult> path={base} task="answer" t={t} icon={Sparkles} variant="secondary" label={a?.feedback ? t('Revisar de nuevo', 'Review again') : t('Revisar mi respuesta', 'Review my answer')} before={() => api(`${base}/interview`, 'PUT', iv)} body={() => ({ question: q.question, answer: iv.answers[q.question]?.answer ?? '' })}
             onResult={(r) => setAnswer(q.question, { feedback: r, at: new Date().toISOString() })} />
           {a?.feedback && <div className="stack-sm">
             {!!a.feedback.strengths.length && <div><span className="small muted">{t('Bien', 'Good')}</span><ul style={{ paddingLeft: 18 }}>{a.feedback.strengths.map((x) => <li key={x}>{x}</li>)}</ul></div>}
-            {!!a.feedback.improve.length && <div><span className="small muted">{t('Para mejorar', 'To improve')}</span><ul style={{ paddingLeft: 18 }}>{a.feedback.improve.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+            {!!a.feedback.improve.length && <div><span className="small muted">{t('Para mejorar', 'To improve')}</span><ul style={{ paddingLeft: 18 }}>{a.feedback.improve.map((x) => <li key={x}>{x} <SaveGrowth topic={x} detail={q.question} source="interview" t={t} /></li>)}</ul></div>}
             {a.feedback.better && <div className="stack-sm"><div className="row between"><span className="small muted">{t('Versión mejorada', 'Improved version')}</span><CopyButton text={a.feedback.better} label={t('Copiar', 'Copy')} done={t('Copiado', 'Copied')} /></div><p className="diff-new" style={{ whiteSpace: 'pre-line' }}>{a.feedback.better}</p>{a.feedback.better.includes('[') && <p className="small muted">{t('Complete lo que está entre corchetes con datos reales.', 'Fill in the bracketed parts with real data.')}</p>}</div>}
             {!!a.feedback.followUps.length && <div><span className="small muted">{t('Le podrían repreguntar', 'They might follow up with')}</span><ul style={{ paddingLeft: 18 }}>{a.feedback.followUps.map((x) => <li key={x}>{x}</li>)}</ul></div>}
           </div>}
@@ -74,7 +76,7 @@ export function InterviewTab({ base, initial, stepName, t }: { base: string; ini
         <p style={{ whiteSpace: 'pre-line' }}>{r.summary}</p>
         {!!r.asked.length && <div className="stack-sm"><h3>{t('Le preguntaron', 'They asked')}</h3><div className="list">{r.asked.map((q, j) => <div key={j} className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}><Badge tone={q.how === 'good' ? 'success' : q.how === 'weak' ? 'danger' : q.how === 'ok' ? 'warning' : ''}>{{ good: t('Bien', 'Good'), ok: t('Regular', 'OK'), weak: t('Débil', 'Weak'), unknown: '—' }[q.how]}</Badge><div className="grow"><span>{q.question}</span>{q.note && <div className="small muted">{q.note}</div>}</div></div>)}</div></div>}
         {!!r.wentWell.length && <div><h3>{t('Salió bien', 'Went well')}</h3><ul style={{ paddingLeft: 18 }}>{r.wentWell.map((w) => <li key={w}>{w}</li>)}</ul></div>}
-        {!!r.improve.length && <div className="stack-sm"><h3>{t('Para mejorar', 'To improve')}</h3>{r.improve.map((m) => <div key={m.point} className="stack-sm" style={{ gap: 4 }}><b className="small">{m.point}</b>{m.better && <p className="diff-new small">{m.better}</p>}</div>)}</div>}
+        {!!r.improve.length && <div className="stack-sm"><h3>{t('Para mejorar', 'To improve')}</h3>{r.improve.map((m) => <div key={m.point} className="stack-sm" style={{ gap: 4 }}><div className="row"><b className="small grow">{m.point}</b><SaveGrowth topic={m.point} detail={m.better} source="debrief" t={t} /></div>{m.better && <p className="diff-new small">{m.better}</p>}</div>)}</div>}
         {!!r.nextSteps.length && <Callout tone="info" title={t('Próximos pasos que se mencionaron', 'Next steps mentioned')}><ul style={{ paddingLeft: 18 }}>{r.nextSteps.map((n) => <li key={n}>{n}</li>)}</ul></Callout>}
         {!!r.learned.length && <div><h3>{t('Lo que aprendió del puesto', 'What you learned about the role')}</h3><ul style={{ paddingLeft: 18 }}>{r.learned.map((n) => <li key={n}>{n}</li>)}</ul></div>}
         {r.salary && <p><span className="muted small">{t('Salario', 'Salary')}: </span>{r.salary}</p>}
