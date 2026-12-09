@@ -8,7 +8,7 @@ import { initials } from '../shell.tsx';
 
 export function Home() {
   const [people, setPeople] = useState<{ id: string; name: string }[] | null>(null);
-  const [v, set] = useState<ConfigValue>({ name: '', uiLanguage: 'es', cvLanguage: 'es', market: 'cr' });
+  const [v, set] = useState<ConfigValue>({ name: '', uiLanguage: 'es', cvLanguage: 'es', market: 'cr', markets: ['cr'] });
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [adding, setAdding] = useState(false);
   const t = (es: string, en: string) => (v.uiLanguage === 'es' ? es : en);
   useEffect(() => { api<{ id: string; name: string }[]>('').then((p) => { setPeople(p); setAdding(!p.length); }, (e) => setError(e.message)); }, []);

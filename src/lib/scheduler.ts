@@ -1,7 +1,8 @@
 import { dailyBackup } from './backup.ts';
+import { dailyMonitor } from './monitor.ts';
 
 type Job = { name: string; run: () => Promise<unknown> };
-const jobs: Job[] = [{ name: 'copia diaria', run: dailyBackup }];
+const jobs: Job[] = [{ name: 'copia diaria', run: dailyBackup }, { name: 'revisar empresas', run: dailyMonitor }];
 /** Otras partes de la app registran tareas periódicas aquí (por ejemplo, revisar páginas de empleo). */
 export const schedule = (name: string, run: () => Promise<unknown>) => { if (!jobs.some((j) => j.name === name)) jobs.push({ name, run }); };
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { legacyMarket, MARKET_IDS } from './markets.ts';
 
 const s = z.string().default('');
 const id = z.string().default('');
@@ -25,9 +26,15 @@ export const Config = z.object({
   name: z.string().min(1).max(100),
   uiLanguage: z.enum(['es', 'en']).default('es'),
   cvLanguage: z.enum(['es', 'en']).default('es'),
-  market: z.enum(['cr', 'us', 'eu']).default('cr'),
+  /** Antes era un solo país; se conserva para leer perfiles viejos. */
+  market: z.string().default('cr'),
+  /** Países o regiones donde busca: puede ser varios. */
+  markets: z.array(z.enum(MARKET_IDS)).default([]),
   /** Días sin noticias para sugerir un seguimiento. 0 = no sugerir. */
   followUpDays: z.number().int().min(0).max(60).default(7),
+}).transform((c) => {
+  const markets = c.markets.length ? c.markets : [legacyMarket(c.market)];
+  return { ...c, markets, market: markets[0] };
 });
 export type Config = z.infer<typeof Config>;
 export const Goals = z.object({ targets: z.array(z.string()).default([]), notes: s });
@@ -102,7 +109,23 @@ export function stage(a: Application | null): Stage {
   return a.steps[a.current]?.category ?? 'applied';
 }
 /** Espera para volver a aplicar: solo si la dijo la empresa o la decide la persona. */
-export const Company = z.object({ name: z.string(), waitUntil: s, source: z.enum(['company', 'self', '']).default(''), note: s });
+export const SIGNALS = ['payment', 'freemail', 'noInterview', 'unrealPay', 'urgency', 'earlyData', 'noWebsite', 'vague'] as const;
+export const Company = z.object({
+  name: z.string(), waitUntil: s, source: z.enum(['company', 'self', '']).default(''), note: s,
+  website: s, careersUrl: s, watch: z.boolean().default(false), keywords: s,
+  /** Calificación personal de 0 (sin calificar) a 5. */
+  rating: z.number().int().min(0).max(5).default(0), notes: s,
+  signals: z.array(z.enum(SIGNALS)).default([]),
+  lastChecked: s, lastCount: z.number().int().default(0), lastError: s, seen: z.array(z.string()).default([]),
+});
+export const SavedSearch = z.object({ id: z.string(), name: z.string(), keywords: z.string(), markets: z.array(z.string()).default([]), remote: z.boolean().default(false), notes: s });
+export type SavedSearch = z.infer<typeof SavedSearch>;
+export const CompanyResult = z.object({
+  summary: z.string(),
+  signals: z.array(z.object({ text: z.string(), level: z.enum(['low', 'medium', 'high']) })).default([]),
+  verify: z.array(z.string()).default([]), questions: z.array(z.string()).default([]),
+});
+export type CompanyResult = z.infer<typeof CompanyResult>;
 export type Company = z.infer<typeof Company>;
 export const EmailRead = z.object({
   kind: z.enum(['rejection', 'interview', 'assessment', 'request', 'offer', 'acknowledgement', 'other']),

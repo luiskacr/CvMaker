@@ -1,5 +1,6 @@
 'use client';
 import { ArrowUpRight, Banknote, Compass, IdCard, Plus, Search, Sparkles, Target, Telescope } from 'lucide-react';
+import { marketOf } from '../../lib/markets.ts';
 import { SalaryTab } from './SalaryPage.tsx';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -59,7 +60,7 @@ function Goal() {
 function Explore() {
   const { id, d, patch, t } = usePerson(), toast = useToast(), r = d.explore;
   const [ask, setAsk] = useState('');
-  const place = { cr: 'Costa Rica', us: 'United States', eu: 'Europe' }[d.config.market];
+  const places = d.config.markets.slice(0, 3).map((m) => marketOf(m));
   const trend = { established: [t('Establecido', 'Established'), ''], growing: [t('En crecimiento', 'Growing'), 'info'], emerging: [t('Emergente', 'Emerging'), 'primary'] } as const;
   const fits = [['strong', t('Encaja bien', 'Strong fit'), 'success'], ['partial', t('Encaje parcial', 'Partial fit'), 'warning'], ['stretch', t('Requiere preparación', 'Needs preparation'), '']] as const;
   const ev = new Map<string, string>(); d.profile.experience.forEach((x) => { ev.set(x.id, `${x.title}, ${x.company}`); x.bullets.forEach((b) => ev.set(b.id, b.text)); }); d.profile.skills.forEach((x) => ev.set(x.id, `${x.label}: ${x.text}`));
@@ -86,8 +87,8 @@ function Explore() {
           {!!x.industries.length && <p className="small muted">{x.industries.join(' · ')}</p>}
           {x.pitch && <p className="small diff-new">{x.pitch}</p>}
           <div className="row" style={{ marginTop: 'auto' }}>
-            <a className="btn secondary sm" target="_blank" rel="noreferrer" href={`https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(kw)}&location=${encodeURIComponent(place)}`}><Search aria-hidden />LinkedIn</a>
-            <a className="btn ghost sm" target="_blank" rel="noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`"${kw}" ${t('empleo', 'jobs')} ${place}`)}`}><Search aria-hidden />Google</a>
+            {places.map((m) => <a key={m.id} className="btn secondary sm" target="_blank" rel="noreferrer" href={`https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(kw)}&location=${encodeURIComponent(m.place)}`}><Search aria-hidden />LinkedIn{places.length > 1 ? ` · ${t(m.es, m.en)}` : ''}</a>)}
+            <a className="btn ghost sm" target="_blank" rel="noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`"${kw}" ${t('empleo', 'jobs')} ${places.map((m) => m.place).join(' OR ')}`)}`}><Search aria-hidden />Google</a>
             <Button size="sm" variant="ghost" icon={Plus} onClick={() => addTarget(x.title)}>{t('A mis objetivos', 'To my goals')}</Button></div>
         </div>; })}</div></section>; })}
       <p className="muted small">{t('Abrir una búsqueda no comparte datos con LinkedIn ni Google: solo abre la página con esas palabras.', 'Opening a search does not share data with LinkedIn or Google: it only opens the page with those words.')}</p>

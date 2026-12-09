@@ -1,6 +1,7 @@
 'use client';
 import { Banknote, ExternalLink, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { marketOf } from '../../lib/markets.ts';
 import { comparable } from '../../lib/salary.ts';
 import type { Salary, SalaryResult } from '../../lib/schema.ts';
 import { AiTask } from '../AiTask.tsx';
@@ -20,7 +21,7 @@ export function SalaryTab() {
   const [s, setS] = useState<Salary>(d.salary), [extra, setExtra] = useState('');
   const save = useAutosave(s, async (v) => { await api(`/${id}/salary`, 'PUT', v); patch({ salary: v }); });
   const role = d.goals.targets[0]?.split(',')[0]?.trim() || d.career?.current.title || d.profile.headline.split('|')[0]?.trim() || '';
-  const place = { cr: 'Costa Rica', us: 'United States remote', eu: 'Europe remote' }[d.config.market];
+  const place = marketOf(d.config.market).place;
   const searches: [string, string][] = [['Glassdoor', 'site:glassdoor.com'], ['Levels.fyi', 'site:levels.fyi'], ['LinkedIn', 'site:linkedin.com/salary'], [t('Encuestas salariales', 'Salary surveys'), t('encuesta salarial 2026', 'salary survey 2026')]];
   const ref = (i: number, v: Partial<Salary['references'][number]>) => setS({ ...s, references: s.references.map((r, j) => (j === i ? { ...r, ...v } : r)) });
   const sel = (label: string, value: string, on: (v: string) => void, o: [string, string][]) => <Field label={label}><select className="input" value={value} onChange={(e) => on(e.target.value)}>{o.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></Field>;

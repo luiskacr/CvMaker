@@ -5,13 +5,16 @@ import { at } from '../../../lib/edit.ts';
 import { docxText, makeDocx, makePdf, pdfText, readUpload, UserError } from '../../../lib/files.ts';
 import { buildCv, checkClaim, diffProfile, ensureIds, evidence, profileIssues } from '../../../lib/profile.ts';
 import { cvMarkdown } from '../../../lib/render.ts';
-import { Application, Company, Config, Cv, Goals, Interview, JobMeta, JobResult, MessagesResult, Profile, Salary, stage, type Issue } from '../../../lib/schema.ts';
+import { Application, Company, Config, SavedSearch, Cv, Goals, Interview, JobMeta, JobResult, MessagesResult, Profile, Salary, stage, type Issue } from '../../../lib/schema.ts';
 import * as db from '../../../lib/store.ts';
 import { AuthError, checkToken, decide, listInbox, mcpPath, proposalStatus, propose } from '../../../lib/inbox.ts';
 import { unknownNumbers } from '../../../lib/salary.ts';
 import { z } from 'zod';
 import { backupFile, backupNow, exportZip, importZip, listBackups } from '../../../lib/backup.ts';
 import { chat, chatHistory, clearChat } from '../../../lib/chat.ts';
+import { fetchPosting } from '../../../lib/fetchjob.ts';
+import { marketOf } from '../../../lib/markets.ts';
+import { checkCompany, readSearches } from '../../../lib/monitor.ts';
 import { detectAi, runAi } from '../../../lib/providers.ts';
 import { buildPrompt, isTask, parseResult, TASKS, type Task, type TaskContext } from '../../../lib/tasks.ts';
 
@@ -122,9 +125,21 @@ async function handle(req: Request, parts: string[]): Promise<Response> {
     const token = await db.agentToken(m === 'POST' && parts[3] === 'renew');
     return Response.json({ token, mcp: mcpPath(), url: `http://${req.headers.get('host')}/api/agent/inbox` });
   }
+  if (parts[2] === 'searches') {
+    if (m === 'PUT') { await db.write(db.dir(id, 'searches.yml'), SavedSearch.array().parse(await req.json())); return Response.json({ ok: true }); }
+    return Response.json(await readSearches(id));
+  }
+  if (parts[2] === 'fetch-job' && m === 'POST') return Response.json(await fetchPosting(String((await req.json()).url ?? '')));
   if (parts[2] === 'companies') {
     const slug = parts[3];
-    if (m === 'PUT' && slug && db.SAFE.test(slug)) { await db.write(db.dir(id, 'companies', `${slug}.yml`), Company.parse(await req.json())); return Response.json({ ok: true }); }
+    if (m === 'PUT' && slug && db.SAFE.test(slug)) {
+      // Lo que vigila el monitor (vistas, última revisión) lo maneja el servidor, no el formulario.
+      const prev = Company.safeParse(await db.read(db.dir(id, 'companies', `${slug}.yml`))), body = Company.parse(await req.json());
+      await db.write(db.dir(id, 'companies', `${slug}.yml`), prev.success ? { ...body, seen: prev.data.seen, lastChecked: prev.data.lastChecked, lastCount: prev.data.lastCount, lastError: prev.data.lastError } : body);
+      return Response.json({ ok: true });
+    }
+    if (m === 'POST' && slug && db.SAFE.test(slug) && parts[4] === 'check') return Response.json(await checkCompany(id, slug));
+    if (m === 'DELETE' && slug && db.SAFE.test(slug)) { await db.remove(db.dir(id, 'companies', `${slug}.yml`)); return Response.json({ ok: true }); }
     const out: Record<string, unknown> = {};
     for (const f of (await db.list(db.dir(id, 'companies'))).filter((x) => x.endsWith('.yml'))) { const c = Company.safeParse(await db.read(db.dir(id, 'companies', f))); if (c.success) out[f.slice(0, -4)] = c.data; }
     return Response.json(out);
@@ -221,11 +236,11 @@ async function scoped(req: Request, d: Person, id: string, job: Job | null, what
     return Response.json({ sources: await db.list(db.dir(id, 'sources')) });
   }
   if (what === 'cv-create') {
-    const body = await req.json().catch(() => ({})), market = d.config.market;
+    const body = await req.json().catch(() => ({})), eu = !!marketOf(d.config.market).europe;
     const language = body.language === 'en' || body.language === 'es' ? body.language : d.cv?.language ?? d.config.cvLanguage;
     // Si hay CV general en el mismo idioma, se parte de él para conservar sus ediciones.
     const cv = job && d.cv && d.cv.language === language ? { ...structuredClone(d.cv), changes: [] }
-      : buildCv(d.profile, { language, template: d.cv?.template ?? (market === 'eu' ? 'europe' : 'harvard'), paper: d.cv?.paper ?? (market === 'eu' ? 'A4' : 'Letter') });
+      : buildCv(d.profile, { language, template: d.cv?.template ?? (eu ? 'europe' : 'harvard'), paper: d.cv?.paper ?? (eu ? 'A4' : 'Letter') });
     await db.backup(cvFile);
     await db.write(cvFile, cv);
     return Response.json({ cv });
@@ -252,6 +267,13 @@ async function scoped(req: Request, d: Person, id: string, job: Job | null, what
       const sources = await Promise.all((task === 'linkedin' || task === 'import' ? names : []).map(async (name) => ({ name, text: await db.readText(db.dir(id, 'sources', name)) ?? '' })));
       const ctx: TaskContext = { ...d, cv, sources, job: job ? { meta: job.meta, text: job.text, analysis: job.analysis, target: job.analysis?.language, questions: String(body.questions ?? ''), application: job.application, email: String(body.email ?? ''), purpose: String(body.purpose ?? ''), notes: String(body.notes ?? ''), stage: String(body.stage ?? ''), context: String(body.context ?? ''), question: String(body.question ?? ''), answer: String(body.answer ?? ''), told: String(body.told ?? '').slice(0, 20000), transcript: String(body.transcript ?? '').slice(0, 120000) } : undefined,
         salary: Salary.parse(await db.read(db.dir(id, 'salary.yml')) ?? {}), extra: String(body.extra ?? '') };
+      if (task === 'company') {
+        const slug = String(body.company ?? ''), rec = db.SAFE.test(slug) ? await db.read(db.dir(id, 'companies', `${slug}.yml`)) : null;
+        if (!rec) throw new UserError('Empresa no encontrada / Company not found');
+        const { seen: _, ...record } = Company.parse(rec), jobs = [];
+        for (const j of (await db.list(db.dir(id, 'jobs'))).filter((x) => db.SAFE.test(x))) { const mm = JobMeta.safeParse(await db.read(db.dir(id, 'jobs', j, 'job.yml'))); if (mm.success && db.slug(mm.data.company) === slug) jobs.push({ title: mm.data.title, text: (await db.readText(db.dir(id, 'jobs', j, 'job.md'))) ?? '' }); }
+        ctx.company = { record, jobs: jobs.slice(0, 5) };
+      }
       const feedback = (Array.isArray(body.feedback) ? body.feedback : []).map((x: unknown) => String(x).trim().slice(0, 2000)).filter(Boolean).slice(-10);
       if (feedback.length) ctx.refine = { feedback, previous: (await db.readText(path.join(base, 'results', `${task}.json`))) ?? '' };
       const prompt = buildPrompt(task, ctx), rel = path.relative(path.dirname(path.dirname(db.dir(id))), base).split(path.sep).join('/');
@@ -288,7 +310,7 @@ async function scoped(req: Request, d: Person, id: string, job: Job | null, what
       return Response.json({ analysis: r, issues: jobIssues(r, ev) });
     }
     if (task === 'messages') { const r = ok(() => parseResult('messages', raw)); await db.write(path.join(base, 'messages.json'), r); return Response.json(r); }
-    if (task === 'email' || task === 'draft' || task === 'answer' || task === 'process' || task === 'debrief') return Response.json(ok(() => parseResult(task, raw)));
+    if (task === 'email' || task === 'draft' || task === 'answer' || task === 'process' || task === 'debrief' || task === 'company') return Response.json(ok(() => parseResult(task, raw)));
     if (task === 'interview') {
       const r = ok(() => parseResult('interview', raw));
       r.questions.forEach((q, i) => { q.id = `q${i + 1}`; q.evidence = q.evidence.filter((e) => ev.has(e)); });

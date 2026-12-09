@@ -16,7 +16,7 @@ export function Track({ base, meta, exports, initial, t, onChange }: { base: str
   const jobId = base.split('/').pop();
   const [told, setTold] = useState(''), [proc, setProc] = useState<ProcessResult | null>(null);
   // Abierto al inicio si el proceso aún no se conoce; después lo decide la persona.
-  const [procOpen] = useState(() => (initial?.steps.length ?? 0) <= 2 && !initial?.closed);
+  const [procOpen, setProcOpen] = useState(() => !!initial?.appliedAt && initial.steps.length <= 2 && !initial.closed);
   const { id, lang, companies, reloadCompanies } = usePerson(), toast = useToast();
   const [a, setA] = useState<Application>(initial ?? Application.parse({}));
   const save = useAutosave(a, async (v) => { await api(`${base}/application`, 'PUT', v); onChange(); }, !!a.appliedAt || !!initial);
@@ -44,7 +44,7 @@ export function Track({ base, meta, exports, initial, t, onChange }: { base: str
       <Field label={t('CV enviado', 'CV sent')} hint={exports.length ? undefined : t('Descargue su CV adaptado para guardar cuál envió.', 'Download your tailored CV to record which one you sent.')}><select className="input" value={form.cvFile} onChange={(e) => setForm({ ...form, cvFile: e.target.value })}><option value="">{t('Otro / no lo sé', 'Other / not sure')}</option>{exports.map((f) => <option key={f} value={f}>{f}</option>)}</select></Field>
       <Field label={t('Pasos del proceso', 'Process steps')} hint={t('Podrá cambiarlos después.', 'You can change them later.')}><select className="input" value={form.tpl} onChange={(e) => setForm({ ...form, tpl: e.target.value })}>{PIPELINES.map((p) => <option key={p.id} value={p.id}>{t(p.es, p.en)}: {p.steps.map((s) => s[lang === 'es' ? 0 : 1]).join(' → ')}</option>)}</select></Field>
     </div>
-    <div><Button variant="primary" icon={Send} onClick={() => { const steps = stepsFrom(form.tpl, lang); steps[0].doneAt = form.appliedAt; setA(log({ ...a, appliedAt: form.appliedAt, channel: form.channel, cvFile: form.cvFile, steps, current: 0 }, 'applied', `${t('Postulación enviada', 'Application sent')}${form.channel ? ` · ${form.channel}` : ''}`, form.appliedAt)); toast(t('Postulación registrada', 'Application logged')); }}>{t('Registrar postulación', 'Log application')}</Button></div>
+    <div><Button variant="primary" icon={Send} onClick={() => { const steps = stepsFrom(form.tpl, lang); steps[0].doneAt = form.appliedAt; setProcOpen(form.tpl === 'unknown'); setA(log({ ...a, appliedAt: form.appliedAt, channel: form.channel, cvFile: form.cvFile, steps, current: 0 }, 'applied', `${t('Postulación enviada', 'Application sent')}${form.channel ? ` · ${form.channel}` : ''}`, form.appliedAt)); toast(t('Postulación registrada', 'Application logged')); }}>{t('Registrar postulación', 'Log application')}</Button></div>
   </Card>;
 
   const cur = a.steps[a.current], next = a.steps[a.current + 1];

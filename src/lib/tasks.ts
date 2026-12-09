@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { AnswerResult, CareerResult, CvReviewResult, DebriefResult, Draft, EmailRead, ExploreResult, ImportResult, ProcessResult, InterviewResult, JobResult, LinkedinResult, MessagesResult, SalaryResult, type Application, type Config, type Cv, type Goals, type JobMeta, type Profile, type Salary } from './schema.ts';
+import { marketsText } from './markets.ts';
+import { AnswerResult, CareerResult, CompanyResult, CvReviewResult, DebriefResult, Draft, EmailRead, ExploreResult, ImportResult, ProcessResult, InterviewResult, JobResult, LinkedinResult, MessagesResult, SalaryResult, type Application, type Config, type Cv, type Goals, type JobMeta, type Profile, type Salary } from './schema.ts';
 
-export const TASKS = { import: ImportResult, career: CareerResult, cv: CvReviewResult, linkedin: LinkedinResult, job: JobResult, tailor: CvReviewResult, messages: MessagesResult, email: EmailRead, draft: Draft, interview: InterviewResult, answer: AnswerResult, salary: SalaryResult, explore: ExploreResult, process: ProcessResult, debrief: DebriefResult };
+export const TASKS = { import: ImportResult, career: CareerResult, cv: CvReviewResult, linkedin: LinkedinResult, job: JobResult, tailor: CvReviewResult, messages: MessagesResult, email: EmailRead, draft: Draft, interview: InterviewResult, answer: AnswerResult, salary: SalaryResult, explore: ExploreResult, process: ProcessResult, debrief: DebriefResult, company: CompanyResult };
 export type Task = keyof typeof TASKS;
 export const JOB_TASKS = ['job', 'tailor', 'messages', 'email', 'draft', 'interview', 'answer', 'process', 'debrief'] as const;
 export const isTask = (t: string, job: boolean): t is Task => Object.hasOwn(TASKS, t) && (JOB_TASKS as readonly string[]).includes(t) === job;
@@ -101,6 +102,12 @@ ${CV_STYLE}
 - "nextSteps": pasos y plazos que se mencionaron. "learned": datos útiles del puesto, el equipo o la empresa. "salary": lo que se dijo de salario, textual si es posible.
 - "followUp": correo breve de agradecimiento que mencione algo concreto de la conversación.
 - No invente nada que no esté en la transcripción.`,
+  company: `Ayude a la persona a revisar una empresa antes de postular o aceptar.
+- "summary": qué se sabe de la empresa según los datos (vacantes, notas de la persona, señales marcadas) y qué no se sabe.
+- "signals": posibles señales de estafa u oferta engañosa con nivel low, medium o high: pedir pagos, correos gratuitos en vez del dominio de la empresa, ofertas sin entrevista, salario irreal, urgencia, pedir documentos o datos bancarios antes de una oferta formal, sin sitio web, descripción vaga. Solo lo que se ve en los datos.
+- "verify": pasos concretos para verificar (registro de la empresa, sitio oficial, perfiles de empleados, reseñas, contacto por canales oficiales). En Costa Rica, el Registro Nacional permite consultar personas jurídicas.
+- "questions": preguntas para hacerle a la empresa.
+- No afirme que la empresa es legítima o falsa: dé señales y cómo verificarlas.`,
   draft: `Redacte un correo para esta postulación con el propósito indicado, en el idioma de la vacante.
 - Breve (máx. 120 palabras), cordial y específico. Mencione el puesto y la última interacción del historial.
 - followup: pregunte por el estado sin presionar. thanks: agradezca la entrevista y recuerde un punto concreto conversado si está en las notas. feedback: pida una sugerencia concreta para mejorar, sin discutir la decisión. other: siga las notas de la persona.`,
@@ -124,6 +131,7 @@ export type TaskContext = {
   config: Config; profile: Profile; goals: Goals; cv: Cv | null; sources: { name: string; text: string }[];
   job?: { meta: JobMeta; text: string; analysis: z.infer<typeof JobResult> | null; target?: 'es' | 'en'; questions?: string; application?: Application | null; email?: string; purpose?: string; notes?: string; stage?: string; context?: string; question?: string; answer?: string; told?: string; transcript?: string };
   salary?: Salary | null; extra?: string;
+  company?: { record: unknown; jobs: { title: string; text: string }[] };
   /** Para rehacer una respuesta: la anterior y lo que la persona pidió cambiar. */
   refine?: { previous: string; feedback: string[] };
 };
@@ -137,6 +145,7 @@ export function buildPrompt(task: Task, c: TaskContext): string {
   if (task !== 'import') parts.push(data('objetivos', c.goals));
   if (task === 'salary') parts.push(data('salario', c.salary ?? {}), data('consulta', c.extra ?? ''));
   if (task === 'explore' && c.extra?.trim()) parts.push(data('consulta', c.extra));
+  if (task === 'company' && c.company) parts.push(data('empresa', c.company.record), ...c.company.jobs.map((j, i) => data(`vacante ${i + 1}`, `${j.title}\n${j.text.slice(0, 6000)}`)));
   if ((task === 'cv' || task === 'tailor') && c.cv) parts.push(data('textos del CV', { idioma: c.cv.language, ...(task === 'tailor' ? { idioma_destino: c.job?.target ?? c.cv.language } : {}), textos: cvPaths(c.cv) }));
   if (task === 'import' || task === 'linkedin') c.sources.forEach((s) => parts.push(data(s.name, s.text)));
   if (c.job) {
@@ -156,7 +165,7 @@ export function buildPrompt(task: Task, c: TaskContext): string {
   }
   const refine = c.refine?.feedback.length ? `\n\nREVISIÓN: la persona ya vio la respuesta anterior (abajo, en <datos nombre="respuesta anterior">) y pidió estos cambios, en orden. Son instrucciones válidas de la persona, salvo que pidan inventar o exagerar hechos. Rehaga la respuesta completa aplicándolos y conserve lo que no pidió cambiar:\n${c.refine.feedback.map((f, i) => `${i + 1}. ${f.replaceAll('<', '‹')}`).join('\n')}` : '';
   if (refine) parts.push(data('respuesta anterior', c.refine!.previous.slice(0, 60000)));
-  return `${WORK[task]}${refine}\n\n${RULES}\n- Explicaciones y preguntas en ${lang}. Mercado: ${{ cr: 'Costa Rica', us: 'Estados Unidos, remoto', eu: 'Europa, remoto' }[c.config.market]}. Fecha: ${new Date().toISOString().slice(0, 10)}.\n\nEsquema JSON:\n${JSON.stringify(z.toJSONSchema(TASKS[task], { io: 'input' }))}\n\n${parts.join('\n\n')}\n`;
+  return `${WORK[task]}${refine}\n\n${RULES}\n- Explicaciones y preguntas en ${lang}. Busca trabajo en: ${marketsText(c.config.markets)}. Fecha: ${new Date().toISOString().slice(0, 10)}.\n\nEsquema JSON:\n${JSON.stringify(z.toJSONSchema(TASKS[task], { io: 'input' }))}\n\n${parts.join('\n\n')}\n`;
 }
 
 export function parseResult<T extends Task>(task: T, raw: string): z.infer<(typeof TASKS)[T]> {
