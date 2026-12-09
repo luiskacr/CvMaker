@@ -161,3 +161,20 @@ test('comparar versiones: detecta cambios, altas y bajas; la lectura ATS encuent
   assert.equal(r.email, 'ana@example.com'); assert.ok(r.sections.includes('experience') && r.sections.includes('education'));
   assert.ok(atsCompare(a, r, text).every((c) => c.ok), JSON.stringify(atsCompare(a, r, text).filter((c) => !c.ok)));
 });
+
+test('métricas: embudo, canales, motivos y días hasta la primera respuesta', async () => {
+  const { metrics } = await import('../src/lib/metrics.ts');
+  const { Application } = await import('../src/lib/schema.ts');
+  const job = (id: string, app: unknown) => ({ id, meta: { title: 'X', company: 'Y', url: '', created: '' }, app: app ? Application.parse(app) : null, analysis: null, interview: null });
+  const steps = [{ id: 'a', name: 'Enviada', category: 'applied', doneAt: '' }, { id: 'b', name: 'RR. HH.', category: 'in_process', doneAt: '' }, { id: 'c', name: 'Técnica', category: 'in_process', doneAt: '' }, { id: 'd', name: 'Oferta', category: 'offer', doneAt: '' }];
+  const m = metrics([
+    job('saved', null),
+    job('a', { appliedAt: '2026-12-01T10:00:00Z', channel: 'LinkedIn', steps, events: [{ id: '1', at: '2026-12-03T10:00:00Z', type: 'email_in', text: 'Hola' }, { id: '2', at: '2026-12-05T10:00:00Z', type: 'interview', text: 'RR. HH.' }] }),
+    job('b', { appliedAt: '2026-12-01T10:00:00Z', channel: 'LinkedIn', steps, closed: { reason: 'rejected', at: '2026-12-02T10:00:00Z', note: '' }, events: [{ id: '3', at: '2026-12-02T10:00:00Z', type: 'closed', text: 'No' }] }),
+    job('c', { appliedAt: '2026-12-01T10:00:00Z', channel: 'Referido', steps, events: [] }),
+  ]);
+  assert.deepEqual(m.funnel.map((f) => f.value), [4, 3, 2, 1, 0]);
+  assert.deepEqual(m.channels, [{ channel: 'LinkedIn', applied: 2, responded: 2 }, { channel: 'Referido', applied: 1, responded: 0 }]);
+  assert.deepEqual(m.reasons, [{ reason: 'rejected', count: 1 }]);
+  assert.equal(m.responseDays, 1.5);
+});

@@ -189,12 +189,33 @@ export const MockResult = z.object({
   focus: z.array(z.string()).default([]),
 });
 export type MockResult = z.infer<typeof MockResult>;
+export const OfferDetails = z.object({
+  salary: z.number().nonnegative().nullable().default(null), currency: z.enum(['CRC', 'USD', 'EUR']).default('CRC'), period: z.enum(['month', 'year']).default('month'),
+  bonus: s, benefits: s, mode: z.enum(['remote', 'hybrid', 'onsite', '']).default(''), start: s, deadline: s, notes: s,
+  /** Calificación personal de 0 a 5 por criterio. */
+  ratings: z.record(z.string(), z.number().int().min(0).max(5)).default({}),
+});
+export type OfferDetails = z.infer<typeof OfferDetails>;
+export const PatternsResult = z.object({
+  patterns: z.array(z.object({ finding: z.string(), jobs: z.array(z.string()).default([]), confidence: z.enum(['low', 'medium', 'high']) })).default([]),
+  suggestions: z.array(z.object({ action: z.string(), why: s })).default([]),
+  cannotConclude: z.array(z.string()).default([]),
+});
+export type PatternsResult = z.infer<typeof PatternsResult>;
+export const MailResult = z.object({
+  emails: z.array(z.object({ jobId: s, company: s, subject: s, kind: z.enum(['rejection', 'interview', 'assessment', 'request', 'offer', 'acknowledgement', 'other']), summary: z.string(), action: z.enum(['advance', 'close', 'none']).default('none'), reason: z.enum(['', 'rejected', 'no_response', 'withdrawn', 'closed', 'accepted', 'declined', 'cancelled']).default(''), date: s })).default([]),
+  note: s,
+});
+export type MailResult = z.infer<typeof MailResult>;
+export const OffersResult = z.object({ summary: z.string(), offers: z.array(z.object({ jobId: z.string(), pros: z.array(z.string()).default([]), cons: z.array(z.string()).default([]) })).default([]), questions: z.array(z.string()).default([]) });
+export type OffersResult = z.infer<typeof OffersResult>;
 /** Lo que se guarda por vacante: preparación, práctica, notas y salario hablado. */
 export const Interview = z.object({
   stage: s, context: s, prep: InterviewResult.nullable().default(null),
   answers: z.record(z.string(), z.object({ answer: z.string(), feedback: AnswerResult.nullable().default(null), at: s })).default({}),
   notes: s, salaryStated: s, offer: s,
   debriefs: z.array(z.object({ at: z.string(), stage: s, result: DebriefResult })).default([]),
+  offerDetails: OfferDetails.nullable().default(null),
   mocks: z.array(z.object({ at: z.string(), mode: s, items: z.array(z.object({ question: z.string(), answer: s, seconds: z.number().default(0) })), result: MockResult.nullable().default(null) })).default([]),
 });
 export type Interview = z.infer<typeof Interview>;

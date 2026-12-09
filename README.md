@@ -27,6 +27,11 @@ Todo lo suyo está en `data/`. Cópiela a un lugar seguro.
 - Seguimiento de postulaciones: proceso que se arma cuando le dicen cómo es, próximo paso, correos, historial, tablero, qué hacer hoy y vacantes canceladas que quedan como historia.
 - Preparación de entrevistas con práctica, y análisis de la transcripción después de la entrevista.
 - Modo claro, oscuro o según el sistema.
+- Biblioteca de CVs y cartas con versiones y ramas al estilo git, comparación y prueba de lectura tipo ATS.
+- Buscar: sitios por país, búsquedas guardadas y empresas vigiladas cada día; vacantes por enlace.
+- Coach de logros con IA, banco de historias, temas de mejora y simulacro de entrevista por texto o voz.
+- Calendario con exportación .ics, métricas, patrones de rechazo, correos y comparación de ofertas.
+- Exportar e importar sus datos para cambiar de computadora, con copias diarias.
 - Carrera: objetivo, puestos donde encaja (incluidos emergentes), mejora de LinkedIn y salario.
 - Cada resultado de IA se puede ajustar pidiendo cambios, y Vacantes tiene un asistente para conversar.
 - Bandeja: otros agentes le proponen vacantes por MCP o API local y usted decide.

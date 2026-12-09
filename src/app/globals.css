@@ -138,3 +138,7 @@ table.t{width:100%;border-collapse:collapse}.t th{font-size:13px;font-weight:500
 .cal-chip{display:flex;gap:4px;align-items:center;font-size:12px;padding:2px 6px;border-radius:5px;background:var(--muted-2);color:var(--fg);text-decoration:none;min-width:0}.cal-chip .cal-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-chip.interview{background:var(--primary-soft);color:var(--primary)}.cal-chip.next{background:var(--warning-soft);color:var(--warning)}.cal-chip.wait{background:var(--info-soft);color:var(--info)}
 .legend svg{color:var(--fg-muted)}
+/* Barras de métricas: un solo color, valor al final */
+.bars{display:grid;gap:8px}.bar-row{display:grid;grid-template-columns:160px 1fr auto;gap:10px;align-items:center}.bar-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{height:12px;background:var(--muted);border-radius:4px;overflow:hidden}.bar-fill{display:block;height:100%;background:var(--viz-blue);border-radius:0 4px 4px 0;min-width:2px}.bar-v{white-space:nowrap}
+input[type=range],input[type=checkbox]{accent-color:var(--primary)}

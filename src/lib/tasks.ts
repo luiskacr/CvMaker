@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { marketsText } from './markets.ts';
-import { AnswerResult, CareerResult, CompanyResult, MockResult, CvReviewResult, DebriefResult, Draft, EmailRead, ExploreResult, ImportResult, ProcessResult, InterviewResult, JobResult, LinkedinResult, MessagesResult, SalaryResult, type Application, type Config, type Cv, type Goals, type JobMeta, type Profile, type Salary } from './schema.ts';
+import { AnswerResult, CareerResult, CompanyResult, MailResult, MockResult, OffersResult, PatternsResult, CvReviewResult, DebriefResult, Draft, EmailRead, ExploreResult, ImportResult, ProcessResult, InterviewResult, JobResult, LinkedinResult, MessagesResult, SalaryResult, type Application, type Config, type Cv, type Goals, type JobMeta, type Profile, type Salary } from './schema.ts';
 
-export const TASKS = { import: ImportResult, career: CareerResult, cv: CvReviewResult, linkedin: LinkedinResult, job: JobResult, tailor: CvReviewResult, messages: MessagesResult, email: EmailRead, draft: Draft, interview: InterviewResult, answer: AnswerResult, salary: SalaryResult, explore: ExploreResult, process: ProcessResult, debrief: DebriefResult, company: CompanyResult, mock: MockResult };
+export const TASKS = { import: ImportResult, career: CareerResult, cv: CvReviewResult, linkedin: LinkedinResult, job: JobResult, tailor: CvReviewResult, messages: MessagesResult, email: EmailRead, draft: Draft, interview: InterviewResult, answer: AnswerResult, salary: SalaryResult, explore: ExploreResult, process: ProcessResult, debrief: DebriefResult, company: CompanyResult, mock: MockResult, patterns: PatternsResult, mail: MailResult, offers: OffersResult };
 export type Task = keyof typeof TASKS;
 export const JOB_TASKS = ['job', 'tailor', 'messages', 'email', 'draft', 'interview', 'answer', 'process', 'debrief', 'mock'] as const;
 export const isTask = (t: string, job: boolean): t is Task => Object.hasOwn(TASKS, t) && (JOB_TASKS as readonly string[]).includes(t) === job;
@@ -113,6 +113,19 @@ ${CV_STYLE}
 - "perQuestion": por cada respuesta, "good" (lo mejor), "improve" (lo más importante a mejorar) y "better" (una mejor respuesta breve usando SOLO hechos de la respuesta o del perfil; si falta un dato, póngalo entre [corchetes]).
 - "focus": las 3 cosas que más le conviene practicar antes de la entrevista real.
 - Considere los segundos de cada respuesta: lo ideal suele ser entre 60 y 120 segundos en preguntas de comportamiento.`,
+  patterns: `Busque patrones en la búsqueda de empleo de la persona, con honestidad estadística.
+- "patterns": lo que se repite (etapa donde se detienen, canal, tipo de puesto, requisitos que no aparecen en su perfil, tiempos de respuesta, lo que salió mal en entrevistas). "jobs" con los IDs que lo muestran. confidence: low si son pocos casos (menos de 5), medium o high solo con varios casos consistentes.
+- "suggestions": acciones concretas para el perfil, el CV o la estrategia.
+- "cannotConclude": lo que no se puede concluir con estos datos. Un rechazo genérico no dice el motivo: no lo invente. La velocidad de un rechazo es una pista, no un diagnóstico.`,
+  mail: `Lea los correos que trae la persona (o que encuentre en su correo, si tiene herramientas para eso) y asócielos a sus postulaciones.
+- "emails": uno por correo relevante sobre procesos de selección. "jobId": el ID de la postulación que corresponde según empresa y puesto (de la lista de postulaciones); vacío si no corresponde a ninguna. kind según el contenido. "summary": qué dice, en una frase. "action": advance si avanza de etapa, close si cierra el proceso (con "reason"), none si no cambia nada. "date": fecha del correo si se ve.
+- Ignore correos que no sean de procesos de selección. No invente motivos.
+- "note": lo que no pudo asociar o revisar.`,
+  offers: `Compare las ofertas de trabajo de la persona para ayudarle a decidir, sin decidir por ella.
+- "summary": comparación clara en 5 a 8 líneas, considerando sus calificaciones y notas, el salario respecto a su expectativa y su objetivo de carrera.
+- "offers": pros y contras de cada una (por jobId), concretos.
+- "questions": preguntas que conviene hacer a cada empresa antes de decidir (beneficios, crecimiento, condiciones).
+- No mezcle monedas ni bruto con neto sin advertirlo. No invente cifras.`,
   draft: `Redacte un correo para esta postulación con el propósito indicado, en el idioma de la vacante.
 - Breve (máx. 120 palabras), cordial y específico. Mencione el puesto y la última interacción del historial.
 - followup: pregunte por el estado sin presionar. thanks: agradezca la entrevista y recuerde un punto concreto conversado si está en las notas. feedback: pida una sugerencia concreta para mejorar, sin discutir la decisión. other: siga las notas de la persona.`,
@@ -137,6 +150,7 @@ export type TaskContext = {
   job?: { meta: JobMeta; text: string; analysis: z.infer<typeof JobResult> | null; target?: 'es' | 'en'; questions?: string; application?: Application | null; email?: string; purpose?: string; notes?: string; stage?: string; context?: string; question?: string; answer?: string; told?: string; transcript?: string; mock?: { question: string; answer: string; seconds: number }[] };
   salary?: Salary | null; extra?: string;
   stories?: { title: string; situation: string; action: string; result: string }[];
+  summary?: unknown; mails?: string;
   company?: { record: unknown; jobs: { title: string; text: string }[] };
   /** Para rehacer una respuesta: la anterior y lo que la persona pidió cambiar. */
   refine?: { previous: string; feedback: string[] };
@@ -151,6 +165,10 @@ export function buildPrompt(task: Task, c: TaskContext): string {
   if (task !== 'import') parts.push(data('objetivos', c.goals));
   if (task === 'salary') parts.push(data('salario', c.salary ?? {}), data('consulta', c.extra ?? ''));
   if (task === 'explore' && c.extra?.trim()) parts.push(data('consulta', c.extra));
+  if (task === 'patterns' || task === 'offers' || task === 'mail') parts.push(data(task === 'patterns' ? 'procesos' : task === 'offers' ? 'ofertas' : 'postulaciones', c.summary ?? []));
+  if (task === 'offers') parts.push(data('salario', c.salary ?? {}));
+  if (task === 'mail' && c.mails?.trim()) parts.push(data('correos pegados', c.mails));
+  if (task === 'mail' && c.extra?.trim()) parts.push(`Instrucción de la persona: ${c.extra}`);
   if (task === 'company' && c.company) parts.push(data('empresa', c.company.record), ...c.company.jobs.map((j, i) => data(`vacante ${i + 1}`, `${j.title}\n${j.text.slice(0, 6000)}`)));
   if ((task === 'cv' || task === 'tailor') && c.cv) parts.push(data('textos del CV', { idioma: c.cv.language, ...(task === 'tailor' ? { idioma_destino: c.job?.target ?? c.cv.language } : {}), textos: cvPaths(c.cv) }));
   if (task === 'import' || task === 'linkedin') c.sources.forEach((s) => parts.push(data(s.name, s.text)));

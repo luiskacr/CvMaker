@@ -146,6 +146,21 @@ export async function detectAi(refresh = false): Promise<ProviderStatus[]> {
   return list;
 }
 
+/** Herramientas de solo lectura de los conectores de correo de Claude (Gmail y Outlook). */
+const MAIL_TOOLS = ['mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_thread', 'mcp__claude_ai_Gmail__get_message', 'mcp__claude_ai_Microsoft_365__outlook_email_search', 'mcp__claude_ai_Microsoft_365__read_resource'];
+/** Leer correos con el conector de Claude Code: única ejecución con herramientas, y solo de lectura de correo. */
+export async function runMail(prompt: string, raw: object, o: { model?: string; signal?: AbortSignal } = {}): Promise<string> {
+  const bin = await findBin('claude');
+  if (!bin) throw new UserError('Requiere Claude Code instalado con el conector de Gmail u Outlook / Requires Claude Code with the Gmail or Outlook connector');
+  const { $schema: _, ...schema } = raw as Record<string, unknown>;
+  const cwd = await mkdtemp(path.join(os.tmpdir(), 'cvmaker-mail-'));
+  try {
+    const r = await exec(bin, ['-p', '--output-format', 'json', '--json-schema', JSON.stringify(schema), '--tools', '', '--allowedTools', MAIL_TOOLS.join(','), '--no-session-persistence', ...(o.model ? ['--model', o.model] : [])], { input: prompt, cwd, signal: o.signal });
+    if (r.code !== 0 && !r.stdout.trim()) throw new UserError(`claude: ${tail(r.stderr)}`);
+    return extractAnswer(r.stdout);
+  } finally { await rm(cwd, { recursive: true, force: true }); }
+}
+
 export async function runAi(id: string, prompt: string, raw: object, o: { model?: string; signal?: AbortSignal } = {}): Promise<string> {
   // Algunos programas no aceptan la referencia "$schema" que agrega la librería; el esquema es el mismo sin ella.
   const { $schema: _, ...schema } = raw as Record<string, unknown>;

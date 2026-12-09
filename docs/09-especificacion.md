@@ -139,3 +139,10 @@ En Vacante → Entrevista, después de preparar las preguntas. Configurable para
 
 ## I. Calendario (construido)
 Página Calendario: vista de mes y agenda con entrevistas (eventos del historial con hora), próximos pasos con fecha, seguimientos sugeridos (días de Ajustes) y fin de esperas por empresa. *Agendar* agrega una entrevista o un próximo paso a una postulación abierta. Se descarga como .ics (todo o un evento) para Google Calendar, Outlook o Apple; es una copia, no una sincronización.
+
+## J. Análisis (construido)
+Página Análisis, con cuatro pestañas:
+- **Métricas:** cifras principales (enviadas, con respuesta, llegan a entrevista, mediana de días hasta la primera respuesta), embudo de etapas, respuesta por canal, cómo se cerraron y postulaciones por semana. Barras de un solo color con el valor al final y vista de tabla; con menos de 10 postulaciones avisa que los porcentajes describen y no prueban.
+- **Patrones:** la IA revisa los procesos (etapa, canal, horas hasta el cierre, requisitos que no aparecen, lo que salió en entrevistas) y separa lo que se repite (con confianza baja, media o alta) de lo que no se puede concluir.
+- **Correos:** pegar uno o varios correos; la IA los asocia a cada postulación y propone avanzar, cerrar o solo guardar; la persona confirma. *Buscar en mi correo* (beta, sin probar con un correo real) usa Claude Code con su conector de Gmail u Outlook y permisos solo de lectura.
+- **Ofertas:** cada oferta con salario, beneficios, modalidad, fecha para responder, notas y calificación personal de 0 a 5 por criterio (salario, beneficios, crecimiento, modalidad, equipo, estabilidad) con su promedio; la IA agrega pros, contras y preguntas, sin decidir.

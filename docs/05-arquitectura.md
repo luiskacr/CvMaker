@@ -34,6 +34,7 @@ data/people/<persona>/         # privado, fuera de git
                                #   versions/<fecha>.json (mensaje + foto), exports/
   companies/  searches.yml     # empresas (vigilancia diaria, notas, señales) y búsquedas guardadas
   stories.yml  growth.yml      # banco de historias y temas de mejora
+  patterns.json                # último análisis de patrones
   chats/coach-<puesto>.json    # conversaciones del coach de logros
   ../backups/                  # copias diarias (.zip), las últimas 14
   linkedin.json                # recomendaciones

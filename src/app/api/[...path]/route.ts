@@ -19,7 +19,8 @@ import { chat, chatHistory, clearChat, clearCoach, coach, coachHistory } from '.
 import { fetchPosting } from '../../../lib/fetchjob.ts';
 import { marketOf } from '../../../lib/markets.ts';
 import { checkCompany, readSearches } from '../../../lib/monitor.ts';
-import { detectAi, runAi } from '../../../lib/providers.ts';
+import { detectAi, runAi, runMail } from '../../../lib/providers.ts';
+import { forMail, forOffers, forPatterns, jobSummaries, metrics } from '../../../lib/metrics.ts';
 import { buildPrompt, isTask, parseResult, TASKS, type Task, type TaskContext } from '../../../lib/tasks.ts';
 
 export const dynamic = 'force-dynamic';
@@ -135,6 +136,18 @@ async function handle(req: Request, parts: string[]): Promise<Response> {
     if (parts[3] === 'cvmaker.ics') return new Response(ics(list.filter((e) => !parts[4] || e.id === parts[4])), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'attachment; filename="cvmaker.ics"' } });
     return Response.json(list);
   }
+  if (parts[2] === 'metrics') return Response.json(metrics(await jobSummaries(id)));
+  if (parts[2] === 'mail-apply' && m === 'POST') {
+    // Aplicar un correo detectado: queda en el historial y, si la persona lo confirma, avanza o cierra.
+    const b = await req.json(), j = String(b.jobId ?? '');
+    if (!db.SAFE.test(j)) throw new UserError('Vacante no válida / Invalid job');
+    const file = db.dir(id, 'jobs', j, 'application.json'), a = Application.parse(await db.read(file)), at = new Date().toISOString();
+    a.events.push({ id: Math.random().toString(36).slice(2, 10), at, type: 'email_in', text: String(b.summary ?? '').slice(0, 500) });
+    if (b.action === 'advance' && a.steps[a.current + 1] && !a.closed) { a.current++; a.steps[a.current].doneAt = at; a.events.push({ id: Math.random().toString(36).slice(2, 10), at, type: 'step', text: `Pasó a ${a.steps[a.current].name}` }); }
+    if (b.action === 'close' && !a.closed) { const reason = Application.shape.closed.unwrap().unwrap().shape.reason.safeParse(b.reason); a.closed = { reason: reason.success ? reason.data : 'rejected', at, note: String(b.summary ?? '').slice(0, 300) }; a.events.push({ id: Math.random().toString(36).slice(2, 10), at, type: 'closed', text: a.closed.note }); }
+    await db.write(file, a);
+    return Response.json({ ok: true });
+  }
   if (parts[2] === 'docs') return docsRoute(req, d, id, parts.slice(3));
   if (parts[2] === 'stories' || parts[2] === 'growth') {
     const file = db.dir(id, `${parts[2]}.yml`), schema = parts[2] === 'stories' ? Story.array() : Growth.array();
@@ -205,7 +218,7 @@ async function scoped(req: Request, d0: Person, id: string, job: Job | null, wha
   const ev = evidence(d.profile);
   if (m === 'GET' && !what) {
     if (job) return Response.json({ ...job, base: undefined, issues: job.analysis ? jobIssues(job.analysis, ev) : [] });
-    return Response.json({ ...d, issues: profileIssues(d.profile), sources: await db.list(db.dir(id, 'sources')), career: await db.read(db.dir(id, 'career.json')), linkedin: await db.read(db.dir(id, 'linkedin.json')), salary: Salary.parse(await db.read(db.dir(id, 'salary.yml')) ?? {}), salaryAdvice: await db.read(db.dir(id, 'salary-advice.json')), explore: await db.read(db.dir(id, 'explore.json')), linkedinSource: await guessLinkedin(id) });
+    return Response.json({ ...d, issues: profileIssues(d.profile), sources: await db.list(db.dir(id, 'sources')), career: await db.read(db.dir(id, 'career.json')), linkedin: await db.read(db.dir(id, 'linkedin.json')), salary: Salary.parse(await db.read(db.dir(id, 'salary.yml')) ?? {}), salaryAdvice: await db.read(db.dir(id, 'salary-advice.json')), patterns: await db.read(db.dir(id, 'patterns.json')), explore: await db.read(db.dir(id, 'explore.json')), linkedinSource: await guessLinkedin(id) });
   }
   if (m === 'GET' && what === 'file' && FILE.test(arg)) {
     const ext = arg.split('.').pop() ?? '';
@@ -296,6 +309,9 @@ async function scoped(req: Request, d0: Person, id: string, job: Job | null, wha
       const sources = await Promise.all((task === 'linkedin' || task === 'import' ? names : []).map(async (name) => ({ name, text: await db.readText(db.dir(id, 'sources', name)) ?? '' })));
       const ctx: TaskContext = { ...d, cv, sources, job: job ? { meta: job.meta, text: job.text, analysis: job.analysis, target: job.analysis?.language, questions: String(body.questions ?? ''), application: job.application, email: String(body.email ?? ''), purpose: String(body.purpose ?? ''), notes: String(body.notes ?? ''), stage: String(body.stage ?? ''), context: String(body.context ?? ''), question: String(body.question ?? ''), answer: String(body.answer ?? ''), told: String(body.told ?? '').slice(0, 20000), transcript: String(body.transcript ?? '').slice(0, 120000), mock: (Array.isArray(body.items) ? body.items : []).slice(0, 30).map((x: { question?: unknown; answer?: unknown; seconds?: unknown }) => ({ question: String(x.question ?? '').slice(0, 500), answer: String(x.answer ?? '').slice(0, 6000), seconds: Number(x.seconds) || 0 })) } : undefined,
         salary: Salary.parse(await db.read(db.dir(id, 'salary.yml')) ?? {}), extra: String(body.extra ?? '') };
+      if (task === 'patterns' || task === 'offers' || task === 'mail') { const all = await jobSummaries(id); ctx.summary = task === 'patterns' ? forPatterns(all) : task === 'offers' ? forOffers(all) : forMail(all); ctx.mails = String(body.mails ?? '').slice(0, 60000); }
+      if (task === 'mail' && !body.connector && String(body.mails ?? '').trim().length < 30) throw new UserError('Pegue al menos un correo / Paste at least one email');
+      if (task === 'mail' && body.connector) ctx.extra = `Busque en el correo de la persona (con sus herramientas de Gmail u Outlook) los mensajes de los últimos ${Math.min(60, Number(body.days) || 14)} días sobre estas postulaciones o de reclutadores. Solo lea: no envíe, no borre, no etiquete nada.`;
       if (task === 'interview') ctx.stories = Story.array().catch([]).parse(await db.read(db.dir(id, 'stories.yml')) ?? []).map((x) => ({ title: x.title, situation: x.situation, action: x.action, result: x.result }));
       if (task === 'company') {
         const slug = String(body.company ?? ''), rec = db.SAFE.test(slug) ? await db.read(db.dir(id, 'companies', `${slug}.yml`)) : null;
@@ -311,7 +327,7 @@ async function scoped(req: Request, d0: Person, id: string, job: Job | null, wha
       await db.write(path.join(base, 'tasks', `${task}.md`), prompt);
       if (what === 'task') return Response.json({ prompt, command: `Haga la tarea data/${rel}/tasks/${task}.md` });
       // Conexión directa: el programa de IA instalado responde y se valida igual que una respuesta pegada.
-      raw = await runAi(String(body.provider ?? ''), prompt, z.toJSONSchema(TASKS[task], { io: 'input' }) as object, { model: String(body.model ?? ''), signal: req.signal });
+      raw = task === 'mail' && body.connector ? await runMail(prompt, z.toJSONSchema(TASKS.mail, { io: 'input' }) as object, { model: String(body.model ?? ''), signal: req.signal }) : await runAi(String(body.provider ?? ''), prompt, z.toJSONSchema(TASKS[task], { io: 'input' }) as object, { model: String(body.model ?? ''), signal: req.signal });
       await db.write(path.join(base, 'results', `${task}.json`), raw);
     }
     if (!raw) throw new UserError('El agente todavía no ha guardado el resultado / The agent has not saved the result yet');
@@ -321,6 +337,9 @@ async function scoped(req: Request, d0: Person, id: string, job: Job | null, wha
       return Response.json({ ...r, profile, diff: diffProfile(d.profile, profile) });
     }
     if (task === 'career') { const r = ok(() => parseResult('career', raw)); await db.write(db.dir(id, 'career.json'), r); return Response.json(r); }
+    if (task === 'patterns') { const r = ok(() => parseResult('patterns', raw)); await db.write(db.dir(id, 'patterns.json'), r); return Response.json(r); }
+    if (task === 'offers') return Response.json(ok(() => parseResult('offers', raw)));
+    if (task === 'mail') { const r = ok(() => parseResult('mail', raw)), ids = new Set((await jobSummaries(id)).map((x) => x.id)); r.emails.forEach((e) => { if (!ids.has(e.jobId)) e.jobId = ''; }); return Response.json(r); }
     if (task === 'explore') {
       const r = ok(() => parseResult('explore', raw));
       r.roles.forEach((x) => { x.evidence = x.evidence.filter((e) => ev.has(e)); });

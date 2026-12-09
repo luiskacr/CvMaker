@@ -1,14 +1,14 @@
 'use client';
-import { Briefcase, CalendarDays, FileText, Home, Inbox, Menu, Search, Settings, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, Briefcase, CalendarDays, FileText, Home, Inbox, Menu, Search, Settings, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { CareerResult, Company, Config, Cv, ExploreResult, Goals, Issue, LinkedinResult, Profile, Salary, SalaryResult, Stage, Suggestion } from '../lib/schema.ts';
+import type { CareerResult, Company, Config, Cv, ExploreResult, Goals, Issue, LinkedinResult, PatternsResult, Profile, Salary, SalaryResult, Stage, Suggestion } from '../lib/schema.ts';
 import { api, type T } from './api.ts';
 import { Callout, IconButton, Skeleton, Toasts } from './kit.tsx';
 
 export type Linkedin = Omit<LinkedinResult, 'suggestions'> & { suggestions: (LinkedinResult['suggestions'][number] & Pick<Suggestion, 'warnings'>)[]; done?: string[] };
-export type Data = { config: Config; profile: Profile; goals: Goals; cv: Cv | null; issues: Issue[]; sources: string[]; career: CareerResult | null; linkedin: Linkedin | null; salary: Salary; salaryAdvice: (SalaryResult & { warnings: string[] }) | null; explore: ExploreResult | null; linkedinSource: string };
+export type Data = { config: Config; profile: Profile; goals: Goals; cv: Cv | null; issues: Issue[]; sources: string[]; career: CareerResult | null; linkedin: Linkedin | null; salary: Salary; salaryAdvice: (SalaryResult & { warnings: string[] }) | null; explore: ExploreResult | null; linkedinSource: string; patterns: PatternsResult | null };
 export type JobRow = { id: string; title: string; company: string; url: string; created: string; decision: 'apply' | 'referral' | 'skip' | null; hasCv: boolean; count: Record<'meets' | 'partial' | 'missing' | 'unknown', number>;
   stage: Stage; step: string; next: { text: string; date: string }; appliedAt: string; lastAt: string; closed: string };
 type Ctx = { id: string; d: Data; patch: (v: Partial<Data>) => void; t: T; jobs: JobRow[] | null; reloadJobs: () => void; lang: 'es' | 'en'; companies: Record<string, Company>; reloadCompanies: () => void; inboxNew: number; reloadInbox: () => void };
@@ -29,7 +29,7 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
   const patch = useCallback((v: Partial<Data>) => setD((x) => x && { ...x, ...v }), []);
   if (error) return <main className="home"><Callout tone="danger" title={error} /><Link href="/">← CvMaker</Link></main>;
   const lang = d?.config.uiLanguage ?? 'es', t: T = (es, en) => (lang === 'es' ? es : en);
-  const nav: [string, string, LucideIcon][] = [['', t('Inicio', 'Home'), Home], ['/profile', t('Perfil', 'Profile'), User], ['/career', t('Carrera', 'Career'), Sparkles], ['/cv', 'CV', FileText], ['/search', t('Buscar', 'Search'), Search], ['/inbox', t('Bandeja', 'Inbox'), Inbox], ['/jobs', t('Vacantes', 'Jobs'), Briefcase], ['/calendar', t('Calendario', 'Calendar'), CalendarDays]];
+  const nav: [string, string, LucideIcon][] = [['', t('Inicio', 'Home'), Home], ['/profile', t('Perfil', 'Profile'), User], ['/career', t('Carrera', 'Career'), Sparkles], ['/cv', 'CV', FileText], ['/search', t('Buscar', 'Search'), Search], ['/inbox', t('Bandeja', 'Inbox'), Inbox], ['/jobs', t('Vacantes', 'Jobs'), Briefcase], ['/calendar', t('Calendario', 'Calendar'), CalendarDays], ['/analysis', t('Análisis', 'Analysis'), BarChart3]];
   const link = ([href, label, I]: [string, string, LucideIcon]) => {
     const full = `/p/${id}${href}`, current = href ? path.startsWith(full) : path === full;
     const n = href === '/inbox' ? inboxNew : 0;
