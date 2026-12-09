@@ -30,6 +30,10 @@ data/people/<persona>/         # privado, fuera de git
   inbox/<id>.json              # vacantes propuestas por agentes y la decisión
   chats/                       # conversaciones del asistente de vacantes
   cv-general.json              # textos + IDs de evidencia
+  docs/<doc>/                  # biblioteca: meta.yml (nombre, tipo, rama de), doc.json,
+                               #   versions/<fecha>.json (mensaje + foto), exports/
+  companies/  searches.yml     # empresas (vigilancia diaria, notas, señales) y búsquedas guardadas
+  ../backups/                  # copias diarias (.zip), las últimas 14
   linkedin.json                # recomendaciones
   sources/                     # archivos/textos de origen con metadatos mínimos
   jobs/<job-id>/               # existe: job.md (original), job.yml, analysis.json,

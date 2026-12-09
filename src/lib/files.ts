@@ -46,11 +46,12 @@ async function launch(): Promise<Browser> {
   throw new UserError('Para crear el PDF instale Google Chrome o Microsoft Edge. / Install Google Chrome or Microsoft Edge to create the PDF.');
 }
 
-export async function makePdf(cv: Cv): Promise<Uint8Array> {
+export const makePdf = (cv: Cv) => htmlPdf(pageHtml(cv));
+export async function htmlPdf(html: string): Promise<Uint8Array> {
   const browser = await launch();
   try {
     const page = await (await browser.newContext({ javaScriptEnabled: false, offline: true })).newPage();
-    await page.setContent(pageHtml(cv));
+    await page.setContent(html);
     return new Uint8Array(await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true }));
   } finally { await browser.close(); }
 }

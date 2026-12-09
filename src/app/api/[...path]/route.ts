@@ -2,7 +2,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { checkFile } from '../../../lib/check.ts';
 import { at } from '../../../lib/edit.ts';
-import { docxText, makeDocx, makePdf, pdfText, readUpload, UserError } from '../../../lib/files.ts';
+import { docxText, htmlPdf, makeDocx, makePdf, pdfText, readUpload, UserError } from '../../../lib/files.ts';
+import { atsCompare, atsRead } from '../../../lib/ats.ts';
+import { commit, createDoc, isDocId, listDocs, readDoc, readVersion, renameDoc, restore, saveDoc, trashDoc, versions } from '../../../lib/docs.ts';
+import { Letter, letterDocx, letterMarkdown, letterPage, letterTexts } from '../../../lib/letter.ts';
 import { buildCv, checkClaim, diffProfile, ensureIds, evidence, profileIssues } from '../../../lib/profile.ts';
 import { cvMarkdown } from '../../../lib/render.ts';
 import { Application, Company, Config, SavedSearch, Cv, Goals, Interview, JobMeta, JobResult, MessagesResult, Profile, Salary, stage, type Issue } from '../../../lib/schema.ts';
@@ -125,6 +128,7 @@ async function handle(req: Request, parts: string[]): Promise<Response> {
     const token = await db.agentToken(m === 'POST' && parts[3] === 'renew');
     return Response.json({ token, mcp: mcpPath(), url: `http://${req.headers.get('host')}/api/agent/inbox` });
   }
+  if (parts[2] === 'docs') return docsRoute(req, d, id, parts.slice(3));
   if (parts[2] === 'searches') {
     if (m === 'PUT') { await db.write(db.dir(id, 'searches.yml'), SavedSearch.array().parse(await req.json())); return Response.json({ ok: true }); }
     return Response.json(await readSearches(id));
@@ -174,8 +178,11 @@ async function handle(req: Request, parts: string[]): Promise<Response> {
 }
 
 /** Lo que se repite para la persona y para cada vacante: CV, tareas de IA y archivos. */
-async function scoped(req: Request, d: Person, id: string, job: Job | null, what = '', arg = ''): Promise<Response> {
-  const m = req.method, base = job ? job.base : db.dir(id), cvFile = path.join(base, job ? 'cv.json' : 'cv-general.json');
+/** Un documento de la biblioteca se trata como el CV de la persona, con su propia carpeta. */
+type Override = { base: string; cv: Cv; name: string; save: (v: unknown) => Promise<void>; exported: (file: string) => Promise<unknown> };
+async function scoped(req: Request, d0: Person, id: string, job: Job | null, what = '', arg = '', o?: Override): Promise<Response> {
+  const d = o ? { ...d0, cv: o.cv } : d0;
+  const m = req.method, base = o ? o.base : job ? job.base : db.dir(id), cvFile = path.join(base, job ? 'cv.json' : 'cv-general.json');
   const ev = evidence(d.profile);
   if (m === 'GET' && !what) {
     if (job) return Response.json({ ...job, base: undefined, issues: job.analysis ? jobIssues(job.analysis, ev) : [] });
@@ -187,7 +194,7 @@ async function scoped(req: Request, d: Person, id: string, job: Job | null, what
   }
   if (m === 'PUT') {
     const body = await req.json();
-    if (what === 'cv') { await db.write(cvFile, Cv.parse(body)); return Response.json({ ok: true }); }
+    if (what === 'cv') { if (o) await o.save(body); else await db.write(cvFile, Cv.parse(body)); return Response.json({ ok: true }); }
     if (job) {
       if (what === 'interview') { await db.write(path.join(base, 'interview.json'), Interview.parse(body)); return Response.json({ ok: true }); }
       if (what === 'application') { await db.write(path.join(base, 'application.json'), Application.parse(body)); return Response.json({ ok: true }); }
@@ -238,8 +245,10 @@ async function scoped(req: Request, d: Person, id: string, job: Job | null, what
   if (what === 'cv-create') {
     const body = await req.json().catch(() => ({})), eu = !!marketOf(d.config.market).europe;
     const language = body.language === 'en' || body.language === 'es' ? body.language : d.cv?.language ?? d.config.cvLanguage;
-    // Si hay CV general en el mismo idioma, se parte de él para conservar sus ediciones.
-    const cv = job && d.cv && d.cv.language === language ? { ...structuredClone(d.cv), changes: [] }
+    // Base: el CV de la biblioteca que eligió la persona, o el general; si cambia el idioma, se arma desde el perfil.
+    const from = job && isDocId(String(body.from ?? '')) ? await readDoc(id, String(body.from)).catch(() => null) : null;
+    const src = from && from.meta.kind === 'cv' ? from.doc as Cv : d.cv;
+    const cv = job && src && src.language === language ? { ...structuredClone(src), changes: [] }
       : buildCv(d.profile, { language, template: d.cv?.template ?? (eu ? 'europe' : 'harvard'), paper: d.cv?.paper ?? (eu ? 'A4' : 'Letter') });
     await db.backup(cvFile);
     await db.write(cvFile, cv);
@@ -330,6 +339,10 @@ async function scoped(req: Request, d: Person, id: string, job: Job | null, what
       // Traducir un título de sección o un lugar no necesita evidencia.
       ...(/\.(title|location|label)$/.test(s.path) ? [] : checkClaim(s.proposed, s.evidence, ev))] })) });
   }
+  if (what === 'ats') {
+    const cv = Cv.parse((await req.json()).cv), pdf = await makePdf(cv), { text } = await pdfText(pdf), read = atsRead(text);
+    return Response.json({ text, read, checks: atsCompare(cv, read, text) });
+  }
   if (what === 'preview' || what === 'export') {
     const { cv: raw, format } = await req.json(), cv = Cv.parse(raw);
     if (what === 'preview') return new Response(Buffer.from(await makePdf(cv)), { headers: { 'content-type': 'application/pdf' } });
@@ -337,11 +350,63 @@ async function scoped(req: Request, d: Person, id: string, job: Job | null, what
     const data = format === 'pdf' ? await makePdf(cv) : format === 'docx' ? await makeDocx(cv) : new TextEncoder().encode(cvMarkdown(cv));
     const read = format === 'pdf' ? await pdfText(data) : format === 'docx' ? { text: await docxText(data), pages: null } : null;
     const s = (t: string) => db.slug(t).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('-');
-    const file = `${[s(cv.header.name) || 'CV', job ? s(job.meta.company) : s(cv.header.headline), cv.language.toUpperCase(), db.stamp()].filter(Boolean).join('-')}.${format}`;
+    const file = `${[s(cv.header.name) || 'CV', job ? s(job.meta.company) : o ? s(o.name) : s(cv.header.headline), cv.language.toUpperCase(), db.stamp()].filter(Boolean).join('-')}.${format}`;
     await db.write(path.join(base, 'exports', file), data);
+    await o?.exported(file);
     return Response.json({ file, checks: read ? checkFile(cv, read.text, data.length, read.pages, format === 'docx') : [] });
   }
   return notFound();
+}
+
+/** Biblioteca: crear, listar, versiones, ramas; y para cada documento, lo mismo que el CV (editar, IA, exportar). */
+async function docsRoute(req: Request, d: Person, id: string, p: string[]): Promise<Response> {
+  const m = req.method, [doc, what = '', arg = ''] = p;
+  if (!doc) {
+    if (m === 'GET') return Response.json(await listDocs(id));
+    const b = await req.json(), kind = b.kind === 'letter' ? 'letter' : 'cv', from = String(b.from ?? 'profile'), lang = b.language === 'en' ? 'en' : b.language === 'es' ? b.language : d.config.cvLanguage;
+    let content: unknown, parent = '', message = 'Creado';
+    if (from.startsWith('job:')) {
+      const job = await loadJob(id, from.slice(4));
+      if (kind === 'cv') { if (!job.cv) throw new UserError('Esa vacante no tiene CV adaptado / That job has no tailored CV'); content = job.cv; message = `Desde el CV adaptado de ${job.meta.company || job.meta.title}`; }
+      else content = { kind: 'letter', language: job.analysis?.language ?? lang, header: { name: d.profile.contact.name, contact: [d.profile.contact.location, d.profile.contact.phone, d.profile.contact.email].filter(Boolean).join(' | ') }, date: new Date().toLocaleDateString(lang === 'es' ? 'es-CR' : 'en-US', { dateStyle: 'long' }), recipient: job.meta.company, subject: job.meta.title, body: job.messages?.coverLetter ?? '', closing: lang === 'es' ? 'Saludos cordiales,' : 'Kind regards,', signature: d.profile.contact.name };
+    } else if (isDocId(from) && from !== 'profile') {
+      const src = await readDoc(id, from); content = src.doc; parent = from; message = `Rama de "${src.meta.name}"`;
+      if (kind !== src.meta.kind) throw new UserError('No se puede crear una carta desde un CV / Cannot branch a letter from a CV');
+    } else if (kind === 'cv') content = buildCv(d.profile, { language: lang, template: marketOf(d.config.market).europe ? 'europe' : 'harvard', paper: marketOf(d.config.market).paper });
+    else content = { kind: 'letter', language: lang, header: { name: d.profile.contact.name, contact: [d.profile.contact.location, d.profile.contact.phone, d.profile.contact.email].filter(Boolean).join(' | ') }, date: new Date().toLocaleDateString(lang === 'es' ? 'es-CR' : 'en-US', { dateStyle: 'long' }), closing: lang === 'es' ? 'Saludos cordiales,' : 'Kind regards,', signature: d.profile.contact.name };
+    const nid = await createDoc(id, { name: String(b.name ?? ''), kind, doc: content, parent, job: from.startsWith('job:') ? from.slice(4) : '', message });
+    if (nid === 'general' && kind === 'cv') await db.write(db.dir(id, 'cv-general.json'), content);
+    return Response.json({ id: nid });
+  }
+  if (!isDocId(doc)) throw new UserError('Documento no válido / Invalid document');
+  const cur = await readDoc(id, doc);
+  if (!what && m === 'GET') return Response.json(cur);
+  if (!what && m === 'DELETE') { await trashDoc(id, doc); return Response.json({ ok: true }); }
+  if (what === 'meta' && m === 'PUT') { await renameDoc(id, doc, String((await req.json()).name ?? '')); return Response.json({ ok: true }); }
+  if (what === 'versions' && m === 'GET') return Response.json(arg ? await readVersion(id, doc, arg) : await versions(id, doc));
+  if (what === 'commit' && m === 'POST') return Response.json({ id: await commit(id, doc, String((await req.json()).message ?? '')) });
+  if (what === 'restore' && m === 'POST') { await restore(id, doc, String((await req.json()).version ?? '')); const r = await readDoc(id, doc); if (doc === 'general' && r.meta.kind === 'cv') await db.write(db.dir(id, 'cv-general.json'), r.doc); return Response.json(r); }
+  if (cur.meta.kind === 'letter') {
+    if (what === 'cv' && m === 'PUT') { await saveDoc(id, doc, Letter.parse(await req.json())); return Response.json({ ok: true }); }
+    if (what === 'preview' || what === 'export') {
+      const { cv: raw, format } = await req.json(), l = Letter.parse(raw);
+      if (what === 'preview') return new Response(Buffer.from(await htmlPdf(letterPage(l))), { headers: { 'content-type': 'application/pdf' } });
+      if (!Object.hasOwn(TYPES, format)) throw new UserError('Formato no válido / Invalid format');
+      const data = format === 'pdf' ? await htmlPdf(letterPage(l)) : format === 'docx' ? await letterDocx(l) : new TextEncoder().encode(letterMarkdown(l));
+      const txt = format === 'pdf' ? (await pdfText(data)).text : format === 'docx' ? await docxText(data) : '';
+      const nt = (x: string) => x.normalize('NFKC').toLowerCase().replace(/\s+/g, ''), missing = format === 'md' ? [] : letterTexts(l).filter((x) => !nt(txt).includes(nt(x)));
+      const file = `${db.slug(l.header.name) || 'carta'}-${db.slug(cur.meta.name)}-${db.stamp()}.${format}`;
+      await db.write(path.join(cur.base, 'exports', file), data);
+      await commit(id, doc, `Exportada: ${file}`);
+      return Response.json({ file, checks: format === 'md' ? [] : [{ ok: !missing.length, critical: true, es: missing.length ? `No se lee: ${missing.slice(0, 2).join(' / ')}` : 'Todo el texto se puede leer', en: missing.length ? `Unreadable: ${missing.slice(0, 2).join(' / ')}` : 'All text is readable' }] });
+    }
+    if (what === 'file') return scoped(req, d, id, null, what, arg, { base: cur.base, cv: buildCv(d.profile, { language: 'es', template: 'harvard', paper: 'Letter' }), name: cur.meta.name, save: async () => {}, exported: async () => {} });
+    return notFound();
+  }
+  // El documento "general" también mantiene el archivo de siempre, que usan Inicio y las vacantes.
+  const sync = async () => { if (doc === 'general') await db.write(db.dir(id, 'cv-general.json'), (await readDoc(id, doc)).doc); };
+  if (what === 'restore') return notFound();
+  return scoped(req, d, id, null, what, arg, { base: cur.base, cv: cur.doc as Cv, name: cur.meta.name, save: async (v) => { await saveDoc(id, doc, v); await sync(); }, exported: (file) => commit(id, doc, `Exportado: ${file}`) });
 }
 
 async function route(req: Request, ctx: { params: Promise<{ path: string[] }> }) {

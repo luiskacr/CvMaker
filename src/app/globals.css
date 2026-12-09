@@ -127,3 +127,5 @@ table.t{width:100%;border-collapse:collapse}.t th{font-size:13px;font-weight:500
 :root[data-theme=dark]{color-scheme:dark;--on-primary:#06150f;--desk:#0c0c0e;--viz-blue:#338ced;--scrim:rgb(0 0 0/.6);--bg:#131316;--sidebar:#18181b;--muted:#1f1f23;--muted-2:#2a2a2f;--border:#2c2c31;--input:#45454c;--fg:#ececef;--fg-muted:#a1a1aa;
 --primary:#4fb38c;--primary-hover:#6cc6a2;--primary-soft:#173329;--success:#4ade80;--success-soft:#11291b;--warning:#facc15;--warning-soft:#2d2609;--danger:#f87171;--danger-soft:#341414;--info:#7cb4fb;--info-soft:#13233b;
 --viz-good:#0aac23;--viz-warn:#d28e05;--viz-bad:#eb6263;--viz-none:#71717a;--shadow:0 8px 30px rgb(0 0 0/.5),0 1px 3px rgb(0 0 0/.4)}
+.panel{min-width:0;overflow:hidden}.panel>.tabs{overflow-x:auto;scrollbar-width:none}.panel>.tabs button{white-space:nowrap;padding:8px 10px}
+.main{overflow-x:clip}

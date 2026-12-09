@@ -1,5 +1,5 @@
 'use client';
-import { Archive, ArrowLeft, Bot, ExternalLink, FileText, Gauge, ListChecks, Mail, MessagesSquare, RotateCcw, ScrollText, Search, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, Library, Bot, ExternalLink, FileText, Gauge, ListChecks, Mail, MessagesSquare, RotateCcw, ScrollText, Search, Trash2 } from 'lucide-react';
 import { Chat } from '../Chat.tsx';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -48,7 +48,8 @@ export function JobPage({ job: jid }: { job: string }) {
     <Tabs label={t('Secciones de la vacante', 'Job sections')} value={tab} onChange={setTab} items={[['fit', t('Encaje', 'Fit'), Gauge], ['cv', t('CV adaptado', 'Tailored CV'), FileText], ['messages', t('Mensajes', 'Messages'), Mail], ['track', t('Seguimiento', 'Tracking'), ListChecks], ['interview', t('Entrevista', 'Interview'), MessagesSquare], ['assistant', t('Asistente', 'Assistant'), Bot], ['job', t('Vacante', 'Job post'), ScrollText]]} />
   </div>;
   if (tab === 'cv' && job.cv) return <div className="page full" style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>{header(true)}<div style={{ flex: 1, minHeight: 0 }}>
-    <Editor key={job.cv.language} base={base} initial={job.cv} t={t} task="tailor" requirements={reqs} onSaved={keepCv} onRebuild={() => setJob({ ...job, cv: null })} rebuildLabel={t('Empezar de nuevo', 'Start over')} /></div>{confirmNode}{cancelDialog}</div>;
+    <Editor key={job.cv.language} base={base} initial={job.cv} t={t} task="tailor" requirements={reqs} onSaved={keepCv} onRebuild={() => setJob({ ...job, cv: null })} rebuildLabel={t('Empezar de nuevo', 'Start over')} /></div>
+    <div className="row" style={{ position: 'fixed', bottom: 16, left: 260, zIndex: 20 }}><Button icon={Library} onClick={async () => { const r = await api<{ id: string }>(`/${id}/docs`, 'POST', { name: `${job.cv!.language === 'en' ? 'CV_EN' : 'CV'}_to_${(job.meta.company || job.meta.title).replace(/\s+/g, '_')}`, kind: 'cv', from: `job:${jid}` }); router.push(`/p/${id}/cv/${r.id}`); }}>{t('Guardar en la biblioteca', 'Save to library')}</Button></div>{confirmNode}{cancelDialog}</div>;
   return <div className="page">{header(false)}<div className="stack">
     {tab === 'fit' && <Fit job={job} base={base} t={t} onJob={(a, issues) => setJob({ ...job, analysis: a, issues, meta: { ...job.meta, title: job.meta.title || a.title, company: job.meta.company || a.company } })} reload={reloadJobs} goCv={() => setTab('cv')} />}
     {tab === 'cv' && <CreateCv job={job} base={base} t={t} onCv={(cv) => { setJob({ ...job, cv }); reloadJobs(); }} />}
@@ -95,20 +96,25 @@ function Fit({ job, base, t, onJob, reload, goCv }: { job: Job; base: string; t:
 
 function CreateCv({ job, base, t, onCv }: { job: Job; base: string; t: T; onCv: (cv: Cv) => void }) {
   const { d } = usePerson();
+  const { id } = usePerson();
   const [lang, setLang] = useState<string>(job.analysis?.language ?? d.cv?.language ?? d.config.cvLanguage), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const translate = d.cv && d.cv.language !== lang;
+  const [lib, setLib] = useState<{ id: string; name: string; kind: string; language: string }[]>([]), [from, setFrom] = useState('general');
+  useEffect(() => { api<typeof lib>(`/${id}/docs`).then((l) => setLib(l.filter((x) => x.kind === 'cv')), () => {}); }, [id]);
+  const translate = (lib.find((x) => x.id === from)?.language ?? d.cv?.language) !== lang;
   return <Card title={t('Crear CV para esta vacante', 'Create a CV for this job')}>
     <p>{t('Se crea una copia aparte; su CV general no cambia. Después la IA propone ajustes y usted acepta uno por uno.', 'A separate copy is created; your general CV does not change. Then AI suggests edits and you accept them one by one.')}</p>
     {!job.analysis && <Callout tone="warning" title={t('Primero analice la vacante para que la IA sepa qué adaptar.', 'Analyze the job first so AI knows what to tailor.')} />}
+    {lib.length > 0 && <Field label={t('Partir de', 'Start from')} hint={t('Elija la versión de su biblioteca más cercana a este puesto.', 'Pick the library version closest to this role.')}><select className="input" style={{ maxWidth: 320 }} value={from} onChange={(e) => { setFrom(e.target.value); const x = lib.find((y) => y.id === e.target.value); if (x?.language) setLang(x.language); }}>{lib.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.language.toUpperCase()})</option>)}</select></Field>}
     <Field label={t('Idioma del CV', 'CV language')} hint={job.analysis ? t(`La vacante está en ${job.analysis.language === 'es' ? 'español' : 'inglés'}.`, `The job is in ${job.analysis.language === 'es' ? 'Spanish' : 'English'}.`) : undefined}>
       <select className="input" style={{ maxWidth: 240 }} value={lang} onChange={(e) => setLang(e.target.value)}><option value="es">Español</option><option value="en">English</option></select></Field>
     {translate && <Callout title={t('Se traducirá', 'It will be translated')}>{t('Se parte del perfil con títulos y fechas en el nuevo idioma. La IA propone la traducción del resto y usted la revisa.', 'It starts from your profile with headings and dates in the new language. AI proposes the translation of the rest and you review it.')}</Callout>}
     {error && <Callout tone="danger" title={error} />}
-    <div><Button variant="primary" loading={busy} disabled={!d.profile.contact.name} onClick={async () => { setBusy(true); try { onCv((await api<{ cv: Cv }>(`${base}/cv-create`, 'POST', { language: lang })).cv); } catch (e) { setError((e as Error).message); setBusy(false); } }}>{t('Crear CV adaptado', 'Create tailored CV')}</Button></div>
+    <div><Button variant="primary" loading={busy} disabled={!d.profile.contact.name} onClick={async () => { setBusy(true); try { onCv((await api<{ cv: Cv }>(`${base}/cv-create`, 'POST', { language: lang, from })).cv); } catch (e) { setError((e as Error).message); setBusy(false); } }}>{t('Crear CV adaptado', 'Create tailored CV')}</Button></div>
   </Card>;
 }
 
 function Messages({ job, base, t, onDone }: { job: Job; base: string; t: T; onDone: (m: MessagesResult) => void }) {
+  const { id: pid } = usePerson(), router = useRouter();
   const [q, setQ] = useState(''), m = job.messages;
   const block = (title: string, text: string, limit?: number) => !!text && <Card title={title} action={<CopyButton text={text} label={t('Copiar', 'Copy')} done={t('Copiado', 'Copied')} />}>
     <p style={{ whiteSpace: 'pre-line' }}>{text}</p><p className={`small ${limit && text.length > limit ? '' : 'muted'}`} style={limit && text.length > limit ? { color: 'var(--danger)' } : undefined}>{text.length}{limit ? ` / ${limit}` : ''} {t('caracteres', 'characters')}</p></Card>;
@@ -119,6 +125,7 @@ function Messages({ job, base, t, onDone }: { job: Job; base: string; t: T; onDo
       {!job.analysis ? <Callout tone="warning" title={t('Primero analice la vacante.', 'Analyze the job first.')} /> : <AiTask<MessagesResult> path={base} task="messages" t={t} refine={!!m} icon={Mail} variant={m ? 'secondary' : 'primary'} label={m ? t('Redactar de nuevo', 'Write again') : t('Redactar textos', 'Write texts')} body={() => ({ questions: q })} onResult={onDone} />}
     </Card>
     {m && <>{block(t('Mensaje al reclutador', 'Message to the recruiter'), m.recruiter)}{block(t('Nota de conexión en LinkedIn', 'LinkedIn connection note'), m.connection, 300)}{block(t('Carta de presentación', 'Cover letter'), m.coverLetter)}
+      {m.coverLetter && <div><Button icon={FileText} onClick={async () => { const r = await api<{ id: string }>(`/${pid}/docs`, 'POST', { name: `Carta_${(job.meta.company || job.meta.title).replace(/\s+/g, '_')}`, kind: 'letter', from: `job:${job.id}` }); router.push(`/p/${pid}/cv/${r.id}`); }}>{t('Editar como carta (con versiones y PDF)', 'Edit as a letter (with versions and PDF)')}</Button></div>}
       {m.answers.map((x, i) => <div key={i}>{block(x.question, x.answer)}</div>)}
       <p className="muted small">{t('Léalos y ajústelos a su voz antes de enviarlos.', 'Read them and adjust them to your voice before sending.')}</p></>}
   </>;

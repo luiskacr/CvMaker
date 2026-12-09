@@ -35,3 +35,10 @@ No se encontró un ranking independiente y robusto de plantillas por aceptación
 - El CV se guarda aparte del perfil: editarlo no cambia el perfil.
 - Cada vacante tiene su CV adaptado, aparte del general. Los cambios de la IA aceptados quedan en la pestaña *Cambios* y se pueden revertir.
 - En Word, "Dos columnas" se exporta en una sola.
+
+## Biblioteca y versiones
+- **CV y cartas** guarda varios documentos (por idioma, rol o empresa). El CV general pasó a ser el documento "General".
+- Cada documento tiene historial al estilo git: se guarda solo mientras se edita; *Guardar versión* crea una foto con mensaje (como un commit) y cada descarga crea una automáticamente, así se sabe qué versión se envió.
+- **Crear rama** copia un documento con su propio historial y recuerda de dónde salió (ej. "Arquitecto" → "Arquitecto_to_IBM"). El CV adaptado de una vacante puede partir de cualquier CV de la biblioteca y guardarse en ella.
+- **Comparar** muestra, fila por fila, qué cambió, qué se agregó y qué se quitó entre dos versiones o dos documentos. **Restaurar** guarda antes lo actual: no se pierde nada.
+- **Prueba de lectura (ATS):** genera el PDF, extrae el texto y verifica nombre, correo, teléfono, secciones, rangos de fechas y puestos; muestra el texto tal como lo lee el sistema. Es una simulación propia.

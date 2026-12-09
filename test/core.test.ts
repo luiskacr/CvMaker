@@ -148,3 +148,16 @@ test('armar proceso y analizar entrevista son tareas de vacante con sus datos', 
   assert.ok(buildPrompt('debrief', { ...base, job }).includes('<datos nombre="transcripción">\nEntrevistadora'));
   assert.ok(buildPrompt('process', { ...base, job }).includes('Después viene una prueba y un panel'));
 });
+
+test('comparar versiones: detecta cambios, altas y bajas; la lectura ATS encuentra los campos', async () => {
+  const { compareDocs } = await import('../src/lib/compare.ts');
+  const { atsRead, atsCompare } = await import('../src/lib/ats.ts');
+  const a = buildCv(p, { language: 'es', template: 'harvard', paper: 'Letter' }), b = structuredClone(a);
+  const exp = b.sections.find((s) => s.key === 'experience')!;
+  exp.entries[0].bullets[0].text = 'Cambié esto'; exp.entries[0].bullets.push({ id: 'nuevo', text: 'Nuevo logro', evidence: [] }); exp.entries[1].bullets.splice(0, 1);
+  const rows = compareDocs(a, b), st = (s: string) => rows.filter((r) => r.status === s).length;
+  assert.equal(st('changed'), 1); assert.equal(st('added'), 1); assert.equal(st('removed'), 1);
+  const pdf = await makePdf(a), { text } = await pdfText(pdf), r = atsRead(text);
+  assert.equal(r.email, 'ana@example.com'); assert.ok(r.sections.includes('experience') && r.sections.includes('education'));
+  assert.ok(atsCompare(a, r, text).every((c) => c.ok), JSON.stringify(atsCompare(a, r, text).filter((c) => !c.ok)));
+});

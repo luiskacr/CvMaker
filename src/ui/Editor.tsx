@@ -1,5 +1,6 @@
 'use client';
-import { ArrowDown, ArrowUp, Check, Download, Eye, History, LayoutTemplate, Pencil, Plus, RotateCcw, Sparkles, Trash2, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Download, Eye, GitBranch, History, LayoutTemplate, Pencil, Plus, RotateCcw, ScanText, Sparkles, Trash2, Undo2 } from 'lucide-react';
+import { Versions } from './Versions.tsx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Check as FileCheck } from '../lib/check.ts';
 import { at, move } from '../lib/edit.ts';
@@ -16,14 +17,15 @@ const isBlock = (p: string) => /^s\.[^.]+\.text$/.test(p);
 type Review = { suggestions: (Suggestion & { requirements?: string[] })[]; notes: string[] };
 const atsLabel = (a: string, t: T) => (a === 'max' ? t('ATS: la más segura', 'ATS: safest') : a === 'high' ? t('ATS: recomendada', 'ATS: recommended') : t('ATS: con riesgo', 'ATS: risky'));
 
-export function Editor({ base, initial, t, task, requirements, onSaved, onRebuild, rebuildLabel }: {
-  base: string; initial: Cv; t: T; task: 'cv' | 'tailor'; requirements?: Map<string, string>; onSaved: (cv: Cv) => void; onRebuild: () => void; rebuildLabel: string;
+export function Editor({ base, initial, t, task, requirements, onSaved, onRebuild, rebuildLabel, versions, lang = 'es', onRestored }: {
+  base: string; initial: Cv; t: T; task: 'cv' | 'tailor'; requirements?: Map<string, string>; onSaved: (cv: Cv) => void; onRebuild?: () => void; rebuildLabel?: string;
+  /** Documento de la biblioteca: muestra el historial de versiones. */ versions?: boolean; lang?: string; onRestored?: (cv: Cv) => void;
 }) {
   const cv = useRef(structuredClone(initial)), undo = useRef<Cv[]>([]), sheet = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null), focus = useRef('');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined), dirty = useRef(false), queue = useRef<Promise<unknown>>(Promise.resolve());
   const [rev, setRev] = useState(0), [path, setPath] = useState(''), [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle'), [error, setError] = useState('');
   const [pdf, setPdf] = useState(''), [busy, setBusy] = useState(''), [out, setOut] = useState<{ file: string; checks: FileCheck[] } | null>(null);
-  const [review, setReview] = useState<Review | null>(null), [panel, setPanel] = useState<'download' | 'review' | 'changes'>('download'), [gallery, setGallery] = useState(false), [zoom, setZoom] = useState(1);
+  const [review, setReview] = useState<Review | null>(null), [panel, setPanel] = useState<'download' | 'review' | 'changes' | 'versions'>('download'), [ats, setAts] = useState<{ text: string; checks: { ok: boolean; es: string; en: string }[] } | null>(null), [gallery, setGallery] = useState(false), [zoom, setZoom] = useState(1);
   const [ask, confirmNode] = useConfirm();
   // El HTML solo se rehace en cambios de estructura; al escribir se conserva el cursor.
   const html = useMemo(() => ({ __html: renderCv(cv.current, true) }), [rev]);
@@ -111,7 +113,7 @@ export function Editor({ base, initial, t, task, requirements, onSaved, onRebuil
           dangerouslySetInnerHTML={html} /></div>}
     </div>
     <aside className="panel" aria-label={t('Panel del CV', 'CV panel')}>
-      <Tabs label={t('Panel', 'Panel')} value={panel} onChange={setPanel} items={[['download', t('Descargar', 'Download'), Download], ['review', t('Revisar', 'Review'), Sparkles], ['changes', `${t('Cambios', 'Changes')}${c.changes.length ? ` (${c.changes.length})` : ''}`, History]]} />
+      <Tabs label={t('Panel', 'Panel')} value={panel} onChange={setPanel} items={[['download', t('Descargar', 'Download'), Download], ['review', t('Revisar', 'Review'), Sparkles], ['changes', `${t('Cambios', 'Changes')}${c.changes.length ? ` (${c.changes.length})` : ''}`, History], ...(versions ? [['versions', t('Versiones', 'Versions'), GitBranch] as ['versions', string, typeof GitBranch]] : [])]} />
       <div className="pbody">
         {error && <Callout tone="danger" title={error} />}
         {panel === 'download' && <>
@@ -121,7 +123,13 @@ export function Editor({ base, initial, t, task, requirements, onSaved, onRebuil
             <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 6 }}>{out.checks.map((x) => <li key={x.es} className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}><span className={`st ${x.ok ? 'meets' : x.critical ? 'missing' : 'partial'}`} aria-hidden>{x.ok ? <Check /> : null}</span><span className="small">{t(x.es, x.en)}</span></li>)}</ul>
             <p className="muted small">{t('Mide si el texto se puede extraer; no garantiza el resultado en cada ATS (sistema de selección).', 'Measures whether text can be extracted; it does not guarantee results in every ATS.')}</p>
             <div><a className="btn primary" href={`/api/people${base}/file/${encodeURIComponent(out.file)}`} download><Download aria-hidden />{t('Guardar archivo', 'Save file')}</a></div></div>}
-          <div className="stack-sm" style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}><Button size="sm" variant="ghost" icon={RotateCcw} onClick={async () => { if (await ask({ title: rebuildLabel, body: t('Se reemplazará este CV. Queda una copia en history.', 'This CV will be replaced. A copy stays in history.'), ok: t('Reemplazar', 'Replace'), cancel: t('Cancelar', 'Cancel') })) save().then(onRebuild, () => {}); }}>{rebuildLabel}</Button></div>
+          <div className="stack-sm" style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}><h3>{t('Prueba de lectura (ATS)', 'Reading test (ATS)')}</h3>
+            <p className="muted small">{t('Genera el PDF, extrae su texto y busca lo que un sistema de selección intenta reconocer: nombre, contacto, secciones, fechas y puestos.', 'Builds the PDF, extracts its text and looks for what an applicant tracking system tries to recognize: name, contact, sections, dates and positions.')}</p>
+            <div><Button icon={ScanText} loading={busy === 'ats'} disabled={!!busy && busy !== 'ats'} onClick={() => work('ats', async () => setAts(await api(`${base}/ats`, 'POST', { cv: cv.current })))}>{t('Probar lectura', 'Run reading test')}</Button></div>
+            {ats && <><ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 6 }}>{ats.checks.map((x) => <li key={x.es} className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}><span className={`st ${x.ok ? 'meets' : 'partial'}`} aria-hidden>{x.ok ? <Check /> : null}</span><span className="small">{t(x.es, x.en)}</span></li>)}</ul>
+              <details><summary className="small" style={{ cursor: 'pointer' }}>{t('Ver el texto tal como lo lee el sistema', 'See the text as the system reads it')}</summary><pre className="mono" style={{ whiteSpace: 'pre-wrap', maxHeight: 260, overflow: 'auto', background: 'var(--muted)', padding: 10, borderRadius: 8 }}>{ats.text}</pre></details>
+              <p className="muted small">{t('Es una simulación propia; cada ATS lee distinto.', 'This is our own simulation; each ATS reads differently.')}</p></>}</div>
+          {onRebuild && rebuildLabel && <div className="stack-sm" style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}><Button size="sm" variant="ghost" icon={RotateCcw} onClick={async () => { if (await ask({ title: rebuildLabel, body: t('Se reemplazará este CV. Queda una copia en history.', 'This CV will be replaced. A copy stays in history.'), ok: t('Reemplazar', 'Replace'), cancel: t('Cancelar', 'Cancel') })) save().then(onRebuild, () => {}); }}>{rebuildLabel}</Button></div>}
         </>}
         {panel === 'review' && <>
           <AiTask<Review> path={base} task={task} t={t} refine={!!review} icon={Sparkles} label={task === 'tailor' ? t('Adaptar a la vacante', 'Tailor to the job') : t('Revisar CV', 'Review CV')} before={save} onResult={setReview} />
@@ -138,6 +146,7 @@ export function Editor({ base, initial, t, task, requirements, onSaved, onRebuil
               <div className="row"><Button size="sm" variant="primary" icon={Check} disabled={!at(c, s.path)} onClick={() => { accept(s); drop1(s); }}>{t('Aceptar', 'Accept')}</Button><Button size="sm" variant="ghost" onClick={() => drop1(s)}>{t('Descartar', 'Discard')}</Button></div>
             </div>)}</>}
         </>}
+        {panel === 'versions' && <Versions base={base} t={t} lang={lang} current={() => cv.current} before={save} onRestored={(doc) => onRestored?.(doc as Cv)} />}
         {panel === 'changes' && (c.changes.length ? <div className="stack-sm">{[...c.changes].reverse().map((x, i) => { const live = at(c, x.path)?.get() === x.after; return <div className="card stack-sm" style={{ padding: 14 }} key={i}>
           <p className="diff-old small">{x.before}</p><p className="small">{x.after}</p>{x.reason && <p className="small muted">{x.reason}</p>}
           {live && <div><Button size="sm" variant="ghost" icon={Undo2} onClick={() => change((v) => { at(v, x.path)?.set(x.before); v.changes = v.changes.filter((y) => y.at !== x.at || y.path !== x.path); })}>{t('Revertir', 'Revert')}</Button></div>}</div>; })}</div>
