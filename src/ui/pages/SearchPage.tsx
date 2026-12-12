@@ -14,7 +14,7 @@ type Tab = 'sites' | 'searches' | 'companies';
 export function SearchPage() {
   const { t } = usePerson(), params = useSearchParams(), router = useRouter(), path = usePathname();
   const q = params.get('tab'), tab: Tab = q === 'searches' || q === 'companies' ? q : 'sites';
-  return <div className="page" style={{ maxWidth: 1100 }}>
+  return <div className="page">
     <PageHeader title={t('Buscar', 'Search')} description={t('Dónde buscar en cada país, sus búsquedas guardadas y las empresas que vigila cada día.', 'Where to search in each country, your saved searches and the companies checked daily.')} />
     <Tabs label={t('Secciones de búsqueda', 'Search sections')} value={tab} onChange={(k) => router.replace(k === 'sites' ? path : `${path}?tab=${k}`, { scroll: false })} items={[['sites', t('Dónde buscar', 'Where to search'), Globe], ['searches', t('Búsquedas guardadas', 'Saved searches'), Search], ['companies', t('Empresas', 'Companies'), Building2]]} />
     {tab === 'sites' ? <Sites /> : tab === 'searches' ? <Searches /> : <Companies focus={params.get('c') ?? ''} />}

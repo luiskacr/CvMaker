@@ -14,7 +14,7 @@ type Tab = 'metrics' | 'patterns' | 'mail' | 'offers';
 export function AnalysisPage() {
   const { t } = usePerson(), params = useSearchParams(), router = useRouter(), path = usePathname();
   const q = params.get('tab'), tab: Tab = q === 'patterns' || q === 'mail' || q === 'offers' ? q : 'metrics';
-  return <div className="page" style={{ maxWidth: 1100 }}>
+  return <div className="page">
     <PageHeader title={t('Análisis', 'Analysis')} description={t('Cómo va su búsqueda, qué se repite, sus correos y sus ofertas.', 'How your search is going, what repeats, your emails and your offers.')} />
     <Tabs label={t('Secciones de análisis', 'Analysis sections')} value={tab} onChange={(k) => router.replace(k === 'metrics' ? path : `${path}?tab=${k}`, { scroll: false })} items={[['metrics', t('Métricas', 'Metrics'), BarChart3], ['patterns', t('Patrones', 'Patterns'), Sparkles], ['mail', t('Correos', 'Emails'), Mail], ['offers', t('Ofertas', 'Offers'), Scale]]} />
     {tab === 'metrics' ? <Metrics /> : tab === 'patterns' ? <Patterns /> : tab === 'mail' ? <MailTab /> : <Offers />}

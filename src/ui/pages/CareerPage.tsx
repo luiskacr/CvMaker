@@ -16,7 +16,7 @@ type Tab = 'goal' | 'explore' | 'linkedin' | 'salary';
 export function CareerPage() {
   const { t } = usePerson(), params = useSearchParams(), router = useRouter(), path = usePathname();
   const q = params.get('tab'), tab: Tab = q === 'explore' || q === 'linkedin' || q === 'salary' ? q : 'goal';
-  return <div className="page" style={{ maxWidth: 1100 }}>
+  return <div className="page">
     <PageHeader title={t('Carrera', 'Career')} description={t('Dónde está hoy, qué otros puestos le calzan, cómo mostrarlo en LinkedIn y cuánto pedir.', 'Where you are today, what other roles fit you, how to show it on LinkedIn and what to ask for.')} />
     <Tabs label={t('Secciones de carrera', 'Career sections')} value={tab} onChange={(k) => router.replace(k === 'goal' ? path : `${path}?tab=${k}`, { scroll: false })} items={[['goal', t('Objetivo', 'Goal'), Target], ['explore', t('Explorar puestos', 'Explore roles'), Telescope], ['linkedin', t('Mejorar LinkedIn', 'Improve LinkedIn'), IdCard], ['salary', t('Salario', 'Salary'), Banknote]]} />
     {tab === 'goal' ? <Goal /> : tab === 'explore' ? <Explore /> : tab === 'linkedin' ? <LinkedinTab /> : <SalaryTab />}

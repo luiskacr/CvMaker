@@ -14,7 +14,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 export const money = (n: number | null, c: string, lang: string) => (n === null ? '—' : new Intl.NumberFormat(lang, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }).format(n));
 const numIn = (v: string) => (v.trim() === '' ? null : Math.max(0, Number(v.replace(/[^\d.]/g, '')) || 0));
 
-export function SalaryPage() { return <div className="page" style={{ maxWidth: 1040 }}><SalaryTab /></div>; }
+export function SalaryPage() { return <div className="page"><SalaryTab /></div>; }
 
 export function SalaryTab() {
   const { id, d, patch, t, lang } = usePerson();

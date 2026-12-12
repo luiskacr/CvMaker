@@ -34,7 +34,7 @@ export function CvPage() {
     {byParent(x.id).filter((c) => c.parent === x.id).map((c) => row(c, depth + 1))}
   </div>;
   const same = pick.length === 2 && docs?.find((x) => x.id === pick[0])?.kind === docs?.find((x) => x.id === pick[1])?.kind;
-  return <div className="page" style={{ maxWidth: 1000 }}>
+  return <div className="page">
     <PageHeader title={t('CV y cartas', 'CVs and letters')} description={t('Sus versiones de CV (por idioma, rol o empresa) y sus cartas, con historial como git.', 'Your CV versions (by language, role or company) and letters, with git-like history.')}>
       {pick.length === 2 && <Button icon={GitCompare} disabled={!same} title={same ? '' : t('Elija dos del mismo tipo', 'Pick two of the same kind')} onClick={async () => { const [a, b] = await Promise.all(pick.map((p) => api<{ doc: never; meta: { name: string } }>(`/${id}/docs/${p}`))); setDiff({ title: `${a.meta.name} → ${b.meta.name}`, rows: compareDocs(a.doc, b.doc) }); }}>{t('Comparar los 2 elegidos', 'Compare the 2 selected')}</Button>}
       <Button variant="primary" icon={Plus} onClick={() => setNw({ open: true, name: '', kind: 'cv', from: docs?.some((x) => x.id === 'general') ? 'general' : 'profile', language: d.config.cvLanguage })}>{t('Nuevo documento', 'New document')}</Button></PageHeader>

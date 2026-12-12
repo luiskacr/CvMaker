@@ -24,7 +24,7 @@ export function CalendarPage() {
   const chip = (e: CalEvent) => { const I = ICON[e.kind]; const inner = <><I size={12} aria-hidden /><span className="cal-t">{e.time && `${e.time} `}{e.title}</span></>; return e.jobId ? <Link key={e.id} href={`/p/${id}/jobs/${e.jobId}`} className={`cal-chip ${e.kind}`} title={`${kindLabel(e.kind, t)} · ${e.title} · ${e.detail}`}>{inner}</Link> : <span key={e.id} className={`cal-chip ${e.kind}`} title={`${kindLabel(e.kind, t)} · ${e.title}`}>{inner}</span>; };
   const upcoming = (list ?? []).filter((e) => e.date >= day);
   const save = async () => { setError(''); try { await api(`/${id}/calendar`, 'POST', add); toast(t('Agregado al calendario', 'Added to the calendar')); setAdd({ ...add, open: false, text: '' }); await load(); reloadJobs(); } catch (e) { setError((e as Error).message); } };
-  return <div className="page" style={{ maxWidth: 1200 }}>
+  return <div className="page">
     <PageHeader title={t('Calendario', 'Calendar')} description={t('Entrevistas, próximos pasos, seguimientos sugeridos y fechas para volver a aplicar.', 'Interviews, next steps, suggested follow-ups and reapply dates.')}>
       <Segmented label={t('Vista', 'View')} value={view} onChange={setView} items={[['month', t('Mes', 'Month'), CalendarDays], ['agenda', t('Agenda', 'Agenda'), List]]} />
       <a className="btn secondary" href={`/api/people/${id}/calendar/cvmaker.ics`} download><Download aria-hidden />.ics</a>
