@@ -21,3 +21,4 @@ App local para mantener un perfil profesional, adaptar el CV a cada vacante, con
 | [13-plan-siguiente.md](13-plan-siguiente.md) | Plan del paso en curso |
 | [14-futuro.md](14-futuro.md) | Ideas aprobadas para después (reputación de empresas, contactos, seguridad antes de 1.0) |
 | [15-donde-buscar.md](15-donde-buscar.md) | Sitios por país, páginas de empleo de empresas y cómo se leen |
+| [16-escritorio.md](16-escritorio.md) | App de escritorio: instalar, datos, avisos, generar instaladores |

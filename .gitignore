@@ -6,3 +6,5 @@ next-env.d.ts
 *.tsbuildinfo
 .DS_Store
 .next-dev/
+.next-desktop/
+dist-desktop/

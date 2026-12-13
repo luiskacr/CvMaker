@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Download, ExternalLink, Monitor, Moon, Plug, RefreshCw, Sun, Upload, XCircle } from 'lucide-react';
+import { CheckCircle2, Download, ExternalLink, FolderOpen, Monitor, Moon, Plug, RefreshCw, Sun, Upload, XCircle } from 'lucide-react';
 import { useProviders } from '../AiTask.tsx';
 import type { Config } from '../../lib/schema.ts';
 import { api } from '../api.ts';
@@ -92,8 +92,11 @@ function DataCard() {
   const load = () => api<typeof backups>('/../data/backups').then(setBackups, () => {});
   useEffect(() => { void load(); }, []);
   const kb = (n: number) => `${Math.max(1, Math.round(n / 1024)).toLocaleString(lang)} KB`;
+  const [desk, setDesk] = useState<{ dataDir: string; openData: () => void } | null>(null);
+  useEffect(() => { setDesk((window as unknown as { cvmaker?: { dataDir: string; openData: () => void } }).cvmaker ?? null); }, []);
   return <Card title={t('Sus datos', 'Your data')}>
-    <p>{t('Todo está en la carpeta', 'Everything is in the folder')} <code className="mono">data/people/{id}</code>. {t('Al compartir la app, no incluya la carpeta data.', 'When sharing the app, do not include the data folder.')}</p>
+    {desk ? <div className="row"><p className="grow">{t('Todo está en la carpeta', 'Everything is in the folder')} <code className="mono" style={{ overflowWrap: 'anywhere' }}>{desk.dataDir}</code></p><Button size="sm" variant="ghost" icon={FolderOpen} onClick={() => desk.openData()}>{t('Abrir carpeta', 'Open folder')}</Button></div>
+      : <p>{t('Todo está en la carpeta', 'Everything is in the folder')} <code className="mono">data/people/{id}</code>. {t('Al compartir la app, no incluya la carpeta data.', 'When sharing the app, do not include the data folder.')}</p>}
     <div className="stack-sm"><h3>{t('Pasar a otra computadora', 'Move to another computer')}</h3>
       <p className="muted small">{t('Exporte un .zip, ábralo en la otra computadora desde CvMaker → Importar. Si el perfil ya existe allá, entra como copia: nunca se pisan datos.', 'Export a .zip and open it on the other computer with CvMaker → Import. If the profile already exists there, it comes in as a copy: data is never overwritten.')}</p>
       <div className="row"><a className="btn secondary" href={`/api/data/export?person=${id}`} download><Download aria-hidden />{t('Exportar este perfil', 'Export this profile')}</a><a className="btn ghost" href="/api/data/export" download><Download aria-hidden />{t('Exportar todos', 'Export all')}</a>

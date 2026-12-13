@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Servidor MCP de CvMaker (stdio). Solo dos herramientas: proponer una vacante y ver su estado.
 // No lee perfiles ni datos personales. Requiere que CvMaker esté abierto.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 
 const root = path.resolve(import.meta.dirname, '..');
 const BASE = process.env.CVMAKER_URL ?? 'http://localhost:4310';
-const tokenFile = path.join(process.env.CVMAKER_DATA ?? path.join(root, 'data'), 'agent-token');
+// La clave está en la carpeta de datos: la indicada, la del proyecto o la de la app de escritorio.
+const appData = process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support', 'CvMaker') : process.platform === 'win32' ? path.join(process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming'), 'CvMaker') : path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), '.config'), 'CvMaker');
+const tokenFile = [process.env.CVMAKER_DATA, path.join(root, 'data'), path.join(appData, 'data')].filter(Boolean).map((d) => path.join(d, 'agent-token')).find((f) => existsSync(f)) ?? path.join(root, 'data', 'agent-token');
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 const TOOLS = [

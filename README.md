@@ -4,6 +4,10 @@ App local en desarrollo para organizar una búsqueda laboral como CRM de oportun
 
 ## Abrir
 
+**App de escritorio (recomendada):** instale el `.dmg` (Mac) o abra el `.zip` portátil (Windows). Detalles, avisos de seguridad la primera vez y dónde quedan sus datos en [docs/16-escritorio.md](docs/16-escritorio.md).
+
+**Versión web (desarrollo):**
+
 1. Instale [Node 24](https://nodejs.org) y Google Chrome o Microsoft Edge.
 2. Mac: abra `iniciar-mac.command`. Windows: abra `iniciar-windows.bat`.
 3. Se abre `http://localhost:4310`. Deje abierta la ventana de la terminal.
@@ -16,7 +20,7 @@ Pásele la carpeta **sin** `data/` (su información), `node_modules/` ni `.next/
 
 ## Respaldo
 
-Todo lo suyo está en `data/`. Cópiela a un lugar seguro.
+En la app de escritorio, sus datos están en la carpeta que muestra Ajustes → Sus datos; en la versión web, en `data/`. Cópiela a un lugar seguro o use Exportar.
 
 ## Qué hace hoy
 

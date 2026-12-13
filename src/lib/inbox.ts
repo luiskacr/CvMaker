@@ -66,4 +66,4 @@ export async function decide(person: string, id: string, action: string) {
   await db.write(file, item);
   return item;
 }
-export const mcpPath = () => path.join(process.cwd(), 'scripts', 'mcp.mjs');
+export const mcpPath = () => process.env.CVMAKER_MCP ?? path.join(process.cwd(), 'scripts', 'mcp.mjs');

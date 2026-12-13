@@ -59,7 +59,7 @@ dialog>.dh{display:flex;justify-content:space-between;align-items:start;gap:12px
 .sidebar .brand{display:flex;gap:8px;align-items:center;padding:6px 8px 12px;font-weight:600}.logo{width:24px;height:24px;border-radius:6px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center}.logo svg{width:14px;height:14px}
 .nav{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;color:var(--fg);text-decoration:none;font-weight:500}.nav svg{width:16px;height:16px;color:var(--fg-muted)}.nav:hover{background:var(--muted-2)}.nav[aria-current=page]{background:var(--muted-2)}.nav[aria-current=page] svg{color:var(--fg)}
 .sidebar .sep{height:1px;background:var(--border);margin:8px}
-.main{min-width:0}.page{max-width:1240px;margin:0 auto;padding:32px 40px 96px;display:grid;gap:24px}.page.full{max-width:none;padding:0;gap:0}
+.main{min-width:0}.page{max-width:1440px;margin:0 auto;padding:32px 40px 96px;display:grid;gap:24px}.page.full{max-width:none;padding:0;gap:0}
 .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.ph p{color:var(--fg-muted);margin-top:4px}
 .save{font-size:13px;color:var(--fg-muted);display:flex;gap:6px;align-items:center}.save svg{width:14px;height:14px}
 .mobile-bar{display:none}
@@ -142,3 +142,7 @@ table.t{width:100%;border-collapse:collapse}.t th{font-size:13px;font-weight:500
 .bars{display:grid;gap:8px}.bar-row{display:grid;grid-template-columns:160px 1fr auto;gap:10px;align-items:center}.bar-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar-track{height:12px;background:var(--muted);border-radius:4px;overflow:hidden}.bar-fill{display:block;height:100%;background:var(--viz-blue);border-radius:0 4px 4px 0;min-width:2px}.bar-v{white-space:nowrap}
 input[type=range],input[type=checkbox]{accent-color:var(--primary)}
+/* App de escritorio en Mac: barra de título integrada; se arrastra la ventana desde la franja superior */
+html[data-desktop=mac] .sidebar{padding-top:44px}
+html[data-desktop=mac] body::before{content:"";position:fixed;top:0;left:0;right:0;height:30px;-webkit-app-region:drag;z-index:60}
+html[data-desktop=mac] .mobile-bar{padding-left:84px}

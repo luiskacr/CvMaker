@@ -4,7 +4,7 @@ Ideas aprobadas por la persona para una etapa posterior. No se construyen todav�
 
 ## Antes de la versión 1.0
 - **Revisión de seguridad:** permisos de la API local y del MCP, lo que se envía a cada IA, manejo de transcripciones y correos, dependencias, y qué ve otra persona que use la misma computadora.
-- **Instalador** para Windows y Mac (app de escritorio) para que no haga falta la terminal.
+- **Firmar la app de escritorio** (Apple y Windows) para quitar los avisos de la primera vez, y actualizaciones automáticas. La app ya existe: ver [16-escritorio.md](16-escritorio.md).
 - **Probar en Windows** y con Codex, Antigravity/Gemini, Grok, Ollama y LM Studio reales.
 
 ## Reputación de empresas compartida

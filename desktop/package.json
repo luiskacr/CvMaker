@@ -1,0 +1,10 @@
+{
+  "name": "cvmaker",
+  "productName": "CvMaker",
+  "version": "0.1.0",
+  "description": "CV, vacantes y entrevistas, en su computadora",
+  "author": "CvMaker",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs"
+}

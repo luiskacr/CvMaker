@@ -70,7 +70,7 @@ Los valores viven en `src/app/globals.css` como variables. No se escriben colore
 │           │ Descripción breve                        │
 │ Inicio    │──────────────────────────────────────────│
 │ Perfil    │                                          │
-│ Carrera   │  Contenido (máx. 1240 px)                │
+│ Carrera   │  Contenido (máx. 1440 px)                │
 │ CV        │                                          │
 │ Vacantes  │                                          │
 │ LinkedIn  │                                          │

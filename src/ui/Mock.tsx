@@ -8,7 +8,9 @@ import { Badge, Button, Callout, Card, Field, Fold, Segmented } from './kit.tsx'
 
 type Item = { question: string; answer: string; seconds: number };
 type Speech = { start: () => void; stop: () => void; onresult: (e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void; onend: () => void; lang: string; continuous: boolean; interimResults: boolean };
-const getRecognition = (): (new () => Speech) | null => (typeof window === 'undefined' ? null : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Speech) | null);
+// En la app de escritorio el dictado del navegador no funciona (depende del servicio de Google de Chrome).
+export const isDesktop = () => typeof navigator !== 'undefined' && navigator.userAgent.includes('CvMakerDesktop');
+const getRecognition = (): (new () => Speech) | null => (typeof window === 'undefined' || isDesktop() ? null : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Speech) | null);
 
 /** Simulacro configurable: texto o voz, y cuánta IA usar (al final, en cada respuesta o nada). */
 export function Mock({ base, prep, iv, setIv, language, t, lang }: { base: string; prep: InterviewResult; iv: Interview; setIv: (f: (x: Interview) => Interview) => void; language: 'es' | 'en'; t: T; lang: string }) {
@@ -45,7 +47,7 @@ export function Mock({ base, prep, iv, setIv, language, t, lang }: { base: strin
         <Field label={t('Preguntas', 'Questions')}><select className="input" value={count} onChange={(e) => setCount(+e.target.value)}>{[3, 5, 8, prep.questions.length].filter((n, i, a) => n <= prep.questions.length && a.indexOf(n) === i).map((n) => <option key={n} value={n}>{n}</option>)}</select></Field>
       </div>
       {mode === 'voice' && (voiceOk ? <p className="small muted">{t('La pregunta se lee en voz alta y su respuesta se transcribe con el reconocimiento de voz del navegador (en Chrome lo procesa Google). Revise el texto antes de seguir.', 'The question is read aloud and your answer is transcribed by the browser speech recognition (in Chrome it is processed by Google). Check the text before moving on.')}</p>
-        : <Callout tone="warning" title={t('Este navegador no tiene reconocimiento de voz. Use Chrome o Edge, o el modo texto.', 'This browser has no speech recognition. Use Chrome or Edge, or text mode.')} />)}
+        : <Callout tone="warning" title={isDesktop() ? t('En la app de escritorio no hay dictado por voz. Use Archivo → Abrir en el navegador y haga el simulacro en Chrome o Edge, o use el modo texto.', 'Voice dictation is not available in the desktop app. Use File → Open in browser and run the mock in Chrome or Edge, or use text mode.') : t('Este navegador no tiene reconocimiento de voz. Use Chrome o Edge, o el modo texto.', 'This browser has no speech recognition. Use Chrome or Edge, or text mode.')} />)}
       <div><Button variant="primary" icon={Play} disabled={mode === 'voice' && !voiceOk} onClick={start}>{t('Empezar simulacro', 'Start mock interview')}</Button></div>
     </>}
     {run && q && <div className="stack">
