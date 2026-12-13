@@ -6,6 +6,14 @@ App local en desarrollo para organizar una búsqueda laboral como CRM de oportun
 
 **App de escritorio (recomendada):** instale el `.dmg` (Mac) o abra el `.zip` portátil (Windows). Detalles, avisos de seguridad la primera vez y dónde quedan sus datos en [docs/16-escritorio.md](docs/16-escritorio.md).
 
+Para crearla desde esta carpeta (Node 24):
+```bash
+npm ci
+npm run desktop:build     # Mac: .dmg en dist-desktop/  ·  Windows: npm run desktop:win
+ditto dist-desktop/mac-arm64/CvMaker.app /Applications/CvMaker.app && open -a CvMaker
+```
+Paso a paso, Windows y cómo pasar sus datos: [docs/16-escritorio.md → Crear la app desde el código](docs/16-escritorio.md#crear-la-app-desde-el-código).
+
 **Versión web (desarrollo):**
 
 1. Instale [Node 24](https://nodejs.org) y Google Chrome o Microsoft Edge.
@@ -16,7 +24,7 @@ La primera vez necesita internet y tarda un poco más.
 
 ## Compartir con un amigo
 
-Pásele la carpeta **sin** `data/` (su información), `node_modules/` ni `.next/`.
+Lo más fácil: pásele el `.dmg` (Mac) o el `.zip` de Windows que quedan en `dist-desktop/`. Si prefiere pasarle el código, entregue la carpeta **sin** `data/` (su información), `node_modules/`, `.next/`, `.next-desktop/` ni `dist-desktop/`.
 
 ## Respaldo
 
