@@ -1,0 +1,113 @@
+name: Release
+
+# Builds the desktop installers and publishes them as a GitHub release.
+#
+# - Push to main (a release PR from dev was merged): if the version in package.json has no tag yet,
+#   builds the installers and publishes release v<version> with them. Otherwise does nothing.
+# - Pull requests that change packaging: builds the installers as a dry run (downloadable from the
+#   run's artifacts), without publishing anything.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - electron-builder.yml
+      - scripts/desktop.mjs
+      - scripts/after-pack.cjs
+      - desktop/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Dry run for v$version"
+          elif git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "publish=skip" >> "$GITHUB_OUTPUT"
+            echo "v$version is already released. Bump the version in package.json to publish a new release."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "Releasing v$version"
+          fi
+
+  build:
+    needs: version
+    if: needs.version.outputs.publish != 'skip'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # macOS 26 runner: Xcode 26 compiles the Icon Composer icon.
+          - os: macos-26
+            name: mac
+            command: node scripts/desktop.mjs --all-arch
+          - os: windows-latest
+            name: windows
+            command: node scripts/desktop.mjs --win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build installers
+        run: ${{ matrix.command }}
+        env:
+          # No Apple or Windows signing certificates: the apps are not signed (see docs/desktop.md).
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.name }}
+          path: |
+            dist-desktop/*.dmg
+            dist-desktop/*.zip
+            dist-desktop/*.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ls -la installers
+          (cd installers && sha256sum * > SHA256SUMS.txt)
+          sed "s/{{version}}/$VERSION/g" .github/release-notes.md > notes.md
+          gh release create "v$VERSION" installers/* \
+            --target "$GITHUB_SHA" \
+            --title "CvMaker $VERSION" \
+            --notes-file notes.md \
+            --generate-notes

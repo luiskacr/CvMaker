@@ -8,7 +8,7 @@
 // Unpacked .app folders are removed after building: macOS registers every .app it finds, and leftover
 // copies in dist-desktop/ showed up in Launchpad and Spotlight as extra installations.
 import { execFileSync, execSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -32,24 +32,21 @@ function buildServer() {
   // Prompts and the market catalog are read at runtime from the server folder.
   for (const dir of ['prompts', 'markets']) cpSync(dir, path.join(standalone, dir), { recursive: true });
 
-  // Next leaves symbolic links to external packages; the installer needs real copies.
+  // Next leaves links (symbolic links, or plain folders on Windows) to external packages under
+  // .next-desktop/node_modules/<name>-<hash>. Its tracing copies only part of them (playwright-core misses
+  // browsers.json), so both the package and the link are replaced with full, real copies.
   const links = path.join(standalone, out, 'node_modules');
   if (existsSync(links)) {
     for (const entry of readdirSync(links)) {
-      const link = path.join(links, entry);
-      if (!lstatSync(link).isSymbolicLink()) continue;
-      // Next's tracing copies only part of these packages (playwright-core misses browsers.json): copy them whole.
       const name = entry.replace(/-[0-9a-f]{16}$/, '');
       const full = path.join('node_modules', name);
-      if (existsSync(full)) {
-        rmSync(path.join(standalone, 'node_modules', name), { recursive: true, force: true });
-        cpSync(full, path.join(standalone, 'node_modules', name), { recursive: true, dereference: true });
-      }
-      rmSync(link);
-      cpSync(realpathSync(path.join(standalone, 'node_modules', name)), link, {
-        recursive: true,
-        dereference: true,
-      });
+      if (!existsSync(full)) continue;
+      const pkg = path.join(standalone, 'node_modules', name);
+      rmSync(pkg, { recursive: true, force: true });
+      cpSync(full, pkg, { recursive: true, dereference: true });
+      const link = path.join(links, entry);
+      rmSync(link, { recursive: true, force: true });
+      cpSync(full, link, { recursive: true, dereference: true });
     }
   }
   // Not used by CvMaker (Next image optimization) or not needed by the server.
