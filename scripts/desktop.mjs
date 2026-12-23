@@ -85,7 +85,11 @@ function removeUnpackedApps() {
 
 function electronBuilder(target) {
   const electron = JSON.parse(readFileSync('node_modules/electron/package.json', 'utf8')).version;
-  run(`npx electron-builder --config electron-builder.yml -c.electronVersion=${electron} ${target}`);
+  // --publish never: on CI, electron-builder would otherwise try to upload to GitHub itself after a push.
+  // The Release workflow publishes the installers.
+  run(
+    `npx electron-builder --config electron-builder.yml -c.electronVersion=${electron} --publish never ${target}`,
+  );
 }
 
 const arch = process.arch === 'arm64' ? '--arm64' : '--x64';
