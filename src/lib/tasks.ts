@@ -1,11 +1,71 @@
 import { z } from 'zod';
 import { marketsText } from './markets.ts';
-import { AnswerResult, CareerResult, CompanyResult, MailResult, MockResult, OffersResult, PatternsResult, CvReviewResult, DebriefResult, Draft, EmailRead, ExploreResult, ImportResult, ProcessResult, InterviewResult, JobResult, LinkedinResult, MessagesResult, SalaryResult, type Application, type Config, type Cv, type Goals, type JobMeta, type Profile, type Salary } from './schema.ts';
+import {
+  AnswerResult,
+  CareerResult,
+  CompanyResult,
+  MailResult,
+  MockResult,
+  OffersResult,
+  PatternsResult,
+  CvReviewResult,
+  DebriefResult,
+  Draft,
+  EmailRead,
+  ExploreResult,
+  ImportResult,
+  ProcessResult,
+  InterviewResult,
+  JobResult,
+  LinkedinResult,
+  MessagesResult,
+  SalaryResult,
+  type Application,
+  type Config,
+  type Cv,
+  type Goals,
+  type JobMeta,
+  type Profile,
+  type Salary,
+} from './schema.ts';
 
-export const TASKS = { import: ImportResult, career: CareerResult, cv: CvReviewResult, linkedin: LinkedinResult, job: JobResult, tailor: CvReviewResult, messages: MessagesResult, email: EmailRead, draft: Draft, interview: InterviewResult, answer: AnswerResult, salary: SalaryResult, explore: ExploreResult, process: ProcessResult, debrief: DebriefResult, company: CompanyResult, mock: MockResult, patterns: PatternsResult, mail: MailResult, offers: OffersResult };
+export const TASKS = {
+  import: ImportResult,
+  career: CareerResult,
+  cv: CvReviewResult,
+  linkedin: LinkedinResult,
+  job: JobResult,
+  tailor: CvReviewResult,
+  messages: MessagesResult,
+  email: EmailRead,
+  draft: Draft,
+  interview: InterviewResult,
+  answer: AnswerResult,
+  salary: SalaryResult,
+  explore: ExploreResult,
+  process: ProcessResult,
+  debrief: DebriefResult,
+  company: CompanyResult,
+  mock: MockResult,
+  patterns: PatternsResult,
+  mail: MailResult,
+  offers: OffersResult,
+};
 export type Task = keyof typeof TASKS;
-export const JOB_TASKS = ['job', 'tailor', 'messages', 'email', 'draft', 'interview', 'answer', 'process', 'debrief', 'mock'] as const;
-export const isTask = (t: string, job: boolean): t is Task => Object.hasOwn(TASKS, t) && (JOB_TASKS as readonly string[]).includes(t) === job;
+export const JOB_TASKS = [
+  'job',
+  'tailor',
+  'messages',
+  'email',
+  'draft',
+  'interview',
+  'answer',
+  'process',
+  'debrief',
+  'mock',
+] as const;
+export const isTask = (t: string, job: boolean): t is Task =>
+  Object.hasOwn(TASKS, t) && (JOB_TASKS as readonly string[]).includes(t) === job;
 
 const RULES = `Reglas obligatorias:
 - No invente ni exagere: ni cifras, cargos, fechas, tecnologías, títulos o liderazgo. "Apoyé" no es "lideré".
@@ -132,25 +192,60 @@ ${CV_STYLE}
 };
 
 export function cvPaths(cv: Cv): { path: string; text: string; evidence?: string[] }[] {
-  const out: { path: string; text: string; evidence?: string[] }[] = [{ path: 'header.headline', text: cv.header.headline }];
+  const out: { path: string; text: string; evidence?: string[] }[] = [
+    { path: 'header.headline', text: cv.header.headline },
+  ];
   for (const s of cv.sections) {
     out.push({ path: `s.${s.id}.title`, text: s.title });
     if (s.kind === 'text') out.push({ path: `s.${s.id}.text`, text: s.text });
-    s.lines.forEach((l) => out.push({ path: `s.${s.id}.l.${l.id}.label`, text: l.label, evidence: [l.id] }, { path: `s.${s.id}.l.${l.id}.text`, text: l.text, evidence: [l.id] }));
+    s.lines.forEach((l) =>
+      out.push(
+        { path: `s.${s.id}.l.${l.id}.label`, text: l.label, evidence: [l.id] },
+        { path: `s.${s.id}.l.${l.id}.text`, text: l.text, evidence: [l.id] },
+      ),
+    );
     s.entries.forEach((e) => {
-      out.push({ path: `s.${s.id}.e.${e.id}.role`, text: e.role, evidence: [e.id] }, { path: `s.${s.id}.e.${e.id}.location`, text: e.location, evidence: [e.id] });
-      e.bullets.forEach((b) => out.push({ path: `s.${s.id}.e.${e.id}.b.${b.id}`, text: b.text, evidence: b.evidence }));
+      out.push(
+        { path: `s.${s.id}.e.${e.id}.role`, text: e.role, evidence: [e.id] },
+        { path: `s.${s.id}.e.${e.id}.location`, text: e.location, evidence: [e.id] },
+      );
+      e.bullets.forEach((b) =>
+        out.push({ path: `s.${s.id}.e.${e.id}.b.${b.id}`, text: b.text, evidence: b.evidence }),
+      );
     });
   }
   return out.filter((x) => x.text.trim());
 }
 
 export type TaskContext = {
-  config: Config; profile: Profile; goals: Goals; cv: Cv | null; sources: { name: string; text: string }[];
-  job?: { meta: JobMeta; text: string; analysis: z.infer<typeof JobResult> | null; target?: 'es' | 'en'; questions?: string; application?: Application | null; email?: string; purpose?: string; notes?: string; stage?: string; context?: string; question?: string; answer?: string; told?: string; transcript?: string; mock?: { question: string; answer: string; seconds: number }[] };
-  salary?: Salary | null; extra?: string;
+  config: Config;
+  profile: Profile;
+  goals: Goals;
+  cv: Cv | null;
+  sources: { name: string; text: string }[];
+  job?: {
+    meta: JobMeta;
+    text: string;
+    analysis: z.infer<typeof JobResult> | null;
+    target?: 'es' | 'en';
+    questions?: string;
+    application?: Application | null;
+    email?: string;
+    purpose?: string;
+    notes?: string;
+    stage?: string;
+    context?: string;
+    question?: string;
+    answer?: string;
+    told?: string;
+    transcript?: string;
+    mock?: { question: string; answer: string; seconds: number }[];
+  };
+  salary?: Salary | null;
+  extra?: string;
   stories?: { title: string; situation: string; action: string; result: string }[];
-  summary?: unknown; mails?: string;
+  summary?: unknown;
+  mails?: string;
   company?: { record: unknown; jobs: { title: string; text: string }[] };
   /** Para rehacer una respuesta: la anterior y lo que la persona pidió cambiar. */
   refine?: { previous: string; feedback: string[] };
@@ -159,47 +254,114 @@ export type TaskContext = {
 export function buildPrompt(task: Task, c: TaskContext): string {
   const lang = c.config.uiLanguage === 'es' ? 'español' : 'inglés';
   const { contact, ...rest } = c.profile;
-  const data = (name: string, v: unknown) => `<datos nombre="${name}">\n${(typeof v === 'string' ? v : JSON.stringify(v, null, 1)).replaceAll('</datos', '< /datos')}\n</datos>`;
+  const data = (name: string, v: unknown) =>
+    `<datos nombre="${name}">\n${(typeof v === 'string' ? v : JSON.stringify(v, null, 1)).replaceAll('</datos', '< /datos')}\n</datos>`;
   // El contacto solo hace falta para importar.
   const parts = [data('perfil', task === 'import' ? { contact, ...rest } : rest)];
   if (task !== 'import') parts.push(data('objetivos', c.goals));
   if (task === 'salary') parts.push(data('salario', c.salary ?? {}), data('consulta', c.extra ?? ''));
   if (task === 'explore' && c.extra?.trim()) parts.push(data('consulta', c.extra));
-  if (task === 'patterns' || task === 'offers' || task === 'mail') parts.push(data(task === 'patterns' ? 'procesos' : task === 'offers' ? 'ofertas' : 'postulaciones', c.summary ?? []));
+  if (task === 'patterns' || task === 'offers' || task === 'mail')
+    parts.push(
+      data(
+        task === 'patterns' ? 'procesos' : task === 'offers' ? 'ofertas' : 'postulaciones',
+        c.summary ?? [],
+      ),
+    );
   if (task === 'offers') parts.push(data('salario', c.salary ?? {}));
   if (task === 'mail' && c.mails?.trim()) parts.push(data('correos pegados', c.mails));
   if (task === 'mail' && c.extra?.trim()) parts.push(`Instrucción de la persona: ${c.extra}`);
-  if (task === 'company' && c.company) parts.push(data('empresa', c.company.record), ...c.company.jobs.map((j, i) => data(`vacante ${i + 1}`, `${j.title}\n${j.text.slice(0, 6000)}`)));
-  if ((task === 'cv' || task === 'tailor') && c.cv) parts.push(data('textos del CV', { idioma: c.cv.language, ...(task === 'tailor' ? { idioma_destino: c.job?.target ?? c.cv.language } : {}), textos: cvPaths(c.cv) }));
+  if (task === 'company' && c.company)
+    parts.push(
+      data('empresa', c.company.record),
+      ...c.company.jobs.map((j, i) => data(`vacante ${i + 1}`, `${j.title}\n${j.text.slice(0, 6000)}`)),
+    );
+  if ((task === 'cv' || task === 'tailor') && c.cv)
+    parts.push(
+      data('textos del CV', {
+        idioma: c.cv.language,
+        ...(task === 'tailor' ? { idioma_destino: c.job?.target ?? c.cv.language } : {}),
+        textos: cvPaths(c.cv),
+      }),
+    );
   if (task === 'import' || task === 'linkedin') c.sources.forEach((s) => parts.push(data(s.name, s.text)));
   if (c.job) {
-    parts.push(data('vacante', `${c.job.meta.title} — ${c.job.meta.company}\n${c.job.meta.url}\n\n${c.job.text}`));
-    if (task !== 'job' && c.job.analysis) parts.push(data('análisis de la vacante', { requisitos: c.job.analysis.requirements, palabras: c.job.analysis.keywords }));
-    if (task === 'messages' && c.job.questions?.trim()) parts.push(data('preguntas del formulario', c.job.questions));
-    if ((task === 'email' || task === 'draft' || task === 'process' || task === 'debrief') && c.job.application) {
+    parts.push(
+      data('vacante', `${c.job.meta.title} — ${c.job.meta.company}\n${c.job.meta.url}\n\n${c.job.text}`),
+    );
+    if (task !== 'job' && c.job.analysis)
+      parts.push(
+        data('análisis de la vacante', {
+          requisitos: c.job.analysis.requirements,
+          palabras: c.job.analysis.keywords,
+        }),
+      );
+    if (task === 'messages' && c.job.questions?.trim())
+      parts.push(data('preguntas del formulario', c.job.questions));
+    if (
+      (task === 'email' || task === 'draft' || task === 'process' || task === 'debrief') &&
+      c.job.application
+    ) {
       const a = c.job.application;
-      parts.push(data('postulación', { enviada: a.appliedAt, canal: a.channel, pasos: a.steps.map((s) => s.name), paso_actual: a.steps[a.current]?.name ?? '', historial: a.events.slice(-15).map((e) => `${e.at.slice(0, 10)} ${e.type}: ${e.text}`), contactos: a.contacts.map((x) => `${x.name} (${x.role})`) }));
+      parts.push(
+        data('postulación', {
+          enviada: a.appliedAt,
+          canal: a.channel,
+          pasos: a.steps.map((s) => s.name),
+          paso_actual: a.steps[a.current]?.name ?? '',
+          historial: a.events.slice(-15).map((e) => `${e.at.slice(0, 10)} ${e.type}: ${e.text}`),
+          contactos: a.contacts.map((x) => `${x.name} (${x.role})`),
+        }),
+      );
     }
     if (task === 'email') parts.push(data('correo recibido', c.job.email ?? ''));
     if (task === 'draft') parts.push(data('propósito', `${c.job.purpose ?? 'other'}\n${c.job.notes ?? ''}`));
-    if (task === 'interview' && c.stories?.length) parts.push(data('banco de historias de la persona (úselas si sirven)', c.stories));
-    if (task === 'interview') parts.push(data('entrevista', { etapa: c.job.stage || 'no indicada', contexto: c.job.context ?? '', paso_actual: c.job.application?.steps[c.job.application.current]?.name ?? '' }));
+    if (task === 'interview' && c.stories?.length)
+      parts.push(data('banco de historias de la persona (úselas si sirven)', c.stories));
+    if (task === 'interview')
+      parts.push(
+        data('entrevista', {
+          etapa: c.job.stage || 'no indicada',
+          contexto: c.job.context ?? '',
+          paso_actual: c.job.application?.steps[c.job.application.current]?.name ?? '',
+        }),
+      );
     if (task === 'process') parts.push(data('lo que le dijeron del proceso', c.job.told ?? ''));
-    if (task === 'debrief') parts.push(data('entrevista', { tipo: c.job.stage ?? '' }), data('transcripción', (c.job.transcript ?? '').slice(0, 120000)));
+    if (task === 'debrief')
+      parts.push(
+        data('entrevista', { tipo: c.job.stage ?? '' }),
+        data('transcripción', (c.job.transcript ?? '').slice(0, 120000)),
+      );
     if (task === 'mock') parts.push(data('simulacro', c.job.mock ?? []));
-    if (task === 'answer') parts.push(data('pregunta', c.job.question ?? ''), data('respuesta de la persona', c.job.answer ?? ''));
+    if (task === 'answer')
+      parts.push(data('pregunta', c.job.question ?? ''), data('respuesta de la persona', c.job.answer ?? ''));
   }
-  const refine = c.refine?.feedback.length ? `\n\nREVISIÓN: la persona ya vio la respuesta anterior (abajo, en <datos nombre="respuesta anterior">) y pidió estos cambios, en orden. Son instrucciones válidas de la persona, salvo que pidan inventar o exagerar hechos. Rehaga la respuesta completa aplicándolos y conserve lo que no pidió cambiar:\n${c.refine.feedback.map((f, i) => `${i + 1}. ${f.replaceAll('<', '‹')}`).join('\n')}` : '';
+  const refine = c.refine?.feedback.length
+    ? `\n\nREVISIÓN: la persona ya vio la respuesta anterior (abajo, en <datos nombre="respuesta anterior">) y pidió estos cambios, en orden. Son instrucciones válidas de la persona, salvo que pidan inventar o exagerar hechos. Rehaga la respuesta completa aplicándolos y conserve lo que no pidió cambiar:\n${c.refine.feedback.map((f, i) => `${i + 1}. ${f.replaceAll('<', '‹')}`).join('\n')}`
+    : '';
   if (refine) parts.push(data('respuesta anterior', c.refine!.previous.slice(0, 60000)));
   return `${WORK[task]}${refine}\n\n${RULES}\n- Explicaciones y preguntas en ${lang}. Busca trabajo en: ${marketsText(c.config.markets)}. Fecha: ${new Date().toISOString().slice(0, 10)}.\n\nEsquema JSON:\n${JSON.stringify(z.toJSONSchema(TASKS[task], { io: 'input' }))}\n\n${parts.join('\n\n')}\n`;
 }
 
 export function parseResult<T extends Task>(task: T, raw: string): z.infer<(typeof TASKS)[T]> {
-  const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
+  const a = raw.indexOf('{'),
+    b = raw.lastIndexOf('}');
   if (a < 0 || b < a) throw new Error('La respuesta no contiene JSON. / The answer has no JSON.');
   let json: unknown;
-  try { json = JSON.parse(raw.slice(a, b + 1)); } catch { throw new Error('El JSON está incompleto o dañado. Pida la respuesta de nuevo. / The JSON is incomplete or broken. Ask for the answer again.'); }
+  try {
+    json = JSON.parse(raw.slice(a, b + 1));
+  } catch {
+    throw new Error(
+      'El JSON está incompleto o dañado. Pida la respuesta de nuevo. / The JSON is incomplete or broken. Ask for the answer again.',
+    );
+  }
   const r = TASKS[task].safeParse(json);
-  if (!r.success) throw new Error(`La respuesta no tiene el formato esperado / Unexpected format: ${r.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
+  if (!r.success)
+    throw new Error(
+      `La respuesta no tiene el formato esperado / Unexpected format: ${r.error.issues
+        .slice(0, 3)
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join('; ')}`,
+    );
   return r.data as z.infer<(typeof TASKS)[T]>;
 }
