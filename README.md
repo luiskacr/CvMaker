@@ -7,6 +7,8 @@
 **Your job search, organized.** Evidence-backed CVs, every application tracked, and AI only when you want it.
 Everything runs on your computer.
 
+[![Release](https://img.shields.io/github/v/release/luiskacr/CvMaker?color=17634d)](https://github.com/luiskacr/CvMaker/releases/latest)
+[![CI](https://github.com/luiskacr/CvMaker/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/luiskacr/CvMaker/actions/workflows/ci.yml)
 [![Node 24](https://img.shields.io/badge/node-24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![Desktop](https://img.shields.io/badge/desktop-macOS%20%7C%20Windows-17634d)](docs/desktop.md)
@@ -84,10 +86,12 @@ Also: interview preparation and mock interviews (text or voice), career analysis
 
 ## Quick start
 
-**Desktop app (macOS)**, with [Node 24](https://nodejs.org):
+**Download** the Mac or Windows app from the [latest release](https://github.com/luiskacr/CvMaker/releases/latest) (see [first launch](docs/desktop.md#install)).
+
+**Build the desktop app (macOS)**, with [Node 24](https://nodejs.org):
 
 ```bash
-git clone <this repository> && cd CvMaker
+git clone https://github.com/luiskacr/CvMaker.git && cd CvMaker
 npm ci
 npm run desktop:install   # builds CvMaker.app and installs it in /Applications
 ```

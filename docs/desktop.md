@@ -17,6 +17,8 @@ CvMaker installs as a regular Mac or Windows app: its own window and icon, no te
 
 ## Install
 
+Download the installer for your system from the [latest release](https://github.com/luiskacr/CvMaker/releases/latest).
+
 **Mac:** open `CvMaker-<version>-mac-arm64.dmg` (Apple Silicon) or `…-mac-x64.dmg` (Intel) and drag CvMaker to Applications. The app is not signed with an Apple certificate, so the first time macOS says it cannot verify it: close the dialog, go to **System Settings → Privacy & Security** and choose **Open Anyway**. This is needed only once.
 
 **Windows:** run `CvMaker-<version>-windows-setup.exe`, or unzip `CvMaker-<version>-windows-portable.zip` and open `CvMaker.exe`. If "Windows protected your PC" appears, choose **More info → Run anyway**.

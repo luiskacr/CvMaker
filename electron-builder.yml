@@ -19,7 +19,8 @@ mac:
   # Icon Composer bundle: macOS 26 renders it in light, dark, tinted and clear; the .icns for older macOS is
   # generated from it. Regenerate with `node scripts/build-icon.mjs` (sources in desktop/build/icon-src/).
   icon: desktop/build/CvMaker.icon
-  target: [dmg]
+  target: [dmg, zip]
+  artifactName: CvMaker-${version}-mac-${arch}.${ext}
   identity: '-'
   hardenedRuntime: false
   extendInfo:
