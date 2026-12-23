@@ -15,14 +15,27 @@ Every issue uses one of the forms in [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_T
 
 Remove personal data (names, emails, CV text) from anything you paste. Security vulnerabilities are never reported as issues: see [Reporting security issues](#reporting-security-issues).
 
+## Branches
+
+CvMaker follows a simple Git Flow:
+
+| Branch | Purpose |
+|---|---|
+| `main` | Released versions only. Every version merged here becomes a [release](https://github.com/luiskacr/CvMaker/releases) with installers. |
+| `dev` | Integration branch and the repository's default branch. Pull requests go here. |
+| `feature/<name>`, `fix/<name>` | Your work, branched from `dev`. |
+| `hotfix/<name>` | Urgent fixes to a released version, branched from `main`. |
+
+Both `main` and `dev` are protected: changes only arrive through pull requests whose checks pass.
+
 ## Pull requests
 
 1. Set up the project: [docs/development.md](docs/development.md).
 2. For anything larger than a small fix, open an issue first so the approach can be agreed on.
-3. Create a branch and keep the change focused.
+3. Branch from `dev` (`git switch dev && git pull && git switch -c feature/my-change`) and keep the change focused.
 4. Add or update tests. User-facing behavior is tested through the API in `test/flows/`; pure rules in `test/unit/`. Do not use real personal data, and do not test the quality of AI output.
 5. Run `npm run check` (typecheck, Prettier and tests).
-6. Open the pull request and **fill in the template** ([`.github/pull_request_template.md`](.github/pull_request_template.md)).
+6. Open the pull request **against `dev`** and **fill in the template** ([`.github/pull_request_template.md`](.github/pull_request_template.md)).
 
 ### The template is required
 
@@ -41,6 +54,16 @@ node scripts/check-pr.mjs < my-description.md
 Interface changes also need screenshots (before and after, at 1440 and 1024 px wide). A pull request is merged when the **CI** and **Pull request template** checks pass and a maintainer approves it.
 
 > **Maintainers:** in GitHub → Settings → Branches, protect `main` and mark **CI / check** and **Pull request template / description** as required status checks. This is what makes the template mandatory: GitHub alone cannot force it.
+
+## Releases (maintainers)
+
+1. On `dev`, bump the version in a pull request: `npm version 0.2.0 --no-git-tag-version` ([semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes).
+2. Open a pull request from `dev` to `main` titled "Release 0.2.0" and merge it with **Create a merge commit** (not squash), so `main` and `dev` keep the same history.
+3. The **Release** workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)) builds the Mac (`.dmg` and `.zip`, Apple Silicon and Intel) and Windows (installer and portable `.zip`) apps, tags `v0.2.0` and publishes the release with notes generated from the merged pull requests. A merge to `main` without a new version publishes nothing.
+
+Hotfixes: branch `hotfix/<name>` from `main`, bump the patch version, open a pull request to `main`, and after the release merge `main` back into `dev`.
+
+Pull requests that change packaging (`electron-builder.yml`, `desktop/`, `scripts/desktop.mjs`) also build the installers as a dry run; they can be downloaded from the run's artifacts.
 
 ## Guidelines
 
