@@ -1,12 +1,13 @@
-# Instaladores de la app de escritorio. Se generan con: npm run desktop:build
+# Desktop installers. Built with `npm run desktop:build` (see scripts/desktop.mjs).
+# The CPU architecture is chosen by the script: only this computer's by default.
 appId: cr.cvmaker.desktop
 productName: CvMaker
-copyright: Uso personal, sin fines comerciales
+copyright: Copyright (c) 2026 Luis Carlos Porras Castro. AGPL-3.0
 directories:
   app: desktop
   output: dist-desktop
   buildResources: desktop/build
-files: [main.mjs, preload.cjs, loading.html, package.json, '!**/node_modules/**/*']
+files: [main.mjs, preload.cjs, loading.html, package.json, 'locales/*.json', '!**/node_modules/**/*']
 npmRebuild: false
 afterPack: scripts/after-pack.cjs
 extraResources:
@@ -15,14 +16,14 @@ extraResources:
 asar: true
 mac:
   category: public.app-category.productivity
-  icon: desktop/build/icon.png
-  target:
-    - target: dmg
-      arch: [arm64, x64]
+  # Icon Composer bundle: macOS 26 renders it in light, dark, tinted and clear; the .icns for older macOS is
+  # generated from it. Regenerate with `node scripts/build-icon.mjs` (sources in desktop/build/icon-src/).
+  icon: desktop/build/CvMaker.icon
+  target: [dmg]
   identity: '-'
   hardenedRuntime: false
   extendInfo:
-    NSMicrophoneUsageDescription: CvMaker usa el micrófono solo si usted elige responder por voz en el simulacro de entrevista.
+    NSMicrophoneUsageDescription: CvMaker uses the microphone only if you choose to answer by voice in a mock interview.
 dmg:
   title: CvMaker
   artifactName: CvMaker-${version}-mac-${arch}.${ext}

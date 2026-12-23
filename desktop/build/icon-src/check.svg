@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Foreground layer 2: the check badge, a separate layer so it floats above the sheet. -->
+  <circle cx="690" cy="712" r="124" fill="#3ddc97"/>
+  <path d="M630 714 L672 756 L752 668" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
