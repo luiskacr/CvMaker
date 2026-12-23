@@ -1,0 +1,58 @@
+{
+  "id": "remote-latam",
+  "name": {
+    "en": "Remote from Latin America",
+    "es": "Remoto desde Latinoamérica"
+  },
+  "place": "Latin America",
+  "currency": "USD",
+  "paper": "Letter",
+  "sites": [
+    {
+      "name": "Torre",
+      "url": "https://torre.ai",
+      "kind": "remote",
+      "note": {
+        "en": "Remote in LatAm, skills-based profiles.",
+        "es": "Remoto en Latinoamérica, perfiles por habilidades."
+      }
+    },
+    {
+      "name": "Get on Board",
+      "url": "https://www.getonbrd.com",
+      "kind": "tech",
+      "note": {
+        "en": "Tech in LatAm.",
+        "es": "Tecnología en Latinoamérica."
+      }
+    },
+    {
+      "name": "Remote OK",
+      "url": "https://remoteok.com",
+      "kind": "remote",
+      "note": {
+        "en": "Popular with LatAm developers.",
+        "es": "Muy usada por desarrolladores de la región."
+      }
+    },
+    {
+      "name": "We Work Remotely",
+      "url": "https://weworkremotely.com",
+      "kind": "remote",
+      "note": {
+        "en": "Distributed-team companies.",
+        "es": "Empresas con equipos distribuidos."
+      }
+    },
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    }
+  ]
+}

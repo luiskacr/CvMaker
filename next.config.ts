@@ -1,12 +1,16 @@
 import type { NextConfig } from 'next';
+
 const config: NextConfig = {
-  // Permite compilar una copia de prueba sin tocar la app que está abierta.
+  // Lets a test build run without touching the app that is open (see scripts/desktop.mjs).
   distDir: process.env.CVMAKER_DIST ?? '.next',
-  // La app de escritorio lleva un servidor autónomo con solo lo necesario.
+  // The desktop app ships a self-contained server with only what it needs.
   output: process.env.CVMAKER_STANDALONE ? 'standalone' : undefined,
+  // Prompts and the market catalog are read from disk at runtime: include them in the standalone output.
+  outputFileTracingIncludes: { '/api/[...path]': ['./prompts/**/*', './markets/**/*'] },
   serverExternalPackages: ['playwright-core', 'unpdf', 'mammoth', 'docx'],
   devIndicators: false,
   poweredByHeader: false,
   turbopack: { root: import.meta.dirname },
 };
+
 export default config;

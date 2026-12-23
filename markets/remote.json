@@ -1,0 +1,57 @@
+{
+  "id": "remote",
+  "name": {
+    "en": "Remote worldwide",
+    "es": "Remoto global"
+  },
+  "place": "Remote",
+  "currency": "USD",
+  "paper": "Letter",
+  "sites": [
+    {
+      "name": "We Work Remotely",
+      "url": "https://weworkremotely.com",
+      "kind": "remote",
+      "note": {
+        "en": "Distributed-team companies.",
+        "es": "Empresas con equipos distribuidos."
+      }
+    },
+    {
+      "name": "Remote OK",
+      "url": "https://remoteok.com",
+      "kind": "remote",
+      "note": {
+        "en": "Global remote.",
+        "es": "Remoto global."
+      }
+    },
+    {
+      "name": "Remotive",
+      "url": "https://remotive.com",
+      "kind": "remote",
+      "note": {
+        "en": "Curated remote.",
+        "es": "Remoto curado."
+      }
+    },
+    {
+      "name": "Himalayas",
+      "url": "https://himalayas.app/jobs",
+      "kind": "remote",
+      "note": {
+        "en": "Remote with visible salary.",
+        "es": "Remoto con salario visible."
+      }
+    },
+    {
+      "name": "Wellfound",
+      "url": "https://wellfound.com/remote",
+      "kind": "startup",
+      "note": {
+        "en": "Remote startups.",
+        "es": "Startups remotas."
+      }
+    }
+  ]
+}

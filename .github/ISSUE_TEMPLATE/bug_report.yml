@@ -1,0 +1,68 @@
+name: Bug report
+description: Something does not work as expected.
+title: '[Bug] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please **remove personal data** (names, emails, CV text) from everything you paste.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: Where does it happen
+      options:
+        - Desktop app (macOS)
+        - Desktop app (Windows)
+        - Web version
+        - Development (npm run dev)
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and version
+      description: Operating system, and the CvMaker version or commit.
+      placeholder: macOS 26.1, CvMaker 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: AI mode
+      options:
+        - No AI
+        - With a chat
+        - Automatic (installed program)
+        - With an agent
+        - Not related to AI
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: The message on screen, or the end of `logs/server.log` in the data folder (desktop app).
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Hide personal data.

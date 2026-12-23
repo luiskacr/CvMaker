@@ -1,0 +1,50 @@
+{
+  "id": "eu",
+  "name": {
+    "en": "Europe (several countries)",
+    "es": "Europa (varios países)"
+  },
+  "place": "Europe",
+  "currency": "EUR",
+  "paper": "A4",
+  "cvTemplate": "europe",
+  "sites": [
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    },
+    {
+      "name": "Indeed",
+      "url": "https://www.indeed.com",
+      "kind": "general",
+      "note": {
+        "en": "Large job aggregator.",
+        "es": "Agregador grande de vacantes."
+      }
+    },
+    {
+      "name": "EURES",
+      "url": "https://eures.europa.eu",
+      "kind": "gov",
+      "note": {
+        "en": "European job mobility portal.",
+        "es": "Portal europeo de movilidad laboral."
+      }
+    },
+    {
+      "name": "WeAreDevelopers",
+      "url": "https://www.wearedevelopers.com/jobs",
+      "kind": "tech",
+      "note": {
+        "en": "Tech in Europe.",
+        "es": "Tecnología en Europa."
+      }
+    }
+  ]
+}

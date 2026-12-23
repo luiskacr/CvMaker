@@ -1,0 +1,94 @@
+{
+  "id": "nl",
+  "name": {
+    "en": "Netherlands",
+    "es": "Países Bajos"
+  },
+  "place": "Nederland",
+  "country": "NL",
+  "currency": "EUR",
+  "paper": "A4",
+  "cvTemplate": "europe",
+  "sites": [
+    {
+      "name": "Nationale Vacaturebank",
+      "url": "https://www.nationalevacaturebank.nl",
+      "kind": "general",
+      "note": {
+        "en": "Large board (sources disagree on the largest).",
+        "es": "Bolsa grande (las fuentes no coinciden en cuál es la mayor)."
+      }
+    },
+    {
+      "name": "Werk.nl",
+      "url": "https://www.werk.nl",
+      "kind": "gov",
+      "note": {
+        "en": "Government-backed.",
+        "es": "Del gobierno."
+      }
+    },
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01"
+    },
+    {
+      "name": {
+        "en": "Easter Monday",
+        "es": "Lunes de Pascua"
+      },
+      "easter": 1
+    },
+    {
+      "name": {
+        "en": "King's Day",
+        "es": "Día del Rey"
+      },
+      "date": "04-27",
+      "ifSunday": -1
+    },
+    {
+      "name": {
+        "en": "Ascension Day",
+        "es": "Ascensión"
+      },
+      "easter": 39
+    },
+    {
+      "name": {
+        "en": "Whit Monday",
+        "es": "Lunes de Pentecostés"
+      },
+      "easter": 50
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25"
+    },
+    {
+      "name": {
+        "en": "Second Day of Christmas",
+        "es": "Segundo día de Navidad"
+      },
+      "date": "12-26"
+    }
+  ]
+}

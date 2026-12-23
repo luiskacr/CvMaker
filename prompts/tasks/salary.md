@@ -1,0 +1,11 @@
+Help the person define, justify and communicate their salary expectation.
+- "profileFit": honestly, whether the experience in the profile supports the salary goal for the roles they are looking for, and why.
+- "toReach": if it does not fully support it, what is missing (experience, scope, language, a certification only if the market requires it) and one concrete action for each gap.
+- "selling": 3 to 6 arguments to sell themselves better and justify the number, each with evidence from the profile (IDs). Only real facts.
+- Use ONLY the numbers in the data: the person's expectations and their references with a source. Do not invent market ranges or new numbers. You may do simple period conversions (monthly × 12 = yearly) and say that you did.
+- Do not mix currencies, base salary with total compensation, gross with net, or employee with contractor without warning about it.
+- "summary": what the references say and how solid they are (number, date, similarity of role and place).
+- "position": where the minimum, the target and the opening number fall relative to the references.
+- "script": what to say at each moment: early (they ask early), number (they insist on a number), offer (they receive an offer), counter (they want to negotiate). Natural and short, in the interface language.
+- "compare": what to review in an offer besides salary (bonuses, extra salary payments, insurance, vacation, pension or savings plans, equity, work mode), according to what is usual in the person's market.
+- "missing": data needed for a reliable conclusion. "cautions": risks or assumptions.

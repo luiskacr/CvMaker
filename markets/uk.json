@@ -1,0 +1,118 @@
+{
+  "id": "uk",
+  "name": {
+    "en": "United Kingdom",
+    "es": "Reino Unido"
+  },
+  "place": "United Kingdom",
+  "country": "GB",
+  "currency": "GBP",
+  "paper": "A4",
+  "cvTemplate": "europe",
+  "sites": [
+    {
+      "name": "Reed",
+      "url": "https://www.reed.co.uk",
+      "kind": "general",
+      "note": {
+        "en": "General.",
+        "es": "General."
+      }
+    },
+    {
+      "name": "Totaljobs",
+      "url": "https://www.totaljobs.com",
+      "kind": "general",
+      "note": {
+        "en": "General.",
+        "es": "General."
+      }
+    },
+    {
+      "name": "CWJobs",
+      "url": "https://www.cwjobs.co.uk",
+      "kind": "tech",
+      "note": {
+        "en": "Tech.",
+        "es": "Tecnología."
+      }
+    },
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01",
+      "weekend": "next"
+    },
+    {
+      "name": {
+        "en": "Good Friday",
+        "es": "Viernes Santo"
+      },
+      "easter": -2
+    },
+    {
+      "name": {
+        "en": "Easter Monday",
+        "es": "Lunes de Pascua"
+      },
+      "easter": 1
+    },
+    {
+      "name": {
+        "en": "Early May bank holiday",
+        "es": "Feriado de principios de mayo"
+      },
+      "month": 5,
+      "weekday": 1,
+      "nth": 1
+    },
+    {
+      "name": {
+        "en": "Spring bank holiday",
+        "es": "Feriado de primavera"
+      },
+      "month": 5,
+      "weekday": 1,
+      "nth": -1
+    },
+    {
+      "name": {
+        "en": "Summer bank holiday",
+        "es": "Feriado de verano"
+      },
+      "month": 8,
+      "weekday": 1,
+      "nth": -1
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25",
+      "weekend": "next"
+    },
+    {
+      "name": {
+        "en": "Boxing Day",
+        "es": "Boxing Day"
+      },
+      "date": "12-26",
+      "weekend": "next"
+    }
+  ]
+}

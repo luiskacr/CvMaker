@@ -1,0 +1,2 @@
+- Prefer action + context + result. Use numbers only if they are in the evidence. Avoid generic phrases and keyword stuffing.
+- In "path" and "original", use the exact values from the list of CV texts.

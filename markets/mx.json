@@ -1,0 +1,107 @@
+{
+  "id": "mx",
+  "name": {
+    "en": "Mexico",
+    "es": "México"
+  },
+  "place": "México",
+  "country": "MX",
+  "currency": "MXN",
+  "paper": "Letter",
+  "sites": [
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    },
+    {
+      "name": "OCC Mundial",
+      "url": "https://www.occ.com.mx",
+      "kind": "general",
+      "note": {
+        "en": "Large Mexican job board.",
+        "es": "Bolsa grande de México."
+      }
+    },
+    {
+      "name": "Computrabajo",
+      "url": "https://mx.computrabajo.com",
+      "kind": "general",
+      "note": {
+        "en": "Local jobs.",
+        "es": "Empleo local."
+      }
+    },
+    {
+      "name": "Indeed",
+      "url": "https://mx.indeed.com",
+      "kind": "general",
+      "note": {
+        "en": "Large job aggregator.",
+        "es": "Agregador grande de vacantes."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01"
+    },
+    {
+      "name": {
+        "en": "Constitution Day",
+        "es": "Día de la Constitución"
+      },
+      "month": 2,
+      "weekday": 1,
+      "nth": 1
+    },
+    {
+      "name": {
+        "en": "Benito Juárez Day",
+        "es": "Natalicio de Benito Juárez"
+      },
+      "month": 3,
+      "weekday": 1,
+      "nth": 3
+    },
+    {
+      "name": {
+        "en": "Labour Day",
+        "es": "Día del Trabajo"
+      },
+      "date": "05-01"
+    },
+    {
+      "name": {
+        "en": "Independence Day",
+        "es": "Día de la Independencia"
+      },
+      "date": "09-16"
+    },
+    {
+      "name": {
+        "en": "Revolution Day",
+        "es": "Día de la Revolución"
+      },
+      "month": 11,
+      "weekday": 1,
+      "nth": 3
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25"
+    }
+  ]
+}

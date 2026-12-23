@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Foreground layer 1: the CV sheet. Transparent background; Icon Composer adds glass and depth. -->
+  <rect x="300" y="226" width="424" height="548" rx="64" fill="#ffffff"/>
+  <rect x="366" y="314" width="200" height="40" rx="20" fill="#17634d"/>
+  <rect x="366" y="398" width="292" height="26" rx="13" fill="#17634d" fill-opacity="0.32"/>
+  <rect x="366" y="456" width="252" height="26" rx="13" fill="#17634d" fill-opacity="0.32"/>
+  <rect x="366" y="514" width="176" height="26" rx="13" fill="#17634d" fill-opacity="0.32"/>
+</svg>

@@ -1,52 +1,155 @@
+<div align="center">
+
+<img src="desktop/build/icon.png" alt="CvMaker" width="112" />
+
 # CvMaker
 
-App local en desarrollo para organizar una búsqueda laboral como CRM de oportunidades y postulaciones, con perfil profesional respaldado por evidencia y CV adaptado a cada vacante.
+**Your job search, organized.** Evidence-backed CVs, every application tracked, and AI only when you want it.
+Everything runs on your computer.
 
-## Abrir
+[![Node 24](https://img.shields.io/badge/node-24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![Desktop](https://img.shields.io/badge/desktop-macOS%20%7C%20Windows-17634d)](docs/desktop.md)
+[![Languages](https://img.shields.io/badge/UI-Espa%C3%B1ol%20%7C%20English-17634d)](docs/development.md#languages)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-17634d)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-**App de escritorio (recomendada):** instale el `.dmg` (Mac) o abra el `.zip` portátil (Windows). Detalles, avisos de seguridad la primera vez y dónde quedan sus datos en [docs/16-escritorio.md](docs/16-escritorio.md).
+[Features](#features) · [Quick start](#quick-start) · [AI is optional](#ai-is-optional) · [Any country, any language](#any-country-any-language) · [Docs](docs/README.md) · [Contributing](#contributing)
 
-Para crearla desde esta carpeta (Node 24):
+<img src="docs/images/dashboard.png" alt="CvMaker home: application stages, what to do today, the next 14 days and recent jobs" width="900" />
+
+</div>
+
+## Why CvMaker
+
+Looking for a job means juggling postings, CV versions, emails, interviews and follow-ups. Most tools either generate CVs or track applications, and many send your data to someone else's cloud. CvMaker does both, locally:
+
+- **Never invents anything.** Every sentence in your CV points to a fact in your profile. A missing skill shows up as a gap, not as a made-up claim.
+- **You decide.** AI proposes; you accept change by change. CvMaker never applies, sends emails or edits LinkedIn for you.
+- **Your data stays yours.** Plain files in a folder on your computer. No accounts, no cloud.
+
+## Features
+
+<table>
+<tr>
+<td width="50%">
+
+**Profile and CVs**
+- Write your experience once, or import your CV or LinkedIn PDF.
+- CV editor on the page itself, 10 templates, PDF, Word and Markdown.
+- A library of CVs and cover letters with git-like versions and branches.
+- A readability check of every exported file.
+
+</td>
+<td width="50%">
+
+<img src="docs/images/cv-editor.png" alt="CV editor" />
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+<img src="docs/images/job-tracking.png" alt="Application tracking" />
+
+</td>
+<td width="50%">
+
+**Jobs and applications**
+- Save postings by text or public link (Greenhouse, Lever, Ashby, SmartRecruiters…).
+- Track every application: steps, next step, contacts, emails and history.
+- A board, "what to do today" and follow-up suggestions in business days.
+- Metrics, patterns and offer comparison.
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+**Calendar with holidays**
+- Interviews, next steps, follow-ups and reapply dates in one place.
+- Public holidays of the countries you are looking in, each one can be hidden.
+- Export to Google Calendar, Outlook or Apple Calendar (.ics).
+
+</td>
+<td width="50%">
+
+<img src="docs/images/calendar.png" alt="Calendar with public holidays" />
+
+</td>
+</tr>
+</table>
+
+Also: interview preparation and mock interviews (text or voice), career analysis, LinkedIn suggestions, salary preparation, saved searches, companies checked daily for new postings, and an inbox where other agents can propose jobs (local API and MCP).
+
+## Quick start
+
+**Desktop app (macOS)**, with [Node 24](https://nodejs.org):
+
+```bash
+git clone <this repository> && cd CvMaker
+npm ci
+npm run desktop:install   # builds CvMaker.app and installs it in /Applications
+```
+
+Windows installers, the data folder and more in [docs/desktop.md](docs/desktop.md).
+
+**Web version:** install Node 24 and Chrome or Edge, then open `start-mac.command` (macOS) or `start-windows.bat` (Windows). CvMaker opens at `http://localhost:4310`.
+
+**Development:**
+
 ```bash
 npm ci
-npm run desktop:build     # Mac: .dmg en dist-desktop/  ·  Windows: npm run desktop:win
-ditto dist-desktop/mac-arm64/CvMaker.app /Applications/CvMaker.app && open -a CvMaker
+npm run dev      # http://127.0.0.1:4310
+npm run check    # typecheck, format and tests
 ```
-Paso a paso, Windows y cómo pasar sus datos: [docs/16-escritorio.md → Crear la app desde el código](docs/16-escritorio.md#crear-la-app-desde-el-código).
 
-**Versión web (desarrollo):**
+On first launch, a short guide walks you through the essentials: profile → CV → first job → first application.
 
-1. Instale [Node 24](https://nodejs.org) y Google Chrome o Microsoft Edge.
-2. Mac: abra `iniciar-mac.command`. Windows: abra `iniciar-windows.bat`.
-3. Se abre `http://localhost:4310`. Deje abierta la ventana de la terminal.
+## AI is optional
 
-La primera vez necesita internet y tarda un poco más.
+<img src="docs/images/ai-settings.png" alt="AI settings: no AI, with a chat, or automatic" width="100%" />
 
-## Compartir con un amigo
+Everything essential works without AI. When you want it, AI imports your CV, analyzes postings, tailors the CV, prepares interviews and reads emails, and every result is shown for you to review. Choose how in Settings:
 
-Lo más fácil: pásele el `.dmg` (Mac) o el `.zip` de Windows que quedan en `dist-desktop/`. Si prefiere pasarle el código, entregue la carpeta **sin** `data/` (su información), `node_modules/`, `.next/`, `.next-desktop/` ni `dist-desktop/`.
+| Mode | How it works |
+|---|---|
+| **No AI** | AI buttons are hidden. |
+| **With a chat** | Copy the instructions into ChatGPT, Claude or Gemini and paste the answer back. Nothing to install. |
+| **Automatic** | Uses the AI program already on your computer with your own session: Claude Code, Codex, Gemini, Antigravity, Grok, or local models with Ollama and LM Studio. No API keys. |
 
-## Respaldo
+Prompts live in [`prompts/`](prompts/README.md) as Markdown, so they can be improved without touching code.
 
-En la app de escritorio, sus datos están en la carpeta que muestra Ajustes → Sus datos; en la versión web, en `data/`. Cópiela a un lugar seguro o use Exportar.
+## Any country, any language
 
-## Qué hace hoy
+- **Countries and job sites** are data files in [`markets/`](markets/README.md): job sites, currency, CV paper size and public holidays. Add your own from the app, or contribute a country.
+- **Languages** are JSON files in `src/locales/` (Spanish and English today). [Adding a language](docs/development.md#languages) is translating one file.
 
-- Perfil importado de su CV o LinkedIn, revisado por usted.
-- Análisis de carrera: a qué puede aplicar y qué le falta.
-- CV editable como documento, con 10 plantillas y descarga en PDF y Word.
-- Vacantes: encaje con evidencia, CV adaptado o traducido y mensajes.
-- Seguimiento de postulaciones: proceso que se arma cuando le dicen cómo es, próximo paso, correos, historial, tablero, qué hacer hoy y vacantes canceladas que quedan como historia.
-- Preparación de entrevistas con práctica, y análisis de la transcripción después de la entrevista.
-- Modo claro, oscuro o según el sistema.
-- Biblioteca de CVs y cartas con versiones y ramas al estilo git, comparación y prueba de lectura tipo ATS.
-- Buscar: sitios por país, búsquedas guardadas y empresas vigiladas cada día; vacantes por enlace.
-- Coach de logros con IA, banco de historias, temas de mejora y simulacro de entrevista por texto o voz.
-- Calendario con exportación .ics, métricas, patrones de rechazo, correos y comparación de ofertas.
-- Exportar e importar sus datos para cambiar de computadora, con copias diarias.
-- Carrera: objetivo, puestos donde encaja (incluidos emergentes), mejora de LinkedIn y salario.
-- Cada resultado de IA se puede ajustar pidiendo cambios, y Vacantes tiene un asistente para conversar.
-- Bandeja: otros agentes le proponen vacantes por MCP o API local y usted decide.
-- Conexión directa, sin claves, con la IA instalada en su computadora: Claude Code, Codex, Gemini/Antigravity, Grok, Ollama o LM Studio. También con cualquier chat, copiando y pegando.
+## Built with
 
-Documentación: [docs/README.md](docs/README.md). Diseño: [docs/12-diseno.md](docs/12-diseno.md).
+[Next.js](https://nextjs.org) · [React](https://react.dev) · [TypeScript](https://www.typescriptlang.org) · [Zod](https://zod.dev) · [Electron](https://www.electronjs.org) · [Lucide](https://lucide.dev) · PDF printing with the installed Chrome or Edge through [Playwright](https://playwright.dev).
+
+## Documentation
+
+| | |
+|---|---|
+| [Product](docs/product.md) | What CvMaker does and its principles |
+| [Architecture](docs/architecture.md) | Layers, patterns, data layout, AI and security |
+| [Development](docs/development.md) | Setup, tests, languages, markets, common changes |
+| [Design](docs/design.md) | Interface rules and components |
+| [Desktop app](docs/desktop.md) | Install and build installers |
+| [LinkedIn](docs/linkedin.md) | What CvMaker does and does not do with LinkedIn |
+
+## Contributing
+
+Contributions are welcome: translations, countries and job sites, fixes and features. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. CvMaker's principles (never invent facts, the person decides, no LinkedIn automation) are not negotiable.
+
+## Privacy
+
+Your data never leaves your computer unless you use AI, and then only what each task needs goes to the AI program you chose (never your email or phone, except when importing your own CV). Never commit or share your data folder.
+
+## License
+
+CvMaker is free software under the [GNU Affero General Public License v3.0](LICENSE). You can use, study, change and share it. If you distribute a modified version, or offer it to others over a network, you must publish its source code under the same license.
+
+Copyright (c) 2026 Luis Carlos Porras Castro. CvMaker comes without any warranty; AI results are suggestions that you review before using them.

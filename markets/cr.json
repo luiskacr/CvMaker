@@ -1,0 +1,145 @@
+{
+  "id": "cr",
+  "name": {
+    "en": "Costa Rica",
+    "es": "Costa Rica"
+  },
+  "place": "Costa Rica",
+  "country": "CR",
+  "currency": "CRC",
+  "paper": "Letter",
+  "sites": [
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    },
+    {
+      "name": "Computrabajo",
+      "url": "https://cr.computrabajo.com",
+      "kind": "general",
+      "note": {
+        "en": "Reference for local jobs in all sectors.",
+        "es": "Referencia para empleo local en todos los sectores."
+      }
+    },
+    {
+      "name": "elempleo",
+      "url": "https://www.elempleo.com/cr/ofertas-empleo/",
+      "kind": "general",
+      "note": {
+        "en": "Includes multinationals.",
+        "es": "Incluye multinacionales."
+      }
+    },
+    {
+      "name": "TopTrabajos",
+      "url": "https://www.toptrabajos.com/cr/",
+      "kind": "general",
+      "note": {
+        "en": "Filters by work mode (remote, on-site).",
+        "es": "Filtros por modalidad (remoto, presencial)."
+      }
+    },
+    {
+      "name": "CINDE Jobs",
+      "url": "https://cindejobs.com/en",
+      "kind": "multinational",
+      "note": {
+        "en": "Multinationals in the country; job fairs with English test.",
+        "es": "Multinacionales instaladas en el país; ferias con prueba de inglés."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01"
+    },
+    {
+      "name": {
+        "en": "Holy Thursday",
+        "es": "Jueves Santo"
+      },
+      "easter": -3
+    },
+    {
+      "name": {
+        "en": "Good Friday",
+        "es": "Viernes Santo"
+      },
+      "easter": -2
+    },
+    {
+      "name": {
+        "en": "Juan Santamaría Day",
+        "es": "Día de Juan Santamaría"
+      },
+      "date": "04-11"
+    },
+    {
+      "name": {
+        "en": "Labour Day",
+        "es": "Día del Trabajo"
+      },
+      "date": "05-01"
+    },
+    {
+      "name": {
+        "en": "Annexation of Nicoya",
+        "es": "Anexión del Partido de Nicoya"
+      },
+      "date": "07-25"
+    },
+    {
+      "name": {
+        "en": "Our Lady of the Angels",
+        "es": "Virgen de los Ángeles"
+      },
+      "date": "08-02"
+    },
+    {
+      "name": {
+        "en": "Mother's Day",
+        "es": "Día de la Madre"
+      },
+      "date": "08-15"
+    },
+    {
+      "name": {
+        "en": "Day of Black People and Afro-Costa Rican Culture",
+        "es": "Día de la Persona Negra y la Cultura Afrocostarricense"
+      },
+      "date": "08-31"
+    },
+    {
+      "name": {
+        "en": "Independence Day",
+        "es": "Día de la Independencia"
+      },
+      "date": "09-15"
+    },
+    {
+      "name": {
+        "en": "Abolition of the Army Day",
+        "es": "Día de la Abolición del Ejército"
+      },
+      "date": "12-01"
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25"
+    }
+  ]
+}

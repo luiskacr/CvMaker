@@ -1,0 +1,164 @@
+{
+  "id": "us",
+  "name": {
+    "en": "United States",
+    "es": "Estados Unidos"
+  },
+  "place": "United States",
+  "country": "US",
+  "currency": "USD",
+  "paper": "Letter",
+  "sites": [
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    },
+    {
+      "name": "Indeed",
+      "url": "https://www.indeed.com",
+      "kind": "general",
+      "note": {
+        "en": "Large job aggregator.",
+        "es": "Agregador grande de vacantes."
+      }
+    },
+    {
+      "name": "Dice",
+      "url": "https://www.dice.com",
+      "kind": "tech",
+      "note": {
+        "en": "Tech: software, data, cybersecurity.",
+        "es": "Tecnología: software, datos, ciberseguridad."
+      }
+    },
+    {
+      "name": "Built In",
+      "url": "https://builtin.com/jobs",
+      "kind": "tech",
+      "note": {
+        "en": "Tech companies by city.",
+        "es": "Empresas tecnológicas por ciudad."
+      }
+    },
+    {
+      "name": "Wellfound",
+      "url": "https://wellfound.com/jobs",
+      "kind": "startup",
+      "note": {
+        "en": "Startups; often shows salary and equity.",
+        "es": "Startups; suele mostrar salario y acciones."
+      }
+    },
+    {
+      "name": "USAJOBS",
+      "url": "https://www.usajobs.gov",
+      "kind": "gov",
+      "note": {
+        "en": "Federal government (most require citizenship).",
+        "es": "Gobierno federal (requiere ciudadanía en la mayoría)."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01",
+      "weekend": "nearest"
+    },
+    {
+      "name": {
+        "en": "Martin Luther King Jr. Day",
+        "es": "Día de Martin Luther King Jr."
+      },
+      "month": 1,
+      "weekday": 1,
+      "nth": 3
+    },
+    {
+      "name": {
+        "en": "Washington's Birthday",
+        "es": "Natalicio de Washington"
+      },
+      "month": 2,
+      "weekday": 1,
+      "nth": 3
+    },
+    {
+      "name": {
+        "en": "Memorial Day",
+        "es": "Día de los Caídos"
+      },
+      "month": 5,
+      "weekday": 1,
+      "nth": -1
+    },
+    {
+      "name": {
+        "en": "Juneteenth",
+        "es": "Juneteenth"
+      },
+      "date": "06-19",
+      "weekend": "nearest"
+    },
+    {
+      "name": {
+        "en": "Independence Day",
+        "es": "Día de la Independencia"
+      },
+      "date": "07-04",
+      "weekend": "nearest"
+    },
+    {
+      "name": {
+        "en": "Labor Day",
+        "es": "Día del Trabajo"
+      },
+      "month": 9,
+      "weekday": 1,
+      "nth": 1
+    },
+    {
+      "name": {
+        "en": "Columbus Day",
+        "es": "Día de Colón"
+      },
+      "month": 10,
+      "weekday": 1,
+      "nth": 2
+    },
+    {
+      "name": {
+        "en": "Veterans Day",
+        "es": "Día de los Veteranos"
+      },
+      "date": "11-11",
+      "weekend": "nearest"
+    },
+    {
+      "name": {
+        "en": "Thanksgiving Day",
+        "es": "Día de Acción de Gracias"
+      },
+      "month": 11,
+      "weekday": 4,
+      "nth": 4
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25",
+      "weekend": "nearest"
+    }
+  ]
+}

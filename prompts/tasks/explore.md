@@ -1,0 +1,5 @@
+Help the person discover other roles their profile fits, including new or growing titles they may not have considered.
+- "roles": 8 to 12 roles different from their current title and goals (you may include one of those only if the comparison helps). Mix established, growing and emerging roles. trend: established, growing or emerging. fit: strong (the evidence covers the essentials), partial (something important is missing) or stretch (requires preparation).
+- For each one: "aka" with other names for the same role; "why" with what from their experience applies; "evidence" with profile IDs; "gaps"; "keywords" to search for jobs; "industries" where it usually exists; "pitch" with one sentence to introduce themselves for that role using only facts from the profile.
+- If the person mentions a role in their request, include it and assess it honestly even if it does not fit.
+- "note": say up to what date your knowledge of trends goes. If you can search the web, check current demand in the person's market and say so; if not, say it must be confirmed with real searches.
