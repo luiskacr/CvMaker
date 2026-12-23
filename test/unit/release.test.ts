@@ -27,6 +27,10 @@ describe('release', () => {
     for (const file of expected) assert.ok(rendered.includes(file), `${file} missing from release notes`);
   });
 
+  it('electron-builder never publishes by itself (the workflow does)', () => {
+    assert.match(read('scripts/desktop.mjs'), /--publish never/);
+  });
+
   it('builds Mac zips next to the dmg', () => {
     assert.match(config, /target: \[dmg, zip\]/);
   });

@@ -4,8 +4,8 @@ name: Release
 #
 # - Push to main (a release PR from dev was merged): if the version in package.json has no tag yet,
 #   builds the installers and publishes release v<version> with them. Otherwise does nothing.
-# - Pull requests that change packaging: builds the installers as a dry run (downloadable from the
-#   run's artifacts), without publishing anything.
+# - Pull requests that change packaging, or a manual run on any branch other than main: builds the
+#   installers as a dry run (downloadable from the run's artifacts), without publishing anything.
 on:
   push:
     branches: [main]
@@ -39,9 +39,9 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "Dry run for v$version"
+            echo "Dry run for v$version (only main publishes)"
           elif git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
             echo "publish=skip" >> "$GITHUB_OUTPUT"
             echo "v$version is already released. Bump the version in package.json to publish a new release."
