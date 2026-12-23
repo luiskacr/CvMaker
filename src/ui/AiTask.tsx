@@ -8,18 +8,20 @@ import {
   MessageSquare,
   Plug,
   RotateCcw,
+  Sparkles,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import type { ProviderStatus } from '../lib/providers.ts';
-import type { Task } from '../lib/tasks.ts';
-import { api, type T } from './api.ts';
+import type { ProviderStatus } from '../core/ai-providers.ts';
+import type { Task } from '../core/ai-tasks.ts';
+import { api, type T, jsonHeaders } from './api.ts';
+import { useAiMode } from './ai.tsx';
 import { Button, Callout, CopyButton, IconButton, Segmented } from './kit.tsx';
 
 type Mode = 'direct' | 'agent' | 'chat';
 let cached: Promise<ProviderStatus[]> | null = null;
-/** Programas de IA instalados en el equipo (se consulta una vez por sesión de la página). */
+/** AI programs installed on this computer (checked once per page session). */
 export function useProviders(id: string, refresh = 0) {
   const [list, setList] = useState<ProviderStatus[] | null>(null);
   useEffect(() => {
@@ -37,7 +39,7 @@ export const getChoice = () =>
         model: localStorage.getItem(`cvmaker.model.${localStorage.getItem('cvmaker.provider') ?? ''}`) ?? '',
       };
 
-/** Pedir algo a la IA: directo con un programa instalado, con un agente en la carpeta o copiando y pegando en un chat. */
+/** Asks the AI for something: directly with an installed program, with an agent in the folder, or by copying into a chat. */
 export function AiTask<R>({
   path,
   task,
@@ -47,7 +49,7 @@ export function AiTask<R>({
   body,
   onResult,
   variant = 'primary',
-  icon = Bot,
+  icon = Sparkles,
   refine = false,
 }: {
   path: string;
@@ -59,20 +61,22 @@ export function AiTask<R>({
   onResult: (r: R) => void;
   variant?: 'primary' | 'secondary';
   icon?: typeof Bot;
-  /** Hay un resultado: permite pedir cambios y rehacerlo a partir de él. */ refine?: boolean;
+  /** There is a result: lets the person ask for changes and redo it from there. */ refine?: boolean;
 }) {
   const person = path.split('/')[1];
   const providers = useProviders(person);
   const [open, setOpen] = useState(false),
     [job, setJob] = useState<{ prompt: string; command: string } | null>(null),
-    [mode, setMode] = useState<Mode>('direct');
+    [aiMode, setAiMode] = useAiMode();
+  // "auto" in Settings is the direct connection here.
+  const mode: Mode = aiMode === 'chat' || aiMode === 'agent' ? aiMode : 'direct';
   const [text, setText] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [secs, setSecs] = useState(0),
     [choice, setChoice] = useState({ provider: '', model: '' });
   const abort = useRef<AbortController | null>(null);
-  // Indicaciones para rehacer el resultado; se guardan por tarea para seguir iterando después.
+  // Change requests for redoing the result; stored per task to keep iterating later.
   const key = `cvmaker.refine.${path}.${task}`;
   const [asks, setAsks] = useState<string[]>([]),
     [ask, setAsk] = useState(''),
@@ -90,8 +94,6 @@ export function AiTask<R>({
   };
   const payload = () => ({ ...(body?.() ?? {}), feedback: sending.current });
   useEffect(() => {
-    const m = localStorage.getItem('cvmaker.ai');
-    if (m === 'chat' || m === 'agent' || m === 'direct') setMode(m);
     setChoice(getChoice());
   }, []);
   useEffect(() => {
@@ -103,10 +105,7 @@ export function AiTask<R>({
   const installed = providers?.filter((p) => p.installed) ?? [];
   const current = installed.find((p) => p.id === choice.provider) ?? installed[0];
   const effective: Mode = mode === 'direct' && !current ? 'chat' : mode;
-  const pick = (m: Mode) => {
-    setMode(m);
-    localStorage.setItem('cvmaker.ai', m);
-  };
+  const pick = (m: Mode) => setAiMode(m === 'direct' ? 'auto' : m);
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
     setError('');
@@ -134,7 +133,7 @@ export function AiTask<R>({
       abort.current = new AbortController();
       const r = await fetch(`/api/people${path}/run/${task}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: jsonHeaders(),
         body: JSON.stringify({
           ...payload(),
           provider: current!.id,
@@ -167,22 +166,31 @@ export function AiTask<R>({
   };
   const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 
+  if (aiMode === 'off')
+    return (
+      <p className="ai-off small muted">
+        <Sparkles aria-hidden />
+        <span>
+          {t('ai.offNote', { action: label })} <Link href={`/p/${person}/settings#ia`}>{t('ai.turnOn')}</Link>
+        </span>
+      </p>
+    );
   if (busy && effective === 'direct' && !job)
     return (
       <div className="card flat row" style={{ padding: 14 }} role="status">
         <Loader2 className="spin" size={18} aria-hidden />
         <span className="grow">
-          {t('Trabajando con', 'Working with')} {current?.name}… <span className="muted">{time}</span>
+          {t('aiTask.workingWith')} {current?.name}… <span className="muted">{time}</span>
         </span>
         <Button size="sm" variant="ghost" icon={X} onClick={() => abort.current?.abort()}>
-          {t('Cancelar', 'Cancel')}
+          {t('common.cancel')}
         </Button>
       </div>
     );
   if (!open)
     return (
       <div className="stack-sm">
-        <div className="row">
+        <div className="row ai-row">
           <Button
             variant={variant}
             icon={icon}
@@ -192,27 +200,13 @@ export function AiTask<R>({
           >
             {label}
           </Button>
-          <button
-            className="btn ghost sm"
-            onClick={() => setOpen(true)}
-            title={t('Cambiar cómo usar la IA', 'Change how to use AI')}
-          >
-            {effective === 'direct' ? (
-              <>
-                <Plug aria-hidden />
-                {current?.name}
-              </>
-            ) : effective === 'agent' ? (
-              <>
-                <FolderOpen aria-hidden />
-                {t('Agente', 'Agent')}
-              </>
-            ) : (
-              <>
-                <MessageSquare aria-hidden />
-                {t('Chat', 'Chat')}
-              </>
-            )}
+          <button className="btn ghost sm" onClick={() => setOpen(true)} title={t('aiTask.changeHowToUseAi')}>
+            <Sparkles aria-hidden />
+            {effective === 'direct'
+              ? t('ai.chipAuto', { name: current?.name ?? '' })
+              : effective === 'agent'
+                ? t('ai.chipAgent')
+                : t('ai.chipChat')}
           </button>
         </div>
         {error && <Callout tone="danger" title={error} />}
@@ -224,12 +218,7 @@ export function AiTask<R>({
               if (ask.trim()) start([...asks, ask.trim()]);
             }}
           >
-            <span className="small muted">
-              {t(
-                '¿No va por donde quiere? Pida cambios y la IA lo rehace a partir de este resultado.',
-                'Not quite right? Ask for changes and AI redoes it from this result.',
-              )}
-            </span>
+            <span className="small muted">{t('aiTask.notQuiteRightAskForChanges')}</span>
             {asks.length > 0 && (
               <ol className="asks">
                 {asks.map((a, i) => (
@@ -240,26 +229,23 @@ export function AiTask<R>({
             <div className="row" style={{ flexWrap: 'nowrap' }}>
               <input
                 className="input grow"
-                aria-label={t('Qué quiere cambiar', 'What to change')}
+                aria-label={t('aiTask.whatToChange')}
                 value={ask}
                 onChange={(e) => setAsk(e.target.value)}
-                placeholder={t(
-                  'Ej.: enfóquelo en liderazgo, no en lo técnico',
-                  'E.g.: focus on leadership, not technical skills',
-                )}
+                placeholder={t('aiTask.eGFocusOnLeadershipNot')}
                 maxLength={2000}
               />
               <Button type="submit" icon={CornerDownLeft} disabled={!ask.trim() || busy}>
-                {t('Ajustar', 'Refine')}
+                {t('aiTask.refine')}
               </Button>
               {asks.length > 0 && (
                 <Button
                   variant="ghost"
                   icon={RotateCcw}
                   onClick={() => saveAsks([])}
-                  title={t('Olvidar los pedidos anteriores', 'Forget previous requests')}
+                  title={t('aiTask.forgetPreviousRequests')}
                 >
-                  {t('Empezar de cero', 'Start over')}
+                  {t('aiTask.startOver')}
                 </Button>
               )}
             </div>
@@ -271,22 +257,22 @@ export function AiTask<R>({
     <div className="card flat stack" style={{ padding: 16 }}>
       <div className="row between">
         <Segmented
-          label={t('Cómo usar la IA', 'How to use AI')}
+          label={t('aiTask.howToUseAi')}
           value={effective}
           onChange={(m) => {
             pick(m);
             if (m !== 'direct' && !job) prepare();
           }}
           items={[
-            ['direct', t('Directo', 'Direct'), Plug],
-            ['agent', t('Agente', 'Agent'), FolderOpen],
-            ['chat', t('Chat', 'Chat'), MessageSquare],
+            ['direct', t('ai.modeAuto'), Plug],
+            ['chat', t('ai.modeChat'), MessageSquare],
+            ['agent', t('ai.modeAgent'), FolderOpen],
           ]}
         />
         <IconButton
           size="sm"
           icon={X}
-          label={t('Cerrar', 'Close')}
+          label={t('aiTask.close')}
           onClick={() => {
             setOpen(false);
             setJob(null);
@@ -296,17 +282,12 @@ export function AiTask<R>({
       {effective === 'direct' &&
         (installed.length ? (
           <div className="stack-sm">
-            <p className="muted small">
-              {t(
-                'CvMaker usa el programa instalado en su computadora con su propia sesión. No necesita clave.',
-                'CvMaker uses the program installed on your computer with your own session. No key needed.',
-              )}
-            </p>
+            <p className="muted small">{t('aiTask.cvmakerUsesTheProgramInstalledOn')}</p>
             <div className="row">
               <select
                 className="input"
                 style={{ width: 'auto' }}
-                aria-label={t('Programa de IA', 'AI program')}
+                aria-label={t('aiTask.aiProgram')}
                 value={current?.id}
                 onChange={(e) => {
                   localStorage.setItem('cvmaker.provider', e.target.value);
@@ -325,47 +306,42 @@ export function AiTask<R>({
               </Button>
             </div>
             <Link className="small" href={`/p/${person}/settings#ia`}>
-              {t('Ajustar modelos y probar conexiones', 'Set models and test connections')}
+              {t('aiTask.setModelsAndTestConnections')}
             </Link>
           </div>
         ) : (
           mode === 'direct' && (
-            <Callout title={t('No encontramos programas de IA instalados', 'No AI programs found')}>
-              <Link href={`/p/${person}/settings#ia`}>
-                {t(
-                  'Ver cómo conectar Claude, Codex, Gemini, Grok u Ollama',
-                  'See how to connect Claude, Codex, Gemini, Grok or Ollama',
-                )}
-              </Link>
+            <Callout title={t('ai.noProgramTitle')}>
+              {t('ai.noProgramBody')} <Link href={`/p/${person}/settings#ia`}>{t('ai.howToConnect')}</Link>
             </Callout>
           )
         ))}
-      {effective !== 'direct' && !job && <p className="muted">{t('Preparando…', 'Preparing…')}</p>}
+      {effective === 'chat' && <p className="muted small">{t('ai.chatExplained')}</p>}
+      {effective === 'agent' && <p className="muted small">{t('ai.agentExplained')}</p>}
+      {effective !== 'direct' && !job && <p className="muted">{t('aiTask.preparing')}</p>}
       {effective === 'agent' && job && (
         <ol className="steps">
           <li>
             <div>
-              <b>{t('Abra la carpeta CvMaker', 'Open the CvMaker folder')}</b>
-              <p className="muted small">
-                {t('En Claude Code, Codex u otro agente.', 'In Claude Code, Codex or another agent.')}
-              </p>
+              <b>{t('aiTask.openTheCvmakerFolder')}</b>
+              <p className="muted small">{t('aiTask.inClaudeCodeCodexOrAnother')}</p>
             </div>
           </li>
           <li>
             <div className="stack-sm">
-              <b>{t('Pegue esta orden', 'Paste this instruction')}</b>
+              <b>{t('aiTask.pasteThisInstruction')}</b>
               <div className="code">
                 <code>{job.command}</code>
-                <CopyButton text={job.command} label={t('Copiar', 'Copy')} done={t('Copiado', 'Copied')} />
+                <CopyButton text={job.command} label={t('common.copy')} done={t('common.copied')} />
               </div>
             </div>
           </li>
           <li>
             <div className="stack-sm">
-              <b>{t('Cuando termine, cargue el resultado', 'When it finishes, load the result')}</b>
+              <b>{t('aiTask.whenItFinishesLoadTheResult')}</b>
               <div>
                 <Button variant="primary" loading={busy} onClick={() => load()}>
-                  {t('Cargar resultado', 'Load result')}
+                  {t('aiTask.loadResult')}
                 </Button>
               </div>
             </div>
@@ -376,33 +352,28 @@ export function AiTask<R>({
         <ol className="steps">
           <li>
             <div className="stack-sm">
-              <b>{t('Copie las instrucciones', 'Copy the instructions')}</b>
+              <b>{t('aiTask.copyTheInstructions')}</b>
               <div>
                 <CopyButton
                   size="md"
                   text={job.prompt}
-                  label={t('Copiar instrucciones', 'Copy instructions')}
-                  done={t('Copiadas', 'Copied')}
+                  label={t('aiTask.copyInstructions')}
+                  done={t('common.copied2')}
                 />
               </div>
             </div>
           </li>
           <li>
             <div>
-              <b>
-                {t(
-                  'Péguelas en ChatGPT, Claude u otro chat',
-                  'Paste them into ChatGPT, Claude or another chat',
-                )}
-              </b>
+              <b>{t('aiTask.pasteThemIntoChatgptClaudeOr')}</b>
             </div>
           </li>
           <li>
             <div className="stack-sm">
-              <b>{t('Pegue aquí la respuesta', 'Paste the answer here')}</b>
+              <b>{t('aiTask.pasteTheAnswerHere')}</b>
               <textarea
                 className="input"
-                aria-label={t('Respuesta del chat', 'Chat answer')}
+                aria-label={t('aiTask.chatAnswer')}
                 rows={3}
                 style={{ maxHeight: 180 }}
                 value={text}
@@ -410,14 +381,14 @@ export function AiTask<R>({
               />
               <div className="row">
                 <Button variant="primary" loading={busy} disabled={!text.trim()} onClick={() => load(text)}>
-                  {t('Usar respuesta', 'Use answer')}
+                  {t('aiTask.useAnswer')}
                 </Button>
                 <Button
                   variant="ghost"
                   icon={Clipboard}
                   onClick={() => run(async () => setText(await navigator.clipboard.readText()))}
                 >
-                  {t('Pegar', 'Paste')}
+                  {t('common.paste')}
                 </Button>
               </div>
             </div>
@@ -425,12 +396,7 @@ export function AiTask<R>({
         </ol>
       )}
       {error && <Callout tone="danger" title={error} />}
-      <p className="muted small">
-        {t(
-          'El texto incluye datos de su perfil y se envía al proveedor de la IA que elija.',
-          'The text includes your profile data and is sent to the AI provider you choose.',
-        )}
-      </p>
+      <p className="muted small">{t('aiTask.theTextIncludesYourProfileData')}</p>
     </div>
   );
 }

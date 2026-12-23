@@ -29,7 +29,11 @@
     ".next-dev/types/**/*.ts",
     ".next-dev/dev/types/**/*.ts",
     ".next-desktop/types/**/*.ts",
-    ".next-desktop/dev/types/**/*.ts"
+    ".next-desktop/dev/types/**/*.ts",
+    ".next-check/types/**/*.ts",
+    ".next-check/dev/types/**/*.ts",
+    ".next-ux/types/**/*.ts",
+    ".next-ux/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules", "data", "desktop", ".next-desktop", "dist-desktop"]
 }

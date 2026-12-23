@@ -1,0 +1,176 @@
+{
+  "id": "co",
+  "name": {
+    "en": "Colombia",
+    "es": "Colombia"
+  },
+  "place": "Colombia",
+  "country": "CO",
+  "currency": "COP",
+  "paper": "Letter",
+  "sites": [
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    },
+    {
+      "name": "elempleo",
+      "url": "https://www.elempleo.com/co/",
+      "kind": "general",
+      "note": {
+        "en": "Large Colombian job board.",
+        "es": "Bolsa grande de Colombia."
+      }
+    },
+    {
+      "name": "Computrabajo",
+      "url": "https://co.computrabajo.com",
+      "kind": "general",
+      "note": {
+        "en": "Local jobs.",
+        "es": "Empleo local."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01"
+    },
+    {
+      "name": {
+        "en": "Epiphany",
+        "es": "Día de los Reyes Magos"
+      },
+      "date": "01-06",
+      "moveToMonday": true
+    },
+    {
+      "name": {
+        "en": "Saint Joseph's Day",
+        "es": "Día de San José"
+      },
+      "date": "03-19",
+      "moveToMonday": true
+    },
+    {
+      "name": {
+        "en": "Holy Thursday",
+        "es": "Jueves Santo"
+      },
+      "easter": -3
+    },
+    {
+      "name": {
+        "en": "Good Friday",
+        "es": "Viernes Santo"
+      },
+      "easter": -2
+    },
+    {
+      "name": {
+        "en": "Labour Day",
+        "es": "Día del Trabajo"
+      },
+      "date": "05-01"
+    },
+    {
+      "name": {
+        "en": "Ascension Day",
+        "es": "Ascensión del Señor"
+      },
+      "easter": 43
+    },
+    {
+      "name": {
+        "en": "Corpus Christi",
+        "es": "Corpus Christi"
+      },
+      "easter": 64
+    },
+    {
+      "name": {
+        "en": "Sacred Heart",
+        "es": "Sagrado Corazón"
+      },
+      "easter": 71
+    },
+    {
+      "name": {
+        "en": "Saints Peter and Paul",
+        "es": "San Pedro y San Pablo"
+      },
+      "date": "06-29",
+      "moveToMonday": true
+    },
+    {
+      "name": {
+        "en": "Independence Day",
+        "es": "Día de la Independencia"
+      },
+      "date": "07-20"
+    },
+    {
+      "name": {
+        "en": "Battle of Boyacá",
+        "es": "Batalla de Boyacá"
+      },
+      "date": "08-07"
+    },
+    {
+      "name": {
+        "en": "Assumption Day",
+        "es": "La Asunción de la Virgen"
+      },
+      "date": "08-15",
+      "moveToMonday": true
+    },
+    {
+      "name": {
+        "en": "Columbus Day",
+        "es": "Día de la Raza"
+      },
+      "date": "10-12",
+      "moveToMonday": true
+    },
+    {
+      "name": {
+        "en": "All Saints' Day",
+        "es": "Día de Todos los Santos"
+      },
+      "date": "11-01",
+      "moveToMonday": true
+    },
+    {
+      "name": {
+        "en": "Independence of Cartagena",
+        "es": "Independencia de Cartagena"
+      },
+      "date": "11-11",
+      "moveToMonday": true
+    },
+    {
+      "name": {
+        "en": "Immaculate Conception",
+        "es": "Inmaculada Concepción"
+      },
+      "date": "12-08"
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25"
+    }
+  ]
+}

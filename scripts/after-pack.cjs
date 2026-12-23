@@ -1,4 +1,4 @@
-// electron-builder omite node_modules en extraResources: el servidor de Next se copia aquí, completo.
+// electron-builder skips node_modules in extraResources, so the Next server is copied here in full.
 const { cpSync, rmSync } = require('node:fs');
 const path = require('node:path');
 exports.default = async (ctx) => {

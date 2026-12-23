@@ -1,5 +1,5 @@
-// App de escritorio: arranca el servidor de CvMaker dentro de la app y lo muestra en una ventana propia.
-// Los datos quedan en la carpeta de datos de la app (o en CVMAKER_DATA), como archivos.
+// Desktop app: starts the CvMaker server inside the app and shows it in its own window.
+// Data stays in the app's data folder (or CVMAKER_DATA), as plain files.
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell, utilityProcess } from 'electron';
 import { execFileSync } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,6 +14,28 @@ const serverJs = res('server', 'server.js') ?? path.join(repo, '.next-desktop', 
 const mcp = res('mcp.mjs') ?? path.join(repo, 'scripts', 'mcp.mjs');
 const dataDir = process.env.CVMAKER_DATA ?? path.join(app.getPath('userData'), 'data');
 const stateFile = path.join(app.getPath('userData'), 'window.json');
+/**
+ * Menu and dialog texts, in desktop/locales/<lang>.json. The system language picks the file (English if
+ * there is none). Called after the app is ready, because getLocale needs it.
+ */
+const messages = (() => {
+  const cache = {};
+  return (lang) => {
+    if (!(lang in cache)) {
+      try {
+        cache[lang] = JSON.parse(readFileSync(path.join(here, 'locales', `${lang}.json`), 'utf8'));
+      } catch {
+        cache[lang] = null;
+      }
+    }
+    return cache[lang];
+  };
+})();
+const t = (key, params = {}) => {
+  const lang = app.getLocale().split('-')[0];
+  const text = messages(lang)?.[key] ?? messages('en')?.[key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
+};
 let win = null,
   server = null,
   quitting = false;
@@ -27,7 +49,7 @@ app.on('second-instance', () => {
   }
 });
 
-/** En Mac, una app abierta desde el Dock no hereda el PATH de la terminal: sin esto no encuentra claude, codex ni node. */
+/** On Mac, an app opened from the Dock does not inherit the terminal's PATH: without this it cannot find claude, codex or node. */
 function fixPath() {
   if (process.platform === 'win32') return;
   try {
@@ -42,7 +64,7 @@ function fixPath() {
         .filter(Boolean)
         .join(':');
   } catch {
-    /* se queda con el PATH del sistema; el servidor también busca en las carpetas habituales */
+    // Keep the system PATH; the server also looks in the usual install folders.
   }
 }
 
@@ -52,8 +74,7 @@ const alive = () =>
     () => false,
   );
 async function startServer() {
-  if (!existsSync(serverJs))
-    throw new Error(`No se encontró el servidor (${serverJs}). Ejecute npm run desktop:build.`);
+  if (!existsSync(serverJs)) throw new Error(t('serverNotFoundRunNpmRun', { serverJs }));
   mkdirSync(dataDir, { recursive: true });
   const logs = path.join(app.getPath('userData'), 'logs');
   mkdirSync(logs, { recursive: true });
@@ -79,8 +100,8 @@ async function startServer() {
     server = null;
     if (!quitting) {
       dialog.showErrorBox(
-        'CvMaker se detuvo',
-        `El servidor interno terminó (código ${code}). Detalles en ${path.join(logs, 'server.log')}`,
+        t('cvmakerStopped'),
+        t('theInternalServerExitedCodeDetails', { code, path: path.join(logs, 'server.log') }),
       );
       app.quit();
     }
@@ -89,7 +110,7 @@ async function startServer() {
     if (await alive()) return;
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error(`El servidor no respondió. Detalles en ${path.join(logs, 'server.log')}`);
+  throw new Error(t('theServerDidNotRespondDetails', { path: path.join(logs, 'server.log') }));
 }
 
 const loadState = () => {
@@ -104,7 +125,7 @@ const saveState = () => {
   try {
     writeFileSync(stateFile, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }));
   } catch {
-    /* sin importancia */
+    // Not important: the window opens with default bounds next time.
   }
 };
 const local = (u) => {
@@ -143,7 +164,7 @@ function createWindow() {
   });
   if (s.maximized) win.maximize();
   win.webContents.setUserAgent(`${win.webContents.getUserAgent()} CvMakerDesktop/${app.getVersion()}`);
-  // Enlaces externos en el navegador de la persona; el PDF y lo local, en una ventana de la app.
+  // External links open in the person's browser; PDFs and local pages open in an app window.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('blob:') || local(url))
       return {
@@ -176,29 +197,29 @@ function menu() {
     Menu.buildFromTemplate([
       ...(mac ? [{ role: 'appMenu' }] : []),
       {
-        label: 'Archivo',
+        label: t('file'),
         submenu: [
-          { label: 'Abrir en el navegador', click: () => shell.openExternal(URL) },
-          { label: 'Abrir carpeta de datos', click: () => shell.openPath(dataDir) },
+          { label: t('openInBrowser'), click: () => shell.openExternal(URL) },
+          { label: t('openDataFolder'), click: () => shell.openPath(dataDir) },
           { type: 'separator' },
-          mac ? { role: 'close', label: 'Cerrar ventana' } : { role: 'quit', label: 'Salir' },
+          mac ? { role: 'close', label: t('closeWindow') } : { role: 'quit', label: t('quit') },
         ],
       },
-      { role: 'editMenu', label: 'Edición' },
+      { role: 'editMenu', label: t('edit') },
       {
-        label: 'Ver',
+        label: t('view'),
         submenu: [
-          { role: 'reload', label: 'Recargar' },
-          { role: 'toggleDevTools', label: 'Herramientas de desarrollo' },
+          { role: 'reload', label: t('reload') },
+          { role: 'toggleDevTools', label: t('developerTools') },
           { type: 'separator' },
-          { role: 'resetZoom', label: 'Tamaño real' },
-          { role: 'zoomIn', label: 'Acercar' },
-          { role: 'zoomOut', label: 'Alejar' },
+          { role: 'resetZoom', label: t('actualSize') },
+          { role: 'zoomIn', label: t('zoomIn') },
+          { role: 'zoomOut', label: t('zoomOut') },
           { type: 'separator' },
-          { role: 'togglefullscreen', label: 'Pantalla completa' },
+          { role: 'togglefullscreen', label: t('fullScreen') },
         ],
       },
-      { role: 'windowMenu', label: 'Ventana' },
+      { role: 'windowMenu', label: t('window') },
     ]),
   );
 }
@@ -225,14 +246,14 @@ app.whenReady().then(async () => {
   createWindow();
   try {
     if (await alive()) {
-      // Ya hay un CvMaker en ese puerto (por ejemplo, la versión web): no se puede abrir otro con otros datos.
+      // Another CvMaker is using the port (for example, the web version): a second one with other data cannot open.
       const r = await dialog.showMessageBox(win, {
         type: 'warning',
-        buttons: ['Salir', 'Usar el que está abierto'],
+        buttons: [t('quit'), t('useTheOpenOne')],
         defaultId: 0,
         cancelId: 0,
-        message: 'Ya hay un CvMaker abierto',
-        detail: `Otro CvMaker (por ejemplo, la versión web) está usando ${URL}. Ciérrelo y vuelva a abrir la app, o use ese, con sus propios datos.`,
+        message: t('cvmakerIsAlreadyOpen'),
+        detail: t('anotherCvmakerForExampleTheWeb', { URL }),
       });
       if (r.response === 0) {
         app.quit();
@@ -241,7 +262,7 @@ app.whenReady().then(async () => {
     } else await startServer();
     await win.loadURL(URL);
   } catch (e) {
-    dialog.showErrorBox('No se pudo abrir CvMaker', String(e?.message ?? e));
+    dialog.showErrorBox(t('couldNotOpenCvmaker'), String(e?.message ?? e));
     app.quit();
   }
 });

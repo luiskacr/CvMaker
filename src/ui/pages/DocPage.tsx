@@ -3,13 +3,15 @@ import { ArrowLeft, Check, Download, Eye, GitBranch, Pencil } from 'lucide-react
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DocMeta } from '../../lib/docs.ts';
-import { letterCss, renderLetter, type Letter } from '../../lib/letter.ts';
-import type { Cv } from '../../lib/schema.ts';
-import { TEMPLATES } from '../../lib/templates.ts';
+import type { DocMeta } from '../../core/schema.ts';
+import { letterCss, renderLetter } from '../../core/letter.ts';
+import type { Letter } from '../../core/schema.ts';
+import type { Cv } from '../../core/schema.ts';
+import type { Check as FileCheck } from '../../core/file-checks.ts';
+import { TEMPLATES, templateName } from '../../core/templates.ts';
 import { api, type T } from '../api.ts';
 import { Editor } from '../Editor.tsx';
-import { Badge, Button, Callout, Card, Field, Skeleton, Tabs, useAutosave } from '../kit.tsx';
+import { Badge, Button, Callout, Field, Skeleton, Tabs, useAutosave } from '../kit.tsx';
 import { SaveState, usePerson } from '../shell.tsx';
 import { Versions } from '../Versions.tsx';
 
@@ -67,7 +69,7 @@ export function DocPage({ doc }: { doc: string }) {
     >
       <Link href={`/p/${id}/cv`} className="row small muted" style={{ gap: 4, textDecoration: 'none' }}>
         <ArrowLeft size={14} aria-hidden />
-        {t('CV y cartas', 'CVs and letters')}
+        {t('common.cvsAndLetters')}
       </Link>
       <span className="muted">/</span>
       {editing ? (
@@ -88,7 +90,7 @@ export function DocPage({ doc }: { doc: string }) {
             autoFocus
           />
           <Button size="sm" type="submit" icon={Check}>
-            {t('Guardar', 'Save')}
+            {t('common.save')}
           </Button>
         </form>
       ) : (
@@ -96,8 +98,8 @@ export function DocPage({ doc }: { doc: string }) {
           <b>{r.meta.name}</b>
           <button
             className="btn ghost sm icon"
-            aria-label={t('Renombrar', 'Rename')}
-            title={t('Renombrar', 'Rename')}
+            aria-label={t('docPage.rename')}
+            title={t('docPage.rename')}
             onClick={() => setEditing(true)}
           >
             <Pencil aria-hidden />
@@ -106,17 +108,17 @@ export function DocPage({ doc }: { doc: string }) {
       )}
       {r.meta.parent && (
         <Link href={`/p/${id}/cv/${r.meta.parent}`} className="small">
-          <GitBranch size={12} aria-hidden /> {t('rama de', 'branch of')} {r.meta.parent}
+          <GitBranch size={12} aria-hidden /> {t('docPage.branchOf')} {r.meta.parent}
         </Link>
       )}
       {r.meta.job && (
         <Link href={`/p/${id}/jobs/${r.meta.job}`}>
-          <Badge tone="primary">{t('Vacante', 'Job')}</Badge>
+          <Badge tone="primary">{t('common.job')}</Badge>
         </Link>
       )}
       <span className="grow" />
       <Button size="sm" icon={GitBranch} onClick={branch}>
-        {t('Crear rama', 'Create branch')}
+        {t('common.createBranch')}
       </Button>
     </div>
   );
@@ -178,9 +180,7 @@ function LetterEditor({
   const [l, setL] = useState(initial),
     [tab, setTab] = useState<'download' | 'versions'>('download'),
     [busy, setBusy] = useState(''),
-    [out, setOut] = useState<{ file: string; checks: { ok: boolean; es: string; en: string }[] } | null>(
-      null,
-    ),
+    [out, setOut] = useState<{ file: string; checks: FileCheck[] } | null>(null),
     [error, setError] = useState('');
   const latest = useRef(l);
   latest.current = l;
@@ -220,36 +220,29 @@ function LetterEditor({
       </div>
       <aside className="panel">
         <Tabs
-          label={t('Panel', 'Panel')}
+          label={t('common.panel')}
           value={tab}
           onChange={setTab}
           items={[
-            ['download', t('Editar y descargar', 'Edit and download'), Download],
-            ['versions', t('Versiones', 'Versions'), GitBranch],
+            ['download', t('docPage.editAndDownload'), Download],
+            ['versions', t('common.versions'), GitBranch],
           ]}
         />
         <div className="pbody">
           {tab === 'download' ? (
             <>
               <div className="row between">
-                <h3>{t('Carta', 'Letter')}</h3>
+                <h3>{t('common.letter')}</h3>
                 <SaveState {...save} t={t} />
               </div>
-              {f('recipient', t('Destinatario', 'Recipient'))}
-              {f('date', t('Fecha', 'Date'))}
-              {f('subject', t('Asunto', 'Subject'))}
-              {f(
-                'body',
-                t(
-                  'Texto (párrafos separados por una línea en blanco)',
-                  'Text (blank line between paragraphs)',
-                ),
-                true,
-              )}
-              {f('closing', t('Despedida', 'Closing'))}
-              {f('signature', t('Firma', 'Signature'))}
+              {f('recipient', t('common.recipient'))}
+              {f('date', t('common.date'))}
+              {f('subject', t('common.subject'))}
+              {f('body', t('docPage.textBlankLineBetweenParagraphs'), true)}
+              {f('closing', t('common.closing'))}
+              {f('signature', t('docPage.signature'))}
               <div className="grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-                <Field label={t('Estilo', 'Style')}>
+                <Field label={t('docPage.style')}>
                   <select
                     className="input"
                     value={l.template}
@@ -257,18 +250,18 @@ function LetterEditor({
                   >
                     {TEMPLATES.filter((x) => x.id !== 'columns').map((x) => (
                       <option key={x.id} value={x.id}>
-                        {t(x.es, x.en)}
+                        {templateName(x.id, t)}
                       </option>
                     ))}
                   </select>
                 </Field>
-                <Field label={t('Papel', 'Paper')}>
+                <Field label={t('common.paper')}>
                   <select
                     className="input"
                     value={l.paper}
                     onChange={(e) => setL({ ...l, paper: e.target.value as 'A4' })}
                   >
-                    <option value="Letter">{t('Carta', 'Letter')}</option>
+                    <option value="Letter">{t('common.letter')}</option>
                     <option>A4</option>
                   </select>
                 </Field>
@@ -303,7 +296,7 @@ function LetterEditor({
                     window.open(URL.createObjectURL(b));
                   }}
                 >
-                  {t('Ver PDF', 'View PDF')}
+                  {t('docPage.viewPdf')}
                 </Button>
               </div>
               {error && <Callout tone="danger" title={error} />}
@@ -311,11 +304,11 @@ function LetterEditor({
                 <div className="stack-sm">
                   {out.checks.map((c) => (
                     <p
-                      key={c.es}
+                      key={c.key}
                       className="small"
                       style={{ color: c.ok ? 'var(--success)' : 'var(--danger)' }}
                     >
-                      {t(c.es, c.en)}
+                      {t(c.key, c.params)}
                     </p>
                   ))}
                   <a
@@ -324,7 +317,7 @@ function LetterEditor({
                     download
                   >
                     <Download aria-hidden />
-                    {t('Guardar archivo', 'Save file')}
+                    {t('common.saveFile')}
                   </a>
                 </div>
               )}

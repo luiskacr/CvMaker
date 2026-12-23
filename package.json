@@ -1,22 +1,28 @@
 {
   "name": "cvmaker",
   "version": "0.1.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 4310",
     "build": "next build",
     "start": "node scripts/start.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/*.test.ts\"",
+    "test": "node --test \"test/**/*.test.ts\"",
     "desktop": "node scripts/desktop.mjs --run",
     "desktop:build": "node scripts/desktop.mjs",
     "desktop:win": "node scripts/desktop.mjs --win",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:unit": "node --test \"test/unit/*.test.ts\"",
+    "test:flows": "node --test \"test/flows/*.test.ts\"",
+    "check": "npm run typecheck && npm run format:check && npm test",
+    "desktop:install": "node scripts/desktop.mjs --install",
+    "desktop:build:all": "node scripts/desktop.mjs --all-arch"
   },
   "dependencies": {
     "docx": "^9.16.2",

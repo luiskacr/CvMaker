@@ -10,12 +10,13 @@ import {
   Target,
   Telescope,
 } from 'lucide-react';
-import { marketOf } from '../../lib/markets.ts';
+import { marketName, siteSearchUrl } from '../../core/markets.ts';
+import { useMarkets } from '../markets.ts';
 import { GrowthCard, SaveGrowth } from '../growth.tsx';
 import { SalaryTab } from './SalaryPage.tsx';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import type { CareerResult, ExploreResult } from '../../lib/schema.ts';
+import type { CareerResult, ExploreResult } from '../../core/schema.ts';
 import { AiTask } from '../AiTask.tsx';
 import { api } from '../api.ts';
 import {
@@ -43,22 +44,16 @@ export function CareerPage() {
     tab: Tab = q === 'explore' || q === 'linkedin' || q === 'salary' ? q : 'goal';
   return (
     <div className="page">
-      <PageHeader
-        title={t('Carrera', 'Career')}
-        description={t(
-          'Dónde está hoy, qué otros puestos le calzan, cómo mostrarlo en LinkedIn y cuánto pedir.',
-          'Where you are today, what other roles fit you, how to show it on LinkedIn and what to ask for.',
-        )}
-      />
+      <PageHeader title={t('common.career')} description={t('careerPage.whereYouAreTodayWhatOther')} />
       <Tabs
-        label={t('Secciones de carrera', 'Career sections')}
+        label={t('careerPage.careerSections')}
         value={tab}
         onChange={(k) => router.replace(k === 'goal' ? path : `${path}?tab=${k}`, { scroll: false })}
         items={[
-          ['goal', t('Objetivo', 'Goal'), Target],
-          ['explore', t('Explorar puestos', 'Explore roles'), Telescope],
-          ['linkedin', t('Mejorar LinkedIn', 'Improve LinkedIn'), IdCard],
-          ['salary', t('Salario', 'Salary'), Banknote],
+          ['goal', t('careerPage.goal'), Target],
+          ['explore', t('careerPage.exploreRoles'), Telescope],
+          ['linkedin', t('common.improveLinkedin'), IdCard],
+          ['salary', t('common.salary'), Banknote],
         ]}
       />
       {tab === 'goal' ? (
@@ -84,26 +79,23 @@ function Goal() {
   });
   const c = d.career;
   const groups = [
-    ['ready', t('Listo ahora', 'Ready now'), 'success'],
-    ['reachable', t('Alcanzable', 'Reachable'), 'info'],
-    ['bridge', t('Puente', 'Stepping stone'), 'primary'],
-    ['future', t('A futuro', 'Future'), ''],
+    ['ready', t('careerPage.readyNow'), 'success'],
+    ['reachable', t('careerPage.reachable'), 'info'],
+    ['bridge', t('careerPage.steppingStone'), 'primary'],
+    ['future', t('careerPage.future'), ''],
   ] as const;
   const types = {
-    experience: t('Experiencia', 'Experience'),
-    education: t('Estudios', 'Education'),
-    certification: t('Certificación', 'Certification'),
-    language: t('Idioma', 'Language'),
-    unwritten: t('Falta escribirlo', 'Not written down'),
+    experience: t('common.experience'),
+    education: t('careerPage.education'),
+    certification: t('careerPage.certification'),
+    language: t('common.language'),
+    unwritten: t('careerPage.notWrittenDown'),
   };
   return (
     <>
-      <Card title={t('Su objetivo', 'Your goal')} action={<SaveState {...save} t={t} />}>
+      <Card title={t('careerPage.yourGoal')} action={<SaveState {...save} t={t} />}>
         <div className="grid">
-          <Field
-            label={t('Puestos que quiere', 'Roles you want')}
-            hint={t('Uno por línea. Puede ser a futuro.', 'One per line. It can be for later.')}
-          >
+          <Field label={t('careerPage.rolesYouWant')} hint={t('careerPage.onePerLineItCanBe')}>
             <textarea
               className="input"
               rows={2}
@@ -112,13 +104,7 @@ function Goal() {
               placeholder="Engineering Manager"
             />
           </Field>
-          <Field
-            label={t('Condiciones', 'Conditions')}
-            hint={t(
-              'Horario, modalidad, plazo o lo que no quiere.',
-              'Hours, remote, timeline or what you do not want.',
-            )}
-          >
+          <Field label={t('careerPage.conditions')} hint={t('careerPage.hoursRemoteTimelineOrWhatYou')}>
             <textarea
               className="input"
               rows={2}
@@ -134,32 +120,29 @@ function Goal() {
           refine={!!c}
           icon={Compass}
           variant={c ? 'secondary' : 'primary'}
-          label={c ? t('Analizar de nuevo', 'Analyze again') : t('Analizar mi carrera', 'Analyze my career')}
+          label={c ? t('common.analyzeAgain') : t('careerPage.analyzeMyCareer')}
           before={() => api(`/${id}/goals`, 'PUT', clean(g))}
           onResult={(career) => patch({ career })}
         />
       </Card>
       <GrowthCard />
       {!c ? (
-        <Empty icon={Target} title={t('Todavía no hay análisis', 'No analysis yet')}>
-          {t(
-            'Defina su objetivo y pida el análisis. Verá a qué puestos puede aplicar y qué le falta.',
-            'Set your goal and request the analysis. You will see which roles fit and what is missing.',
-          )}
+        <Empty icon={Target} title={t('common.noAnalysisYet')}>
+          {t('careerPage.setYourGoalAndRequestThe')}
         </Empty>
       ) : (
         <>
           <Card>
             <div className="row" style={{ alignItems: 'start' }}>
               <div className="grow stack-sm">
-                <span className="muted small">{t('Su perfil hoy', 'Your profile today')}</span>
+                <span className="muted small">{t('careerPage.yourProfileToday')}</span>
                 <h2 style={{ fontSize: 20 }}>{c.current.title}</h2>
                 <p>{c.current.summary}</p>
               </div>
               <Badge tone="primary">{c.current.level}</Badge>
             </div>
             {!!c.questions.length && (
-              <Callout title={t('Preguntas para precisar', 'Questions to refine it')}>
+              <Callout title={t('careerPage.questionsToRefineIt')}>
                 <ul style={{ paddingLeft: 18 }}>
                   {c.questions.map((q) => (
                     <li key={q}>{q}</li>
@@ -169,7 +152,7 @@ function Goal() {
             )}
           </Card>
           <section className="stack-sm">
-            <h2>{t('A qué puede aplicar', 'What you can apply for')}</h2>
+            <h2>{t('careerPage.whatYouCanApplyFor')}</h2>
             <div className="lanes">
               {groups.map(([k, l, tone]) => {
                 const f = c.fits.filter((x) => x.group === k);
@@ -185,7 +168,7 @@ function Goal() {
                         <p className="small">{x.why}</p>
                         {!!x.missing.length && (
                           <p className="small muted">
-                            {t('Falta', 'Missing')}: {x.missing.join('; ')}
+                            {t('careerPage.missing')}: {x.missing.join('; ')}
                           </p>
                         )}
                       </div>
@@ -197,7 +180,7 @@ function Goal() {
             </div>
           </section>
           <section className="stack-sm">
-            <h2>{t('Plan de mejora', 'Improvement plan')}</h2>
+            <h2>{t('careerPage.improvementPlan')}</h2>
             <div className="stack-sm">
               {c.gaps.map((g, i) => (
                 <div className="card stack-sm" key={i}>
@@ -207,16 +190,16 @@ function Goal() {
                     <SaveGrowth topic={g.gap} detail={g.action} source="career" t={t} />
                   </div>
                   <p className="muted small">
-                    {t('Para', 'For')}: {g.target} · {g.why}
+                    {t('careerPage.for')}: {g.target} · {g.why}
                   </p>
                   <div className="grid">
                     <div className="stack-sm" style={{ gap: 2 }}>
-                      <span className="small muted">{t('Qué hacer', 'What to do')}</span>
+                      <span className="small muted">{t('common.whatToDo')}</span>
                       <p>{g.action}</p>
                     </div>
                     <div className="stack-sm" style={{ gap: 2 }}>
                       <span className="small muted">
-                        <ArrowUpRight size={12} aria-hidden /> {t('Cómo demostrarlo', 'How to prove it')}
+                        <ArrowUpRight size={12} aria-hidden /> {t('careerPage.howToProveIt')}
                       </span>
                       <p>{g.proof}</p>
                     </div>
@@ -231,22 +214,28 @@ function Goal() {
   );
 }
 
-/** Al revés que el objetivo: con su perfil, ¿qué otros puestos existen y cuáles están creciendo? */
+/** The reverse of the goal: given the profile, which other roles exist and which are growing? */
 function Explore() {
-  const { id, d, patch, t } = usePerson(),
+  const { id, d, patch, t, lang } = usePerson(),
     toast = useToast(),
     r = d.explore;
   const [ask, setAsk] = useState('');
-  const places = d.config.markets.slice(0, 3).map((m) => marketOf(m));
+  const { byId } = useMarkets();
+  const places = d.config.markets
+    .slice(0, 3)
+    .map(byId)
+    .filter((m) => !!m);
+  // Search links use the first site of each market that has its own search URL (LinkedIn in the bundled catalog).
+  const searchSite = (m: (typeof places)[number]) => m.sites.find((s) => s.searchUrl);
   const trend = {
-    established: [t('Establecido', 'Established'), ''],
-    growing: [t('En crecimiento', 'Growing'), 'info'],
-    emerging: [t('Emergente', 'Emerging'), 'primary'],
+    established: [t('careerPage.established'), ''],
+    growing: [t('careerPage.growing'), 'info'],
+    emerging: [t('careerPage.emerging'), 'primary'],
   } as const;
   const fits = [
-    ['strong', t('Encaja bien', 'Strong fit'), 'success'],
-    ['partial', t('Encaje parcial', 'Partial fit'), 'warning'],
-    ['stretch', t('Requiere preparación', 'Needs preparation'), ''],
+    ['strong', t('careerPage.strongFit'), 'success'],
+    ['partial', t('careerPage.partialFit'), 'warning'],
+    ['stretch', t('careerPage.needsPreparation'), ''],
   ] as const;
   const ev = new Map<string, string>();
   d.profile.experience.forEach((x) => {
@@ -256,27 +245,19 @@ function Explore() {
   d.profile.skills.forEach((x) => ev.set(x.id, `${x.label}: ${x.text}`));
   const addTarget = async (title: string) => {
     if (d.goals.targets.some((x) => x.toLowerCase().includes(title.toLowerCase())))
-      return toast(t('Ya está en sus objetivos', 'Already in your goals'));
+      return toast(t('careerPage.alreadyInYourGoals'));
     const goals = { ...d.goals, targets: [...d.goals.targets.filter((x) => x.trim()), title] };
     await api(`/${id}/goals`, 'PUT', goals);
     patch({ goals });
-    toast(t('Agregado a sus objetivos', 'Added to your goals'));
+    toast(t('careerPage.addedToYourGoals'));
   };
   return (
     <>
-      <Card title={t('¿Dónde más encaja su perfil?', 'Where else does your profile fit?')}>
-        <p className="muted">
-          {t(
-            'La IA busca puestos distintos de su título y sus objetivos, incluidos títulos nuevos o en crecimiento, y le dice qué de su experiencia aplica y qué le falta.',
-            'AI looks for roles other than your title and goals, including new or growing titles, and tells you what applies and what is missing.',
-          )}
-        </p>
+      <Card title={t('careerPage.whereElseDoesYourProfileFit')}>
+        <p className="muted">{t('careerPage.aiLooksForRolesOtherThan')}</p>
         <Field
-          label={t('¿Algún puesto que quiera validar? (opcional)', 'Any role you want to check? (optional)')}
-          hint={t(
-            'Por ejemplo: Forward Deployed Engineer, Solutions Engineer, AI Engineer.',
-            'For example: Forward Deployed Engineer, Solutions Engineer, AI Engineer.',
-          )}
+          label={t('careerPage.anyRoleYouWantToCheck')}
+          hint={t('careerPage.forExampleForwardDeployedEngineerSolutions')}
         >
           <input className="input" value={ask} onChange={(e) => setAsk(e.target.value)} />
         </Field>
@@ -287,36 +268,19 @@ function Explore() {
           refine={!!r}
           icon={Telescope}
           variant={r ? 'secondary' : 'primary'}
-          label={r ? t('Explorar de nuevo', 'Explore again') : t('Explorar puestos', 'Explore roles')}
+          label={r ? t('careerPage.exploreAgain') : t('careerPage.exploreRoles')}
           body={() => ({ extra: ask })}
           onResult={(explore) => patch({ explore })}
         />
       </Card>
       {!r ? (
-        <Empty
-          icon={Telescope}
-          title={t('Descubra puestos que no había considerado', 'Discover roles you had not considered')}
-        >
-          {t(
-            'Útil si su título no describe todo lo que sabe hacer, o si aparecieron puestos nuevos en su área.',
-            'Useful if your title does not describe everything you do, or if new roles appeared in your field.',
-          )}
+        <Empty icon={Telescope} title={t('careerPage.discoverRolesYouHadNotConsidered')}>
+          {t('careerPage.usefulIfYourTitleDoesNot')}
         </Empty>
       ) : (
         <>
-          <Callout
-            tone="info"
-            title={t('Confirme la demanda con búsquedas reales', 'Confirm demand with real searches')}
-          >
-            {r.note ||
-              t(
-                'Las tendencias vienen de la IA y pueden estar desactualizadas.',
-                'Trends come from the AI and may be outdated.',
-              )}{' '}
-            {t(
-              'Use los botones de búsqueda para ver cuántas vacantes hay hoy en su país.',
-              'Use the search buttons to see how many openings exist today in your country.',
-            )}
+          <Callout tone="info" title={t('careerPage.confirmDemandWithRealSearches')}>
+            {r.note || t('careerPage.trendsComeFromTheAiAnd')} {t('careerPage.useTheSearchButtonsToSee')}
           </Callout>
           {fits.map(([k, label, tone]) => {
             const list = r.roles.filter((x) => x.fit === k);
@@ -348,7 +312,7 @@ function Explore() {
                           </div>
                           {!!x.aka.length && (
                             <p className="small muted">
-                              {t('También', 'Also')}: {x.aka.join(' · ')}
+                              {t('careerPage.also')}: {x.aka.join(' · ')}
                             </p>
                           )}
                           <p className="small">{x.why}</p>
@@ -362,36 +326,42 @@ function Explore() {
                             ))}
                           {!!x.gaps.length && (
                             <p className="small">
-                              <span className="muted">{t('Le falta', 'Missing')}: </span>
+                              <span className="muted">{t('careerPage.missing2')}: </span>
                               {x.gaps.join('; ')}
                             </p>
                           )}
                           {!!x.industries.length && <p className="small muted">{x.industries.join(' · ')}</p>}
                           {x.pitch && <p className="small diff-new">{x.pitch}</p>}
                           <div className="row" style={{ marginTop: 'auto' }}>
-                            {places.map((m) => (
-                              <a
-                                key={m.id}
-                                className="btn secondary sm"
-                                target="_blank"
-                                rel="noreferrer"
-                                href={`https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(kw)}&location=${encodeURIComponent(m.place)}`}
-                              >
-                                <Search aria-hidden />
-                                LinkedIn{places.length > 1 ? ` · ${t(m.es, m.en)}` : ''}
-                              </a>
-                            ))}
+                            {places.map((m) => {
+                              const site = searchSite(m);
+                              return (
+                                site && (
+                                  <a
+                                    key={m.id}
+                                    className="btn secondary sm"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    href={siteSearchUrl(site, kw, m)}
+                                  >
+                                    <Search aria-hidden />
+                                    {site.name}
+                                    {places.length > 1 ? ` · ${marketName(m, lang)}` : ''}
+                                  </a>
+                                )
+                              );
+                            })}
                             <a
                               className="btn ghost sm"
                               target="_blank"
                               rel="noreferrer"
-                              href={`https://www.google.com/search?q=${encodeURIComponent(`"${kw}" ${t('empleo', 'jobs')} ${places.map((m) => m.place).join(' OR ')}`)}`}
+                              href={`https://www.google.com/search?q=${encodeURIComponent(`"${kw}" ${t('careerPage.jobs')} ${places.map((m) => m.place).join(' OR ')}`)}`}
                             >
                               <Search aria-hidden />
                               Google
                             </a>
                             <Button size="sm" variant="ghost" icon={Plus} onClick={() => addTarget(x.title)}>
-                              {t('A mis objetivos', 'To my goals')}
+                              {t('careerPage.toMyGoals')}
                             </Button>
                           </div>
                         </div>
@@ -402,12 +372,7 @@ function Explore() {
               )
             );
           })}
-          <p className="muted small">
-            {t(
-              'Abrir una búsqueda no comparte datos con LinkedIn ni Google: solo abre la página con esas palabras.',
-              'Opening a search does not share data with LinkedIn or Google: it only opens the page with those words.',
-            )}
-          </p>
+          <p className="muted small">{t('careerPage.openingASearchDoesNotShare')}</p>
         </>
       )}
     </>

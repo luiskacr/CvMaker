@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { AiTask } from '../AiTask.tsx';
 import { api } from '../api.ts';
 import { Badge, Button, Callout, Card, CopyButton, Field, Meter } from '../kit.tsx';
-import { sourceName, usePerson, type Linkedin as L } from '../shell.tsx';
+import { usePerson, type Linkedin as L } from '../shell.tsx';
+import { sourceName, say } from '../format.ts';
 
-/** Mejorar LinkedIn: con una copia del perfil actual para comparar, o solo con el perfil maestro. */
+/** Improve LinkedIn: with a copy of the current profile to compare, or from the master profile only. */
 export function LinkedinTab() {
   const { id, d, patch, t, lang } = usePerson(),
     r = d.linkedin;
@@ -25,28 +26,21 @@ export function LinkedinTab() {
       : 0;
   return (
     <>
-      <Card title={t('Cómo funciona', 'How it works')}>
+      <Card title={t('linkedinPage.howItWorks')}>
         <ol className="steps">
           <li>
             <div className="stack-sm">
-              <b>{t('Elija la copia de su LinkedIn (opcional)', 'Choose your LinkedIn copy (optional)')}</b>
-              <p className="muted small">
-                {t(
-                  'Si la elige, la IA compara lo que tiene hoy con su perfil. Si no, propone los textos desde su perfil.',
-                  'If you choose one, AI compares what you have today with your profile. If not, it proposes texts from your profile.',
-                )}
-              </p>
+              <b>{t('linkedinPage.chooseYourLinkedinCopyOptional')}</b>
+              <p className="muted small">{t('linkedinPage.ifYouChooseOneAiCompares')}</p>
               <div className="row" style={{ alignItems: 'end' }}>
                 <div style={{ minWidth: 300 }}>
-                  <Field label={t('Copia de LinkedIn', 'LinkedIn copy')}>
+                  <Field label={t('linkedinPage.linkedinCopy')}>
                     <select className="input" value={source} onChange={(e) => setSource(e.target.value)}>
-                      <option value="">
-                        {t('Ninguna: usar solo mi perfil', 'None: use only my profile')}
-                      </option>
+                      <option value="">{t('linkedinPage.noneUseOnlyMyProfile')}</option>
                       {d.sources.map((s) => (
                         <option key={s} value={s}>
                           {sourceName(s, t, lang)}
-                          {s === d.linkedinSource ? ` · ${t('parece LinkedIn', 'looks like LinkedIn')}` : ''}
+                          {s === d.linkedinSource ? ` · ${t('linkedinPage.looksLikeLinkedin')}` : ''}
                         </option>
                       ))}
                     </select>
@@ -54,14 +48,14 @@ export function LinkedinTab() {
                 </div>
                 <Link className="btn ghost sm" href={`/p/${id}/profile`}>
                   <Upload aria-hidden />
-                  {t('Importar otra copia', 'Import another copy')}
+                  {t('linkedinPage.importAnotherCopy')}
                 </Link>
               </div>
             </div>
           </li>
           <li>
             <div className="stack-sm">
-              <b>{t('Pida las sugerencias', 'Request suggestions')}</b>
+              <b>{t('linkedinPage.requestSuggestions')}</b>
               <AiTask<L>
                 path={`/${id}`}
                 task="linkedin"
@@ -69,9 +63,7 @@ export function LinkedinTab() {
                 refine={!!r}
                 icon={IdCard}
                 variant={r ? 'secondary' : 'primary'}
-                label={
-                  r ? t('Revisar de nuevo', 'Review again') : t('Mejorar mi LinkedIn', 'Improve my LinkedIn')
-                }
+                label={r ? t('common.reviewAgain') : t('linkedinPage.improveMyLinkedin')}
                 body={() => ({ source })}
                 onResult={(linkedin) => patch({ linkedin })}
               />
@@ -79,12 +71,7 @@ export function LinkedinTab() {
           </li>
           <li>
             <div className="stack-sm">
-              <b>
-                {t(
-                  'Copie cada texto en LinkedIn y márquelo',
-                  'Copy each text into LinkedIn and check it off',
-                )}
-              </b>
+              <b>{t('linkedinPage.copyEachTextIntoLinkedinAnd')}</b>
               <div>
                 <a
                   className="btn secondary sm"
@@ -93,7 +80,7 @@ export function LinkedinTab() {
                   rel="noreferrer"
                 >
                   <ExternalLink aria-hidden />
-                  {t('Abrir mi LinkedIn', 'Open my LinkedIn')}
+                  {t('linkedinPage.openMyLinkedin')}
                 </a>
               </div>
             </div>
@@ -103,24 +90,21 @@ export function LinkedinTab() {
       {r && (
         <>
           <Card
-            title={t('Su avance', 'Your progress')}
+            title={t('common.yourProgress')}
             action={
               <span className="muted small">
-                {count} {t('de', 'of')} {total}
+                {count} {t('common.of')} {total}
               </span>
             }
           >
             <Meter value={count} max={total} label={`${count} / ${total}`} />
           </Card>
           {!!r.differences.length && (
-            <Callout
-              tone="warning"
-              title={t('Su LinkedIn no coincide con su perfil', 'Your LinkedIn does not match your profile')}
-            >
+            <Callout tone="warning" title={t('linkedinPage.yourLinkedinDoesNotMatchYour')}>
               <ul style={{ paddingLeft: 18 }}>
                 {r.differences.map((x, i) => (
                   <li key={i}>
-                    <b>{x.field}:</b> LinkedIn “{x.linkedin}” · {t('Perfil', 'Profile')} “{x.profile}”.{' '}
+                    <b>{x.field}:</b> LinkedIn “{x.linkedin}” · {t('common.profile')} “{x.profile}”.{' '}
                     {x.advice}
                   </li>
                 ))}
@@ -137,50 +121,50 @@ export function LinkedinTab() {
                     {s.section}
                     {ok && (
                       <Badge tone="success" icon={Check}>
-                        {t('Hecho', 'Done')}
+                        {t('linkedinPage.done')}
                       </Badge>
                     )}
                   </span>
                 }
                 action={
                   <div className="row">
-                    <CopyButton text={s.proposed} label={t('Copiar', 'Copy')} done={t('Copiado', 'Copied')} />
+                    <CopyButton text={s.proposed} label={t('common.copy')} done={t('common.copied')} />
                     <Button
                       size="sm"
                       variant={ok ? 'ghost' : 'secondary'}
                       icon={Check}
                       onClick={() => toggle(s.section)}
                     >
-                      {ok ? t('Desmarcar', 'Undo') : t('Ya lo cambié', 'I changed it')}
+                      {ok ? t('linkedinPage.undo') : t('linkedinPage.iChangedIt')}
                     </Button>
                   </div>
                 }
               >
                 {s.original && (
                   <div className="stack-sm" style={{ gap: 4 }}>
-                    <span className="small muted">{t('Hoy', 'Today')}</span>
+                    <span className="small muted">{t('common.today')}</span>
                     <p className="diff-old" style={{ whiteSpace: 'pre-line' }}>
                       {s.original}
                     </p>
                   </div>
                 )}
                 <div className="stack-sm" style={{ gap: 4 }}>
-                  <span className="small muted">{t('Propuesta', 'Suggestion')}</span>
+                  <span className="small muted">{t('linkedinPage.suggestion')}</span>
                   <p className="diff-new" style={{ whiteSpace: 'pre-line' }}>
                     {s.proposed}
                   </p>
                 </div>
                 <p className="muted small">
-                  {s.reason} · {s.proposed.length} {t('caracteres', 'characters')}
+                  {s.reason} · {s.proposed.length} {t('common.characters')}
                 </p>
                 {s.warnings.map((w) => (
-                  <Callout key={w} tone="warning" title={w} />
+                  <Callout key={JSON.stringify(w)} tone="warning" title={say(t, w)} />
                 ))}
               </Card>
             );
           })}
           {!!r.checklist.length && (
-            <Card title={t('Otros ajustes del perfil', 'Other profile settings')}>
+            <Card title={t('linkedinPage.otherProfileSettings')}>
               <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 8 }}>
                 {r.checklist.map((c) => (
                   <li key={c}>

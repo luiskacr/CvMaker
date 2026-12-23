@@ -17,7 +17,7 @@ import {
   type AnswerResult,
   type DebriefResult,
   type InterviewResult,
-} from '../../lib/schema.ts';
+} from '../../core/schema.ts';
 import { AiTask } from '../AiTask.tsx';
 import { api, type T } from '../api.ts';
 import {
@@ -50,7 +50,7 @@ export function InterviewTab({
   initial: Interview | null;
   stepName: string;
   t: T;
-  language?: 'es' | 'en';
+  language?: string;
 }) {
   const { id, d, lang } = usePerson(),
     toast = useToast();
@@ -74,25 +74,25 @@ export function InterviewTab({
     return m;
   }, [d.profile]);
   const kinds: Record<string, string> = {
-    behavioral: t('Comportamiento', 'Behavioral'),
-    technical: t('Técnicas', 'Technical'),
-    role: t('Del puesto', 'Role'),
-    motivation: t('Motivación', 'Motivation'),
-    logistics: t('Logística', 'Logistics'),
-    salary: t('Salario', 'Salary'),
+    behavioral: t('interviewTab.behavioral'),
+    technical: t('interviewTab.technical'),
+    role: t('interviewTab.role'),
+    motivation: t('interviewTab.motivation'),
+    logistics: t('interviewTab.logistics'),
+    salary: t('common.salary'),
   };
   const levels: Record<string, string> = {
-    basic: t('Básica', 'Basic'),
-    intermediate: t('Intermedia', 'Intermediate'),
-    advanced: t('Avanzada', 'Advanced'),
+    basic: t('interviewTab.basic'),
+    intermediate: t('interviewTab.intermediate'),
+    advanced: t('interviewTab.advanced'),
   };
   const stages = [
-    t('RR. HH.', 'HR'),
-    t('Técnica', 'Technical'),
-    t('Con el manager', 'With the manager'),
-    t('Panel', 'Panel'),
-    t('Caso de negocio', 'Business case'),
-    t('Final', 'Final'),
+    t('interviewTab.hr'),
+    t('interviewTab.technical2'),
+    t('interviewTab.withTheManager'),
+    t('common.panel'),
+    t('interviewTab.businessCase'),
+    t('interviewTab.final'),
   ];
   const p = iv.prep,
     qs = p?.questions.filter((q) => kind === 'all' || q.kind === kind) ?? [];
@@ -107,9 +107,9 @@ export function InterviewTab({
     }));
   return (
     <>
-      <Card title={t('Preparar entrevista', 'Prepare the interview')} action={<SaveState {...save} t={t} />}>
+      <Card title={t('interviewTab.prepareTheInterview')} action={<SaveState {...save} t={t} />}>
         <div className="grid">
-          <Field label={t('Tipo de entrevista', 'Interview type')}>
+          <Field label={t('interviewTab.interviewType')}>
             <input
               className="input"
               list="iv-stages"
@@ -117,13 +117,7 @@ export function InterviewTab({
               onChange={(e) => setIv({ ...iv, stage: e.target.value })}
             />
           </Field>
-          <Field
-            label={t('Contexto (opcional)', 'Context (optional)')}
-            hint={t(
-              'Con quién, duración, formato, lo que le dijeron.',
-              'Who, length, format, what they told you.',
-            )}
-          >
+          <Field label={t('common.contextOptional')} hint={t('interviewTab.whoLengthFormatWhatTheyTold')}>
             <input
               className="input"
               value={iv.context}
@@ -143,7 +137,7 @@ export function InterviewTab({
           refine={!!p}
           icon={MessagesSquare}
           variant={p ? 'secondary' : 'primary'}
-          label={p ? t('Preparar de nuevo', 'Prepare again') : t('Preparar preguntas', 'Prepare questions')}
+          label={p ? t('interviewTab.prepareAgain') : t('interviewTab.prepareQuestions')}
           before={() => api(`${base}/interview`, 'PUT', iv)}
           body={() => ({ stage: iv.stage, context: iv.context })}
           onResult={(r) => {
@@ -157,22 +151,13 @@ export function InterviewTab({
         ))}
       </Card>
       {!p ? (
-        <Empty
-          icon={MessagesSquare}
-          title={t('Practique antes de la entrevista', 'Practice before the interview')}
-        >
-          {t(
-            'Preguntas probables según el puesto, la etapa y su nivel, con historias armadas con su experiencia real.',
-            'Likely questions for the role, stage and your level, with stories built from your real experience.',
-          )}
+        <Empty icon={MessagesSquare} title={t('interviewTab.practiceBeforeTheInterview')}>
+          {t('interviewTab.likelyQuestionsForTheRoleStage')}
         </Empty>
       ) : (
         <>
           {!!p.focus.length && (
-            <Callout
-              tone="success"
-              title={t('Deje claro en esta entrevista', 'Make clear in this interview')}
-            >
+            <Callout tone="success" title={t('interviewTab.makeClearInThisInterview')}>
               <ol style={{ paddingLeft: 18 }}>
                 {p.focus.map((f) => (
                   <li key={f}>{f}</li>
@@ -181,10 +166,10 @@ export function InterviewTab({
             </Callout>
           )}
           <Card
-            title={t('Preguntas probables', 'Likely questions')}
+            title={t('interviewTab.likelyQuestions')}
             action={
               <span className="muted small">
-                {practiced} {t('de', 'of')} {p.questions.length} {t('practicadas', 'practiced')}
+                {practiced} {t('common.of')} {p.questions.length} {t('interviewTab.practiced')}
               </span>
             }
           >
@@ -195,11 +180,11 @@ export function InterviewTab({
             />
             <div style={{ overflowX: 'auto' }}>
               <Segmented
-                label={t('Filtrar preguntas', 'Filter questions')}
+                label={t('interviewTab.filterQuestions')}
                 value={kind}
                 onChange={setKind}
                 items={[
-                  ['all', `${t('Todas', 'All')} ${p.questions.length}`],
+                  ['all', `${t('interviewTab.all')} ${p.questions.length}`],
                   ...QUESTION_KINDS.filter((k) => p.questions.some((q) => q.kind === k)).map(
                     (k) =>
                       [k, `${kinds[k]} ${p.questions.filter((q) => q.kind === k).length}`] as [
@@ -223,7 +208,7 @@ export function InterviewTab({
                         </span>
                         {a?.feedback ? (
                           <Badge tone="success" icon={Check}>
-                            {t('Practicada', 'Practiced')}
+                            {t('interviewTab.practiced2')}
                           </Badge>
                         ) : null}
                         <Badge>{kinds[q.kind]}</Badge>
@@ -233,7 +218,7 @@ export function InterviewTab({
                   >
                     {q.why && (
                       <p>
-                        <span className="muted small">{t('Qué evalúan', 'What they assess')}: </span>
+                        <span className="muted small">{t('interviewTab.whatTheyAssess')}: </span>
                         {q.why}
                       </p>
                     )}
@@ -250,9 +235,7 @@ export function InterviewTab({
                     )}
                     {q.story && (
                       <div className="card flat stack-sm" style={{ padding: 14 }}>
-                        <b className="small">
-                          {t('Historia sugerida con su experiencia', 'Suggested story from your experience')}
-                        </b>
+                        <b className="small">{t('interviewTab.suggestedStoryFromYourExperience')}</b>
                         <p style={{ whiteSpace: 'pre-line' }}>{q.story}</p>
                         {q.evidence.map(
                           (e) =>
@@ -278,26 +261,15 @@ export function InterviewTab({
                                 evidence: q.evidence,
                                 source: 'interview',
                               });
-                              toast(
-                                t(
-                                  'Guardada en su banco de historias (Perfil)',
-                                  'Saved to your story bank (Profile)',
-                                ),
-                              );
+                              toast(t('interviewTab.savedToYourStoryBankProfile'));
                             }}
                           >
-                            {t('Guardar en mi banco de historias', 'Save to my story bank')}
+                            {t('interviewTab.saveToMyStoryBank')}
                           </Button>
                         </div>
                       </div>
                     )}
-                    <Field
-                      label={t('Su respuesta', 'Your answer')}
-                      hint={t(
-                        'Escríbala como la diría. La IA le da retroalimentación sin inventar datos.',
-                        'Write it as you would say it. AI gives feedback without inventing facts.',
-                      )}
-                    >
+                    <Field label={t('common.yourAnswer')} hint={t('interviewTab.writeItAsYouWouldSay')}>
                       <textarea
                         className="input"
                         rows={4}
@@ -311,11 +283,7 @@ export function InterviewTab({
                       t={t}
                       icon={Sparkles}
                       variant="secondary"
-                      label={
-                        a?.feedback
-                          ? t('Revisar de nuevo', 'Review again')
-                          : t('Revisar mi respuesta', 'Review my answer')
-                      }
+                      label={a?.feedback ? t('common.reviewAgain') : t('interviewTab.reviewMyAnswer')}
                       before={() => api(`${base}/interview`, 'PUT', iv)}
                       body={() => ({ question: q.question, answer: iv.answers[q.question]?.answer ?? '' })}
                       onResult={(r) => setAnswer(q.question, { feedback: r, at: new Date().toISOString() })}
@@ -324,7 +292,7 @@ export function InterviewTab({
                       <div className="stack-sm">
                         {!!a.feedback.strengths.length && (
                           <div>
-                            <span className="small muted">{t('Bien', 'Good')}</span>
+                            <span className="small muted">{t('interviewTab.good')}</span>
                             <ul style={{ paddingLeft: 18 }}>
                               {a.feedback.strengths.map((x) => (
                                 <li key={x}>{x}</li>
@@ -334,7 +302,7 @@ export function InterviewTab({
                         )}
                         {!!a.feedback.improve.length && (
                           <div>
-                            <span className="small muted">{t('Para mejorar', 'To improve')}</span>
+                            <span className="small muted">{t('interviewTab.toImprove')}</span>
                             <ul style={{ paddingLeft: 18 }}>
                               {a.feedback.improve.map((x) => (
                                 <li key={x}>
@@ -347,31 +315,24 @@ export function InterviewTab({
                         {a.feedback.better && (
                           <div className="stack-sm">
                             <div className="row between">
-                              <span className="small muted">{t('Versión mejorada', 'Improved version')}</span>
+                              <span className="small muted">{t('interviewTab.improvedVersion')}</span>
                               <CopyButton
                                 text={a.feedback.better}
-                                label={t('Copiar', 'Copy')}
-                                done={t('Copiado', 'Copied')}
+                                label={t('common.copy')}
+                                done={t('common.copied')}
                               />
                             </div>
                             <p className="diff-new" style={{ whiteSpace: 'pre-line' }}>
                               {a.feedback.better}
                             </p>
                             {a.feedback.better.includes('[') && (
-                              <p className="small muted">
-                                {t(
-                                  'Complete lo que está entre corchetes con datos reales.',
-                                  'Fill in the bracketed parts with real data.',
-                                )}
-                              </p>
+                              <p className="small muted">{t('interviewTab.fillInTheBracketedPartsWith')}</p>
                             )}
                           </div>
                         )}
                         {!!a.feedback.followUps.length && (
                           <div>
-                            <span className="small muted">
-                              {t('Le podrían repreguntar', 'They might follow up with')}
-                            </span>
+                            <span className="small muted">{t('interviewTab.theyMightFollowUpWith')}</span>
                             <ul style={{ paddingLeft: 18 }}>
                               {a.feedback.followUps.map((x) => (
                                 <li key={x}>{x}</li>
@@ -389,12 +350,12 @@ export function InterviewTab({
           <Mock base={base} prep={p} iv={iv} setIv={setIv} language={language} t={t} lang={lang} />
           {!!p.askThem.length && (
             <Card
-              title={t('Preguntas para hacerle a la empresa', 'Questions to ask them')}
+              title={t('interviewTab.questionsToAskThem')}
               action={
                 <CopyButton
                   text={p.askThem.map((x) => `- ${x.question}`).join('\n')}
-                  label={t('Copiar todas', 'Copy all')}
-                  done={t('Copiadas', 'Copied')}
+                  label={t('interviewTab.copyAll')}
+                  done={t('common.copied2')}
                 />
               }
             >
@@ -409,7 +370,7 @@ export function InterviewTab({
             </Card>
           )}
           {!!p.prepare.length && (
-            <Card title={t('Para repasar antes', 'Review beforehand')}>
+            <Card title={t('interviewTab.reviewBeforehand')}>
               <div className="list">
                 {p.prepare.map((x) => (
                   <div key={x.topic}>
@@ -423,17 +384,12 @@ export function InterviewTab({
           )}
         </>
       )}
-      <Card title={t('Después de la entrevista', 'After the interview')}>
-        <p className="muted">
-          {t(
-            'Pegue o suba la transcripción (Teams, Zoom, Meet, Otter…). La IA resume, le dice qué salió bien y qué mejorar, y anota los próximos pasos.',
-            'Paste or upload the transcript (Teams, Zoom, Meet, Otter…). AI summarizes it, tells you what went well and what to improve, and lists next steps.',
-          )}
-        </p>
+      <Card title={t('interviewTab.afterTheInterview')}>
+        <p className="muted">{t('interviewTab.pasteOrUploadTheTranscriptTeams')}</p>
         <div className="row">
           <label className="btn secondary">
             <FileUp aria-hidden />
-            {reading ? t('Leyendo…', 'Reading…') : t('Subir archivo', 'Upload file')}
+            {reading ? t('interviewTab.reading') : t('interviewTab.uploadFile')}
             <input
               type="file"
               hidden
@@ -459,11 +415,9 @@ export function InterviewTab({
         </div>
         {fileErr && <Callout tone="danger" title={fileErr} />}
         <Field
-          label={t('Transcripción', 'Transcript')}
+          label={t('interviewTab.transcript')}
           hint={
-            transcript
-              ? `${transcript.length.toLocaleString(lang)} ${t('caracteres', 'characters')}`
-              : undefined
+            transcript ? `${transcript.length.toLocaleString(lang)} ${t('common.characters')}` : undefined
           }
         >
           <textarea
@@ -480,7 +434,7 @@ export function InterviewTab({
           t={t}
           icon={FileAudio}
           variant={iv.debriefs.length ? 'secondary' : 'primary'}
-          label={t('Analizar entrevista', 'Analyze interview')}
+          label={t('interviewTab.analyzeInterview')}
           refine={!!iv.debriefs.length}
           before={() => api(`${base}/interview`, 'PUT', iv)}
           body={() => ({ transcript, stage: iv.stage })}
@@ -495,12 +449,7 @@ export function InterviewTab({
             setTranscript('');
           }}
         />
-        <p className="muted small">
-          {t(
-            'La transcripción se guarda en la carpeta de la vacante (transcripts) y se envía a la IA que elija. Avise a las personas si la graba.',
-            'The transcript is saved in the job folder (transcripts) and sent to the AI you choose. Let people know if you record them.',
-          )}
-        </p>
+        <p className="muted small">{t('interviewTab.theTranscriptIsSavedInThe')}</p>
         {iv.debriefs.map((x, i) => {
           const r = x.result;
           return (
@@ -509,7 +458,7 @@ export function InterviewTab({
               open={i === 0}
               summary={
                 <span className="grow">
-                  <b>{x.stage || t('Entrevista', 'Interview')}</b>
+                  <b>{x.stage || t('common.interview')}</b>
                   <span className="muted small">
                     {' '}
                     · {new Date(x.at).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })}
@@ -520,7 +469,7 @@ export function InterviewTab({
               <p style={{ whiteSpace: 'pre-line' }}>{r.summary}</p>
               {!!r.asked.length && (
                 <div className="stack-sm">
-                  <h3>{t('Le preguntaron', 'They asked')}</h3>
+                  <h3>{t('interviewTab.theyAsked')}</h3>
                   <div className="list">
                     {r.asked.map((q, j) => (
                       <div key={j} className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}>
@@ -537,9 +486,9 @@ export function InterviewTab({
                         >
                           {
                             {
-                              good: t('Bien', 'Good'),
-                              ok: t('Regular', 'OK'),
-                              weak: t('Débil', 'Weak'),
+                              good: t('interviewTab.good'),
+                              ok: t('interviewTab.ok'),
+                              weak: t('interviewTab.weak'),
                               unknown: '—',
                             }[q.how]
                           }
@@ -555,7 +504,7 @@ export function InterviewTab({
               )}
               {!!r.wentWell.length && (
                 <div>
-                  <h3>{t('Salió bien', 'Went well')}</h3>
+                  <h3>{t('interviewTab.wentWell')}</h3>
                   <ul style={{ paddingLeft: 18 }}>
                     {r.wentWell.map((w) => (
                       <li key={w}>{w}</li>
@@ -565,7 +514,7 @@ export function InterviewTab({
               )}
               {!!r.improve.length && (
                 <div className="stack-sm">
-                  <h3>{t('Para mejorar', 'To improve')}</h3>
+                  <h3>{t('interviewTab.toImprove')}</h3>
                   {r.improve.map((m) => (
                     <div key={m.point} className="stack-sm" style={{ gap: 4 }}>
                       <div className="row">
@@ -578,7 +527,7 @@ export function InterviewTab({
                 </div>
               )}
               {!!r.nextSteps.length && (
-                <Callout tone="info" title={t('Próximos pasos que se mencionaron', 'Next steps mentioned')}>
+                <Callout tone="info" title={t('interviewTab.nextStepsMentioned')}>
                   <ul style={{ paddingLeft: 18 }}>
                     {r.nextSteps.map((n) => (
                       <li key={n}>{n}</li>
@@ -588,7 +537,7 @@ export function InterviewTab({
               )}
               {!!r.learned.length && (
                 <div>
-                  <h3>{t('Lo que aprendió del puesto', 'What you learned about the role')}</h3>
+                  <h3>{t('interviewTab.whatYouLearnedAboutTheRole')}</h3>
                   <ul style={{ paddingLeft: 18 }}>
                     {r.learned.map((n) => (
                       <li key={n}>{n}</li>
@@ -598,18 +547,18 @@ export function InterviewTab({
               )}
               {r.salary && (
                 <p>
-                  <span className="muted small">{t('Salario', 'Salary')}: </span>
+                  <span className="muted small">{t('common.salary')}: </span>
                   {r.salary}
                 </p>
               )}
               {r.followUp.body && (
                 <div className="card stack-sm" style={{ padding: 14 }}>
                   <div className="row between">
-                    <b>{t('Correo de agradecimiento', 'Thank-you email')}</b>
+                    <b>{t('interviewTab.thankYouEmail')}</b>
                     <CopyButton
                       text={`${r.followUp.subject}\n\n${r.followUp.body}`}
-                      label={t('Copiar', 'Copy')}
-                      done={t('Copiado', 'Copied')}
+                      label={t('common.copy')}
+                      done={t('common.copied')}
                     />
                   </div>
                   <p style={{ whiteSpace: 'pre-line' }}>{r.followUp.body}</p>
@@ -621,12 +570,12 @@ export function InterviewTab({
                   onClick={() => {
                     const date = new Date(x.at).toLocaleDateString(lang);
                     const block = [
-                      `## ${x.stage || t('Entrevista', 'Interview')} · ${date}`,
+                      `## ${x.stage || t('common.interview')} · ${date}`,
                       r.summary,
                       r.nextSteps.length
-                        ? `${t('Próximos pasos', 'Next steps')}:\n${r.nextSteps.map((n) => `- ${n}`).join('\n')}`
+                        ? `${t('interviewTab.nextSteps')}:\n${r.nextSteps.map((n) => `- ${n}`).join('\n')}`
                         : '',
-                      r.salary ? `${t('Salario', 'Salary')}: ${r.salary}` : '',
+                      r.salary ? `${t('common.salary')}: ${r.salary}` : '',
                     ]
                       .filter(Boolean)
                       .join('\n\n');
@@ -634,50 +583,44 @@ export function InterviewTab({
                       ...cur,
                       notes: [cur.notes.trim(), block].filter(Boolean).join('\n\n'),
                     }));
-                    toast(t('Agregado a los apuntes', 'Added to notes'));
+                    toast(t('interviewTab.addedToNotes'));
                   }}
                 >
-                  {t('Agregar a los apuntes', 'Add to notes')}
+                  {t('interviewTab.addToNotes')}
                 </Button>
               </div>
             </Fold>
           );
         })}
       </Card>
-      <Card title={t('Notas de la entrevista', 'Interview notes')}>
+      <Card title={t('interviewTab.interviewNotes')}>
         <textarea
           className="input"
-          aria-label={t('Notas de la entrevista', 'Interview notes')}
+          aria-label={t('interviewTab.interviewNotes')}
           rows={4}
           value={iv.notes}
-          placeholder={t(
-            'Quién estuvo, qué preguntaron, qué le dijeron de los siguientes pasos.',
-            'Who attended, what they asked, what they said about next steps.',
-          )}
+          placeholder={t('interviewTab.whoAttendedWhatTheyAskedWhat')}
           onChange={(e) => setIv({ ...iv, notes: e.target.value })}
         />
       </Card>
       <Card
-        title={t('Salario en esta vacante', 'Salary for this job')}
+        title={t('interviewTab.salaryForThisJob')}
         action={
           <Link className="btn ghost sm" href={`/p/${id}/career?tab=salary`}>
             <Banknote aria-hidden />
-            {t('Mi expectativa', 'My expectation')}
+            {t('interviewTab.myExpectation')}
           </Link>
         }
       >
         <div className="grid">
-          <Field
-            label={t('Rango que le dijeron', 'Range they mentioned')}
-            hint={t('Anote quién lo dijo y si es bruto o neto.', 'Note who said it and if gross or net.')}
-          >
+          <Field label={t('interviewTab.rangeTheyMentioned')} hint={t('interviewTab.noteWhoSaidItAndIf')}>
             <input
               className="input"
               value={iv.salaryStated}
               onChange={(e) => setIv({ ...iv, salaryStated: e.target.value })}
             />
           </Field>
-          <Field label={t('Oferta recibida', 'Offer received')}>
+          <Field label={t('interviewTab.offerReceived')}>
             <input
               className="input"
               value={iv.offer}

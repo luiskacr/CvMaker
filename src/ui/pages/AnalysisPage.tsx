@@ -9,9 +9,11 @@ import {
   type MailResult,
   type OffersResult,
   type PatternsResult,
-} from '../../lib/schema.ts';
+} from '../../core/schema.ts';
 import { AiTask } from '../AiTask.tsx';
-import { api, type T } from '../api.ts';
+import { api, type T, jsonHeaders } from '../api.ts';
+import { useMarkets } from '../markets.ts';
+import { currencyOptions } from '../format.ts';
 import {
   Badge,
   Button,
@@ -38,22 +40,16 @@ export function AnalysisPage() {
     tab: Tab = q === 'patterns' || q === 'mail' || q === 'offers' ? q : 'metrics';
   return (
     <div className="page">
-      <PageHeader
-        title={t('Análisis', 'Analysis')}
-        description={t(
-          'Cómo va su búsqueda, qué se repite, sus correos y sus ofertas.',
-          'How your search is going, what repeats, your emails and your offers.',
-        )}
-      />
+      <PageHeader title={t('common.analysis')} description={t('analysisPage.howYourSearchIsGoingWhat')} />
       <Tabs
-        label={t('Secciones de análisis', 'Analysis sections')}
+        label={t('analysisPage.analysisSections')}
         value={tab}
         onChange={(k) => router.replace(k === 'metrics' ? path : `${path}?tab=${k}`, { scroll: false })}
         items={[
-          ['metrics', t('Métricas', 'Metrics'), BarChart3],
-          ['patterns', t('Patrones', 'Patterns'), Sparkles],
-          ['mail', t('Correos', 'Emails'), Mail],
-          ['offers', t('Ofertas', 'Offers'), Scale],
+          ['metrics', t('analysisPage.metrics'), BarChart3],
+          ['patterns', t('analysisPage.patterns'), Sparkles],
+          ['mail', t('common.emails'), Mail],
+          ['offers', t('analysisPage.offers'), Scale],
         ]}
       />
       {tab === 'metrics' ? (
@@ -77,7 +73,7 @@ type M = {
   responseDays: number | null;
   closed: number;
 };
-/** Barras horizontales de un solo color, con el valor al final (reglas de gráficos del diseño). */
+/** Single-color horizontal bars with the value at the end (see the chart rules in docs/design.md). */
 function Bars({
   rows,
   label,
@@ -100,7 +96,7 @@ function Bars({
           {label}
         </figcaption>
         <Button size="sm" variant="ghost" icon={Table} aria-pressed={table} onClick={() => setTable(!table)}>
-          {t('Tabla', 'Table')}
+          {t('analysisPage.table')}
         </Button>
       </div>
       {table ? (
@@ -154,20 +150,17 @@ function Metrics() {
   }, [id]);
   if (!m) return <Skeleton h={300} />;
   const fl = {
-    saved: t('Guardadas', 'Saved'),
-    applied: t('Enviadas', 'Applied'),
-    responded: t('Con respuesta', 'Got a response'),
-    interview: t('Con entrevista', 'Interviewed'),
-    offer: t('Con oferta', 'Offer'),
+    saved: t('analysisPage.saved'),
+    applied: t('analysisPage.applied'),
+    responded: t('analysisPage.gotAResponse'),
+    interview: t('analysisPage.interviewed'),
+    offer: t('analysisPage.offer'),
   } as Record<string, string>;
   const applied = m.funnel.find((x) => x.key === 'applied')?.value ?? 0;
   if (!applied)
     return (
-      <Empty icon={BarChart3} title={t('Todavía no hay postulaciones enviadas', 'No applications sent yet')}>
-        {t(
-          'Registre sus postulaciones en Vacantes → Seguimiento y aquí verá cómo avanza.',
-          'Log your applications in Jobs → Tracking to see your progress here.',
-        )}
+      <Empty icon={BarChart3} title={t('analysisPage.noApplicationsSentYet')}>
+        {t('analysisPage.logYourApplicationsInJobsTracking')}
       </Empty>
     );
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : '—');
@@ -176,23 +169,20 @@ function Metrics() {
       {applied < 10 && (
         <Callout
           tone="info"
-          title={t(
-            `Con ${applied} postulaciones enviadas, los porcentajes describen, no prueban.`,
-            `With ${applied} applications sent, percentages describe, they do not prove.`,
-          )}
+          title={t('analysisPage.withApplicationsSentPercentagesDescribeThey', { applied })}
         />
       )}
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}>
         {(
           [
-            [applied, t('Enviadas', 'Applied')],
-            [pct(m.funnel[2].value, applied), t('Con respuesta', 'Response rate')],
-            [pct(m.funnel[3].value, applied), t('Llegan a entrevista', 'Reach interview')],
+            [applied, t('analysisPage.applied')],
+            [pct(m.funnel[2].value, applied), t('analysisPage.responseRate')],
+            [pct(m.funnel[3].value, applied), t('analysisPage.reachInterview')],
             [
               m.responseDays === null
                 ? '—'
-                : `${m.responseDays.toLocaleString(lang, { maximumFractionDigits: 1 })} ${t('días', 'days')}`,
-              t('Primera respuesta (mediana)', 'First response (median)'),
+                : `${m.responseDays.toLocaleString(lang, { maximumFractionDigits: 1 })} ${t('analysisPage.days')}`,
+              t('analysisPage.firstResponseMedian'),
             ],
           ] as const
         ).map(([v, l]) => (
@@ -205,7 +195,7 @@ function Metrics() {
       <Card>
         <Bars
           t={t}
-          label={t('Dónde se quedan sus procesos', 'Where your processes stop')}
+          label={t('analysisPage.whereYourProcessesStop')}
           rows={m.funnel.map((f) => ({
             label: fl[f.key],
             value: f.value,
@@ -217,11 +207,11 @@ function Metrics() {
         <Card>
           <Bars
             t={t}
-            label={t('Respuesta por canal', 'Response by channel')}
+            label={t('analysisPage.responseByChannel')}
             rows={m.channels.map((c) => ({
               label: c.channel,
               value: c.responded,
-              note: `${t('de', 'of')} ${c.applied} · ${pct(c.responded, c.applied)}`,
+              note: `${t('common.of')} ${c.applied} · ${pct(c.responded, c.applied)}`,
             }))}
             max={Math.max(...m.channels.map((c) => c.applied))}
           />
@@ -230,18 +220,18 @@ function Metrics() {
           {m.reasons.length ? (
             <Bars
               t={t}
-              label={t('Cómo se cerraron', 'How they closed')}
+              label={t('analysisPage.howTheyClosed')}
               rows={m.reasons.map((r) => ({ label: reasonLabel(r.reason, t), value: r.count }))}
             />
           ) : (
-            <p className="muted">{t('Ningún proceso cerrado todavía.', 'No closed processes yet.')}</p>
+            <p className="muted">{t('analysisPage.noClosedProcessesYet')}</p>
           )}
         </Card>
       </div>
       <Card>
         <Bars
           t={t}
-          label={t('Postulaciones por semana (últimas 12)', 'Applications per week (last 12)')}
+          label={t('analysisPage.applicationsPerWeekLast12')}
           rows={m.weeks.map((w) => ({
             label: new Date(`${w.week}T00:00:00`).toLocaleDateString(lang, {
               day: 'numeric',
@@ -259,19 +249,14 @@ function Patterns() {
   const { id, d, patch, t } = usePerson(),
     r = d.patterns;
   const conf = {
-    low: [t('Confianza baja', 'Low confidence'), ''],
-    medium: [t('Confianza media', 'Medium confidence'), 'warning'],
-    high: [t('Confianza alta', 'High confidence'), 'success'],
+    low: [t('analysisPage.lowConfidence'), ''],
+    medium: [t('analysisPage.mediumConfidence'), 'warning'],
+    high: [t('analysisPage.highConfidence'), 'success'],
   } as const;
   return (
     <>
-      <Card title={t('¿Qué se repite en su búsqueda?', 'What repeats in your search?')}>
-        <p className="muted">
-          {t(
-            'La IA revisa sus procesos (etapas, canales, tiempos, requisitos que no aparecen, lo que salió en entrevistas) y separa lo que se repite de lo que no se puede concluir.',
-            'AI reviews your processes (stages, channels, timing, missing requirements, interview notes) and separates what repeats from what cannot be concluded.',
-          )}
-        </p>
+      <Card title={t('analysisPage.whatRepeatsInYourSearch')}>
+        <p className="muted">{t('analysisPage.aiReviewsYourProcessesStagesChannels')}</p>
         <AiTask<PatternsResult>
           path={`/${id}`}
           task="patterns"
@@ -279,16 +264,13 @@ function Patterns() {
           icon={Sparkles}
           variant={r ? 'secondary' : 'primary'}
           refine={!!r}
-          label={r ? t('Buscar de nuevo', 'Search again') : t('Buscar patrones', 'Find patterns')}
+          label={r ? t('common.searchAgain') : t('analysisPage.findPatterns')}
           onResult={(patterns) => patch({ patterns })}
         />
       </Card>
       {!r ? (
-        <Empty icon={Search} title={t('Todavía no hay análisis', 'No analysis yet')}>
-          {t(
-            'Sirve más con varios procesos cerrados. Con pocos, la IA lo dirá.',
-            'More useful with several closed processes. With few, AI will say so.',
-          )}
+        <Empty icon={Search} title={t('common.noAnalysisYet')}>
+          {t('analysisPage.moreUsefulWithSeveralClosedProcesses')}
         </Empty>
       ) : (
         <>
@@ -310,7 +292,7 @@ function Patterns() {
             </Card>
           ))}
           {!!r.suggestions.length && (
-            <Card title={t('Qué hacer', 'What to do')}>
+            <Card title={t('common.whatToDo')}>
               <div className="list">
                 {r.suggestions.map((s, i) => (
                   <div key={i}>
@@ -322,7 +304,7 @@ function Patterns() {
             </Card>
           )}
           {!!r.cannotConclude.length && (
-            <Callout title={t('Lo que no se puede concluir', 'What cannot be concluded')}>
+            <Callout title={t('analysisPage.whatCannotBeConcluded')}>
               <ul style={{ paddingLeft: 18 }}>
                 {r.cannotConclude.map((x) => (
                   <li key={x}>{x}</li>
@@ -348,46 +330,38 @@ function MailTab() {
     return j ? `${j.title} · ${j.company}` : '';
   };
   const kinds: Record<string, string> = {
-    rejection: t('Rechazo', 'Rejection'),
-    interview: t('Entrevista', 'Interview'),
-    assessment: t('Prueba', 'Assessment'),
-    request: t('Solicitud', 'Request'),
-    offer: t('Oferta', 'Offer'),
-    acknowledgement: t('Acuse', 'Acknowledgement'),
-    other: t('Otro', 'Other'),
+    rejection: t('common.rejection'),
+    interview: t('common.interview'),
+    assessment: t('common.assessment'),
+    request: t('common.request'),
+    offer: t('common.offer'),
+    acknowledgement: t('analysisPage.acknowledgement'),
+    other: t('common.other'),
   };
   const apply = async (i: number, e: MailResult['emails'][number], jobId: string) => {
     await api(`/${id}/mail-apply`, 'POST', { jobId, summary: e.summary, action: e.action, reason: e.reason });
     setApplied([...applied, i]);
     reloadJobs();
-    toast(t('Aplicado a la postulación', 'Applied to the application'));
+    toast(t('analysisPage.appliedToTheApplication'));
   };
   return (
     <>
-      <Card title={t('Pegar correos', 'Paste emails')}>
-        <p className="muted">
-          {t(
-            'Pegue uno o varios correos de reclutadores. La IA identifica a qué postulación corresponde cada uno y qué cambia.',
-            'Paste one or more recruiter emails. AI identifies which application each belongs to and what changes.',
-          )}
-        </p>
+      <Card title={t('analysisPage.pasteEmails')}>
+        <p className="muted">{t('analysisPage.pasteOneOrMoreRecruiterEmails')}</p>
         <textarea
           className="input"
           rows={6}
-          aria-label={t('Correos', 'Emails')}
+          aria-label={t('common.emails')}
           value={mails}
           onChange={(e) => setMails(e.target.value)}
-          placeholder={t(
-            'Pegue aquí los correos (pueden ir varios seguidos)',
-            'Paste emails here (several in a row is fine)',
-          )}
+          placeholder={t('analysisPage.pasteEmailsHereSeveralInA')}
         />
         <AiTask<MailResult>
           path={`/${id}`}
           task="mail"
           t={t}
           icon={Mail}
-          label={t('Leer correos', 'Read emails')}
+          label={t('analysisPage.readEmails')}
           body={() => ({ mails })}
           onResult={(x) => {
             setR(x);
@@ -395,20 +369,10 @@ function MailTab() {
           }}
         />
       </Card>
-      <Card
-        title={t(
-          'Buscar en su correo con el conector de Claude (beta)',
-          'Search your inbox with the Claude connector (beta)',
-        )}
-      >
-        <p className="muted small">
-          {t(
-            'Si en Claude tiene conectado Gmail u Outlook, Claude Code puede leer sus correos recientes sobre estas postulaciones. Solo se le permite leer: no envía, no borra ni etiqueta. Se ejecuta con su sesión de Claude Code. No se probó con un correo real.',
-            'If Gmail or Outlook is connected in Claude, Claude Code can read your recent emails about these applications. It is only allowed to read: it does not send, delete or label. It runs with your Claude Code session. Not tested with a real inbox.',
-          )}
-        </p>
+      <Card title={t('analysisPage.searchYourInboxWithTheClaude')}>
+        <p className="muted small">{t('analysisPage.ifGmailOrOutlookIsConnected')}</p>
         <div className="row" style={{ alignItems: 'end' }}>
-          <Field label={t('Últimos días', 'Last days')}>
+          <Field label={t('analysisPage.lastDays')}>
             <select
               className="input"
               style={{ width: 120 }}
@@ -434,12 +398,10 @@ function MailTab() {
         </div>
       </Card>
       {r && (
-        <Card title={t('Correos detectados', 'Detected emails')}>
+        <Card title={t('analysisPage.detectedEmails')}>
           {r.note && <Callout title={r.note} />}
           {!r.emails.length ? (
-            <p className="muted">
-              {t('No se encontraron correos de procesos de selección.', 'No recruiting emails found.')}
-            </p>
+            <p className="muted">{t('analysisPage.noRecruitingEmailsFound')}</p>
           ) : (
             <div className="list">
               {r.emails.map((e, i) => (
@@ -481,10 +443,10 @@ function EmailRow({
   const [jid, setJid] = useState(e.jobId);
   const act =
     e.action === 'advance'
-      ? t('Pasar a la siguiente etapa', 'Move to next step')
+      ? t('analysisPage.moveToNextStep')
       : e.action === 'close'
-        ? `${t('Cerrar como', 'Close as')} ${reasonLabel(e.reason || 'rejected', t).toLowerCase()}`
-        : t('Solo guardar en el historial', 'Just save to history');
+        ? `${t('common.closeAs')} ${reasonLabel(e.reason || 'rejected', t).toLowerCase()}`
+        : t('analysisPage.justSaveToHistory');
   return (
     <div className="stack-sm">
       <div className="row">
@@ -506,11 +468,11 @@ function EmailRow({
         <select
           className="input"
           style={{ width: 'auto', minWidth: 260 }}
-          aria-label={t('Postulación', 'Application')}
+          aria-label={t('analysisPage.application')}
           value={jid}
           onChange={(x) => setJid(x.target.value)}
         >
-          <option value="">{t('— Ninguna —', '— None —')}</option>
+          <option value="">{t('analysisPage.none')}</option>
           {jobs.map((j) => (
             <option key={j.id} value={j.id}>
               {j.title} · {j.company}
@@ -519,7 +481,7 @@ function EmailRow({
         </select>
         {done ? (
           <Badge tone="success" icon={Check}>
-            {t('Aplicado', 'Applied')}
+            {t('analysisPage.applied2')}
           </Badge>
         ) : (
           <Button size="sm" variant="primary" disabled={!jid} onClick={() => onApply(jid)}>
@@ -529,11 +491,7 @@ function EmailRow({
       </div>
       {!e.jobId && (
         <span className="small muted">
-          {t(
-            'No se pudo asociar; elija la postulación si corresponde.',
-            'Could not match; pick the application if it applies.',
-          )}{' '}
-          {name(jid)}
+          {t('analysisPage.couldNotMatchPickTheApplication')} {name(jid)}
         </span>
       )}
     </div>
@@ -563,7 +521,7 @@ function MailConnector({
           try {
             const r = await fetch(`/api/people/${person}/run/mail`, {
               method: 'POST',
-              headers: { 'content-type': 'application/json' },
+              headers: jsonHeaders(),
               body: JSON.stringify({ connector: true, days, provider: 'claude' }),
             });
             const j = await r.json();
@@ -575,7 +533,7 @@ function MailConnector({
           setBusy(false);
         }}
       >
-        {t('Buscar en mi correo', 'Search my inbox')}
+        {t('analysisPage.searchMyInbox')}
       </Button>
       {error && <Callout tone="danger" title={error} />}
     </div>
@@ -606,33 +564,28 @@ function Offers() {
     await load();
   };
   const crit: Record<string, string> = {
-    salary: t('Salario', 'Salary'),
-    benefits: t('Beneficios', 'Benefits'),
-    growth: t('Crecimiento', 'Growth'),
-    mode: t('Modalidad', 'Work mode'),
-    team: t('Equipo y cultura', 'Team and culture'),
-    stability: t('Estabilidad', 'Stability'),
+    salary: t('common.salary'),
+    benefits: t('analysisPage.benefits'),
+    growth: t('analysisPage.growth'),
+    mode: t('common.workMode'),
+    team: t('analysisPage.teamAndCulture'),
+    stability: t('analysisPage.stability'),
   };
   if (list === null) return <Skeleton h={200} />;
   const free = candidates.filter((c) => !list.some((x) => x.id === c.id));
   return (
     <>
-      <Card title={t('Comparar ofertas', 'Compare offers')}>
-        <p className="muted">
-          {t(
-            'Anote cada oferta y califique lo que a usted le importa (0 a 5). La comparación es suya; la IA solo ayuda a ver pros, contras y qué preguntar.',
-            'Write down each offer and rate what matters to you (0 to 5). The comparison is yours; AI only helps see pros, cons and what to ask.',
-          )}
-        </p>
+      <Card title={t('analysisPage.compareOffers')}>
+        <p className="muted">{t('analysisPage.writeDownEachOfferAndRate')}</p>
         <div className="row">
           <select
             className="input"
             style={{ width: 'auto', minWidth: 280 }}
-            aria-label={t('Postulación con oferta', 'Application with offer')}
+            aria-label={t('analysisPage.applicationWithOffer')}
             value={pick}
             onChange={(e) => setPick(e.target.value)}
           >
-            <option value="">{t('Agregar una oferta de…', 'Add an offer from…')}</option>
+            <option value="">{t('analysisPage.addAnOfferFrom')}</option>
             {free.map((j) => (
               <option key={j.id} value={j.id}>
                 {j.title} · {j.company}
@@ -640,13 +593,13 @@ function Offers() {
             ))}
           </select>
           <Button disabled={!pick} onClick={add}>
-            {t('Agregar', 'Add')}
+            {t('common.add')}
           </Button>
         </div>
       </Card>
       {!list.length ? (
-        <Empty icon={Scale} title={t('Sin ofertas para comparar', 'No offers to compare')}>
-          {t('Cuando reciba una oferta, agréguela aquí.', 'When you get an offer, add it here.')}
+        <Empty icon={Scale} title={t('analysisPage.noOffersToCompare')}>
+          {t('analysisPage.whenYouGetAnOfferAdd')}
         </Empty>
       ) : (
         <>
@@ -667,7 +620,7 @@ function Offers() {
                 icon={Scale}
                 variant="secondary"
                 refine={!!ai}
-                label={t('Comparar con IA', 'Compare with AI')}
+                label={t('analysisPage.compareWithAi')}
                 onResult={setAi}
               />
               {ai && (
@@ -687,7 +640,7 @@ function Offers() {
                     </div>
                   ))}
                   {!!ai.questions.length && (
-                    <Callout title={t('Preguntar antes de decidir', 'Ask before deciding')}>
+                    <Callout title={t('analysisPage.askBeforeDeciding')}>
                       <ul style={{ paddingLeft: 18 }}>
                         {ai.questions.map((x) => (
                           <li key={x}>{x}</li>
@@ -705,6 +658,8 @@ function Offers() {
   );
 }
 function OfferCard({ person, j, crit, t }: { person: string; j: JobI; crit: Record<string, string>; t: T }) {
+  const { d, lang } = usePerson(),
+    { byId } = useMarkets();
   const [iv, setIv] = useState(() => Interview.parse(j.interview ?? {})),
     o = iv.offerDetails ?? OfferDetails.parse({});
   const save = useAutosave(iv, (v) => api(`/${person}/jobs/${j.id}/interview`, 'PUT', v));
@@ -722,7 +677,7 @@ function OfferCard({ person, j, crit, t }: { person: string; j: JobI; crit: Reco
     >
       <p className="small muted">{j.meta.title}</p>
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
-        <Field label={t('Salario', 'Salary')}>
+        <Field label={t('common.salary')}>
           <input
             className="input"
             inputMode="numeric"
@@ -734,51 +689,51 @@ function OfferCard({ person, j, crit, t }: { person: string; j: JobI; crit: Reco
             }
           />
         </Field>
-        <Field label={t('Moneda', 'Currency')}>
-          <select
-            className="input"
-            value={o.currency}
-            onChange={(e) => set({ currency: e.target.value as 'CRC' })}
-          >
-            <option>CRC</option>
-            <option>USD</option>
-            <option>EUR</option>
+        <Field label={t('common.currency')}>
+          <select className="input" value={o.currency} onChange={(e) => set({ currency: e.target.value })}>
+            {currencyOptions(lang, [o.currency, ...d.config.markets.map((m) => byId(m)?.currency ?? '')]).map(
+              ([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ),
+            )}
           </select>
         </Field>
-        <Field label={t('Período', 'Period')}>
+        <Field label={t('common.period')}>
           <select
             className="input"
             value={o.period}
             onChange={(e) => set({ period: e.target.value as 'month' })}
           >
-            <option value="month">{t('Mensual', 'Monthly')}</option>
-            <option value="year">{t('Anual', 'Yearly')}</option>
+            <option value="month">{t('common.monthly')}</option>
+            <option value="year">{t('common.yearly')}</option>
           </select>
         </Field>
       </div>
-      <Field label={t('Bonos y beneficios', 'Bonuses and benefits')}>
+      <Field label={t('analysisPage.bonusesAndBenefits')}>
         <textarea
           className="input"
           rows={2}
           value={o.benefits}
           onChange={(e) => set({ benefits: e.target.value })}
-          placeholder={t('Aguinaldo, seguro, asociación solidarista, acciones…', 'Bonus, insurance, equity…')}
+          placeholder={t('analysisPage.bonusInsuranceEquity')}
         />
       </Field>
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-        <Field label={t('Modalidad', 'Work mode')}>
+        <Field label={t('common.workMode')}>
           <select
             className="input"
             value={o.mode}
             onChange={(e) => set({ mode: e.target.value as 'remote' })}
           >
             <option value="">—</option>
-            <option value="remote">{t('Remoto', 'Remote')}</option>
-            <option value="hybrid">{t('Híbrido', 'Hybrid')}</option>
-            <option value="onsite">{t('Presencial', 'On-site')}</option>
+            <option value="remote">{t('common.remote')}</option>
+            <option value="hybrid">{t('common.hybrid')}</option>
+            <option value="onsite">{t('common.onSite')}</option>
           </select>
         </Field>
-        <Field label={t('Responder antes de', 'Answer by')}>
+        <Field label={t('analysisPage.answerBy')}>
           <input
             className="input"
             type="date"
@@ -807,11 +762,11 @@ function OfferCard({ person, j, crit, t }: { person: string; j: JobI; crit: Reco
       </div>
       <p className="small">
         <b>
-          {t('Su promedio', 'Your average')}: {avg ? avg.toFixed(1) : '—'}
+          {t('analysisPage.yourAverage')}: {avg ? avg.toFixed(1) : '—'}
         </b>{' '}
-        <span className="muted">· {t('de lo que calificó', 'of what you rated')}</span>
+        <span className="muted">· {t('analysisPage.ofWhatYouRated')}</span>
       </p>
-      <Field label={t('Notas', 'Notes')}>
+      <Field label={t('common.notes')}>
         <textarea
           className="input"
           rows={2}

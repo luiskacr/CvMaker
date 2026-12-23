@@ -1,0 +1,132 @@
+{
+  "id": "ca",
+  "name": {
+    "en": "Canada",
+    "es": "Canadá"
+  },
+  "place": "Canada",
+  "country": "CA",
+  "currency": "CAD",
+  "paper": "Letter",
+  "sites": [
+    {
+      "name": "Job Bank",
+      "url": "https://www.jobbank.gc.ca",
+      "kind": "gov",
+      "note": {
+        "en": "National government service.",
+        "es": "Servicio nacional del gobierno."
+      }
+    },
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    },
+    {
+      "name": "Indeed",
+      "url": "https://ca.indeed.com",
+      "kind": "general",
+      "note": {
+        "en": "Large job aggregator.",
+        "es": "Agregador grande de vacantes."
+      }
+    },
+    {
+      "name": "Wellfound",
+      "url": "https://wellfound.com/jobs",
+      "kind": "startup",
+      "note": {
+        "en": "US and Canada startups.",
+        "es": "Startups de EE. UU. y Canadá."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01",
+      "weekend": "next"
+    },
+    {
+      "name": {
+        "en": "Good Friday",
+        "es": "Viernes Santo"
+      },
+      "easter": -2
+    },
+    {
+      "name": {
+        "en": "Victoria Day",
+        "es": "Día de Victoria"
+      },
+      "month": 5,
+      "weekday": 1,
+      "before": 25
+    },
+    {
+      "name": {
+        "en": "Canada Day",
+        "es": "Día de Canadá"
+      },
+      "date": "07-01",
+      "weekend": "next"
+    },
+    {
+      "name": {
+        "en": "Labour Day",
+        "es": "Día del Trabajo"
+      },
+      "month": 9,
+      "weekday": 1,
+      "nth": 1
+    },
+    {
+      "name": {
+        "en": "National Day for Truth and Reconciliation",
+        "es": "Día Nacional por la Verdad y la Reconciliación"
+      },
+      "date": "09-30"
+    },
+    {
+      "name": {
+        "en": "Thanksgiving",
+        "es": "Día de Acción de Gracias"
+      },
+      "month": 10,
+      "weekday": 1,
+      "nth": 2
+    },
+    {
+      "name": {
+        "en": "Remembrance Day",
+        "es": "Día del Recuerdo"
+      },
+      "date": "11-11"
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25",
+      "weekend": "next"
+    },
+    {
+      "name": {
+        "en": "Boxing Day",
+        "es": "Boxing Day"
+      },
+      "date": "12-26",
+      "weekend": "next"
+    }
+  ]
+}

@@ -3,10 +3,11 @@ import { Bot, Check, Clock, ExternalLink, Inbox, Settings, X } from 'lucide-reac
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import type { InboxItem } from '../../lib/schema.ts';
+import type { InboxItem } from '../../core/schema.ts';
 import { api } from '../api.ts';
 import { Badge, Button, Callout, Empty, Fold, PageHeader, Segmented, Skeleton, useToast } from '../kit.tsx';
-import { fmtDate, usePerson } from '../shell.tsx';
+import { usePerson } from '../shell.tsx';
+import { fmtDate } from '../format.ts';
 
 type View = 'new' | 'later' | 'done';
 export function InboxPage() {
@@ -33,7 +34,7 @@ export function InboxPage() {
       reloadInbox();
       if (action === 'accept') {
         reloadJobs();
-        toast(t('Agregada a Vacantes', 'Added to Jobs'));
+        toast(t('inboxPage.addedToJobs'));
         router.push(`/p/${id}/jobs/${r.jobId}`);
       }
     } catch (e) {
@@ -50,26 +51,20 @@ export function InboxPage() {
     ).length;
   return (
     <div className="page">
-      <PageHeader
-        title={t('Bandeja', 'Inbox')}
-        description={t(
-          'Vacantes que le propusieron sus agentes. Usted decide cuáles entran a Vacantes.',
-          'Jobs proposed by your agents. You decide which ones go into Jobs.',
-        )}
-      >
+      <PageHeader title={t('common.inbox')} description={t('inboxPage.jobsProposedByYourAgentsYou')}>
         <Link className="btn ghost" href={`/p/${id}/settings#agentes`}>
           <Settings aria-hidden />
-          {t('Conectar agentes', 'Connect agents')}
+          {t('common.connectAgents')}
         </Link>
       </PageHeader>
       <Segmented
-        label={t('Filtrar', 'Filter')}
+        label={t('inboxPage.filter')}
         value={view}
         onChange={setView}
         items={[
-          ['new', `${t('Nuevas', 'New')} ${count('new')}`, Inbox],
-          ['later', `${t('Después', 'Later')} ${count('later')}`, Clock],
-          ['done', `${t('Resueltas', 'Done')} ${count('done')}`, Check],
+          ['new', `${t('inboxPage.new')} ${count('new')}`, Inbox],
+          ['later', `${t('inboxPage.later')} ${count('later')}`, Clock],
+          ['done', `${t('inboxPage.done')} ${count('done')}`, Check],
         ]}
       />
       {error && <Callout tone="danger" title={error} />}
@@ -78,23 +73,16 @@ export function InboxPage() {
       ) : !list.length ? (
         <Empty
           icon={Bot}
-          title={
-            view === 'new'
-              ? t('No hay propuestas nuevas', 'No new proposals')
-              : t('Nada por aquí', 'Nothing here')
-          }
+          title={view === 'new' ? t('inboxPage.noNewProposals') : t('inboxPage.nothingHere')}
           action={
             view === 'new' && !items.length ? (
               <Link className="btn primary" href={`/p/${id}/settings#agentes`}>
-                {t('Conectar un agente', 'Connect an agent')}
+                {t('inboxPage.connectAnAgent')}
               </Link>
             ) : undefined
           }
         >
-          {t(
-            'Un agente (Claude Code, Codex u otro) puede buscar vacantes y enviarlas aquí. No puede ver su perfil ni postular por usted.',
-            'An agent (Claude Code, Codex or another) can find jobs and send them here. It cannot see your profile or apply for you.',
-          )}
+          {t('inboxPage.anAgentClaudeCodeCodexOr')}
         </Empty>
       ) : (
         <div className="stack-sm">
@@ -105,8 +93,8 @@ export function InboxPage() {
                   <h2>{i.title}</h2>
                   <span className="muted">{[i.company, i.location].filter(Boolean).join(' · ')}</span>
                 </div>
-                {i.status === 'accepted' && <Badge tone="success">{t('Agregada', 'Added')}</Badge>}
-                {i.status === 'dismissed' && <Badge>{t('Descartada', 'Dismissed')}</Badge>}
+                {i.status === 'accepted' && <Badge tone="success">{t('inboxPage.added')}</Badge>}
+                {i.status === 'dismissed' && <Badge>{t('inboxPage.dismissed')}</Badge>}
               </div>
               <p className="small muted">
                 <Bot size={12} aria-hidden /> {i.agent} · {fmtDate(i.receivedAt, lang)}
@@ -116,30 +104,28 @@ export function InboxPage() {
                   tone="warning"
                   title={
                     i.duplicateOf.startsWith('job:')
-                      ? t('Parece una vacante que ya guardó', 'Looks like a job you already saved')
-                      : t('Parece repetida en la bandeja', 'Looks repeated in the inbox')
+                      ? t('inboxPage.looksLikeAJobYouAlready')
+                      : t('inboxPage.looksRepeatedInTheInbox')
                   }
                 >
                   {i.duplicateOf.startsWith('job:') && (
-                    <Link href={`/p/${id}/jobs/${i.duplicateOf.slice(4)}`}>
-                      {t('Ver la vacante', 'View the job')}
-                    </Link>
+                    <Link href={`/p/${id}/jobs/${i.duplicateOf.slice(4)}`}>{t('inboxPage.viewTheJob')}</Link>
                   )}
                 </Callout>
               )}
               {i.note && (
                 <p>
-                  <span className="small muted">{t('Por qué se la propone', 'Why it was proposed')}: </span>
+                  <span className="small muted">{t('inboxPage.whyItWasProposed')}: </span>
                   {i.note}
                 </p>
               )}
-              <Fold summary={<span className="grow">{t('Texto de la vacante', 'Job description')}</span>}>
+              <Fold summary={<span className="grow">{t('common.jobDescription')}</span>}>
                 <div style={{ whiteSpace: 'pre-wrap', maxHeight: 360, overflow: 'auto' }}>{i.text}</div>
               </Fold>
               <div className="row">
                 {i.status === 'accepted' ? (
                   <Link className="btn secondary" href={`/p/${id}/jobs/${i.jobId}`}>
-                    {t('Abrir vacante', 'Open job')}
+                    {t('inboxPage.openJob')}
                   </Link>
                 ) : (
                   <>
@@ -149,20 +135,20 @@ export function InboxPage() {
                       loading={busy === i.id}
                       onClick={() => act(i, 'accept')}
                     >
-                      {t('Me interesa', 'Interested')}
+                      {t('inboxPage.interested')}
                     </Button>
                     {i.status !== 'later' && (
                       <Button icon={Clock} disabled={!!busy} onClick={() => act(i, 'later')}>
-                        {t('Después', 'Later')}
+                        {t('inboxPage.later')}
                       </Button>
                     )}
                     {i.status === 'dismissed' ? (
                       <Button variant="ghost" disabled={!!busy} onClick={() => act(i, 'new')}>
-                        {t('Recuperar', 'Restore')}
+                        {t('inboxPage.restore')}
                       </Button>
                     ) : (
                       <Button variant="ghost" icon={X} disabled={!!busy} onClick={() => act(i, 'dismissed')}>
-                        {t('Descartar', 'Dismiss')}
+                        {t('inboxPage.dismiss')}
                       </Button>
                     )}
                   </>
@@ -170,7 +156,7 @@ export function InboxPage() {
                 {i.url && (
                   <a className="btn ghost" href={i.url} target="_blank" rel="noreferrer">
                     <ExternalLink aria-hidden />
-                    {t('Ver anuncio', 'View post')}
+                    {t('inboxPage.viewPost')}
                   </a>
                 )}
               </div>

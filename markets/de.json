@@ -1,0 +1,116 @@
+{
+  "id": "de",
+  "name": {
+    "en": "Germany",
+    "es": "Alemania"
+  },
+  "place": "Deutschland",
+  "country": "DE",
+  "currency": "EUR",
+  "paper": "A4",
+  "cvTemplate": "europe",
+  "sites": [
+    {
+      "name": "StepStone",
+      "url": "https://www.stepstone.de",
+      "kind": "general",
+      "note": {
+        "en": "Most used in Germany.",
+        "es": "La más usada en Alemania."
+      }
+    },
+    {
+      "name": "WeAreDevelopers",
+      "url": "https://www.wearedevelopers.com/jobs",
+      "kind": "tech",
+      "note": {
+        "en": "Tech in Germany and Europe.",
+        "es": "Tecnología en Alemania y Europa."
+      }
+    },
+    {
+      "name": "XING",
+      "url": "https://www.xing.com/jobs",
+      "kind": "general",
+      "note": {
+        "en": "Professional network for DACH.",
+        "es": "Red profesional de Alemania, Austria y Suiza."
+      }
+    },
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01"
+    },
+    {
+      "name": {
+        "en": "Good Friday",
+        "es": "Viernes Santo"
+      },
+      "easter": -2
+    },
+    {
+      "name": {
+        "en": "Easter Monday",
+        "es": "Lunes de Pascua"
+      },
+      "easter": 1
+    },
+    {
+      "name": {
+        "en": "Labour Day",
+        "es": "Día del Trabajo"
+      },
+      "date": "05-01"
+    },
+    {
+      "name": {
+        "en": "Ascension Day",
+        "es": "Ascensión"
+      },
+      "easter": 39
+    },
+    {
+      "name": {
+        "en": "Whit Monday",
+        "es": "Lunes de Pentecostés"
+      },
+      "easter": 50
+    },
+    {
+      "name": {
+        "en": "German Unity Day",
+        "es": "Día de la Unidad Alemana"
+      },
+      "date": "10-03"
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25"
+    },
+    {
+      "name": {
+        "en": "St. Stephen's Day",
+        "es": "San Esteban"
+      },
+      "date": "12-26"
+    }
+  ]
+}

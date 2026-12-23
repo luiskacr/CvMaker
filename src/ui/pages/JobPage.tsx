@@ -1,4 +1,5 @@
 'use client';
+import { languageInfo, LANGUAGES } from '../../core/i18n.ts';
 import {
   Archive,
   ArrowLeft,
@@ -15,6 +16,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { useAiMode } from '../ai.tsx';
 import { Chat } from '../Chat.tsx';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -29,7 +31,7 @@ import {
   type JobMeta,
   type JobResult,
   type MessagesResult,
-} from '../../lib/schema.ts';
+} from '../../core/schema.ts';
 import { AiTask } from '../AiTask.tsx';
 import { api, type T } from '../api.ts';
 import { Editor } from '../Editor.tsx';
@@ -49,7 +51,8 @@ import {
   useAutosave,
   useConfirm,
 } from '../kit.tsx';
-import { SaveState, stageLabel, stageTone, usePerson } from '../shell.tsx';
+import { SaveState, usePerson } from '../shell.tsx';
+import { languageLabel, stageLabel, stageTone, say } from '../format.ts';
 import { InterviewTab } from './InterviewTab.tsx';
 import { Track } from './Track.tsx';
 import { statusParts } from './JobsPage.tsx';
@@ -69,7 +72,7 @@ type Job = {
 type Tab = 'fit' | 'cv' | 'messages' | 'track' | 'interview' | 'assistant' | 'job';
 
 export function JobPage({ job: jid }: { job: string }) {
-  const { id, t, reloadJobs } = usePerson(),
+  const { id, t, lang, reloadJobs } = usePerson(),
     router = useRouter();
   const [job, setJob] = useState<Job | null>(null),
     [error, setError] = useState(''),
@@ -98,7 +101,7 @@ export function JobPage({ job: jid }: { job: string }) {
     return (
       <div className="page">
         <Callout tone="danger" title={error} />
-        <Link href={`/p/${id}/jobs`}>← {t('Vacantes', 'Jobs')}</Link>
+        <Link href={`/p/${id}/jobs`}>← {t('common.jobs')}</Link>
       </div>
     );
   if (!job)
@@ -109,7 +112,7 @@ export function JobPage({ job: jid }: { job: string }) {
       </div>
     );
   const reqs = new Map(job.analysis?.requirements.map((r) => [r.id, r.text]));
-  // Cancelar no borra: queda como historia, con motivo, y se puede reabrir.
+  // Cancelling does not delete: it stays in the history, with a reason, and can be reopened.
   const setClosed = async (closed: Application['closed']) => {
     const a = job.application ?? AppSchema.parse({}),
       at = new Date().toISOString();
@@ -123,8 +126,8 @@ export function JobPage({ job: jid }: { job: string }) {
           at,
           type: closed ? ('closed' as const) : ('reopened' as const),
           text: closed
-            ? `${t('Cancelada', 'Cancelled')}${closed.note ? `: ${closed.note}` : ''}`
-            : t('Vacante reabierta', 'Job reopened'),
+            ? `${t('common.cancelled')}${closed.note ? `: ${closed.note}` : ''}`
+            : t('common.jobReopened'),
         },
       ],
     };
@@ -140,30 +143,27 @@ export function JobPage({ job: jid }: { job: string }) {
     <Dialog
       open={cancelling}
       onClose={() => setCancelling(false)}
-      title={t('Cancelar vacante', 'Cancel job')}
-      description={t(
-        'No se borra: queda en Vacantes como Cancelada, con su historial, y la puede reabrir. Para borrarla use Eliminar.',
-        'It is not deleted: it stays in Jobs as Cancelled, with its history, and you can reopen it. To remove it, use Delete.',
-      )}
+      title={t('jobPage.cancelJob')}
+      description={t('jobPage.itIsNotDeletedItStays')}
       footer={
         <>
-          <Button onClick={() => setCancelling(false)}>{t('Volver', 'Back')}</Button>
+          <Button onClick={() => setCancelling(false)}>{t('jobPage.back')}</Button>
           <Button
             variant="primary"
             icon={Archive}
             onClick={() => setClosed({ reason: 'cancelled', at: new Date().toISOString(), note: why.trim() })}
           >
-            {t('Cancelar vacante', 'Cancel job')}
+            {t('jobPage.cancelJob')}
           </Button>
         </>
       }
     >
-      <Field label={t('Motivo (opcional)', 'Reason (optional)')}>
+      <Field label={t('jobPage.reasonOptional')}>
         <input
           className="input"
           value={why}
           onChange={(e) => setWhy(e.target.value)}
-          placeholder={t('Ej.: no me interesó el salario', 'E.g.: salary did not fit')}
+          placeholder={t('jobPage.eGSalaryDidNotFit')}
         />
       </Field>
     </Dialog>
@@ -171,13 +171,10 @@ export function JobPage({ job: jid }: { job: string }) {
   const remove = async () => {
     if (
       await ask({
-        title: t('Eliminar vacante', 'Delete job'),
-        body: t(
-          `Se moverá "${job.meta.title}" a la papelera de la persona (carpeta trash).`,
-          `"${job.meta.title}" will be moved to this person's trash folder.`,
-        ),
-        ok: t('Eliminar', 'Delete'),
-        cancel: t('Cancelar', 'Cancel'),
+        title: t('jobPage.deleteJob'),
+        body: t('jobPage.willBeMovedToThisPerson', { title: job.meta.title }),
+        ok: t('common.delete'),
+        cancel: t('common.cancel'),
       })
     ) {
       await api(base, 'DELETE');
@@ -189,12 +186,12 @@ export function JobPage({ job: jid }: { job: string }) {
     <div style={{ padding: wide ? '20px 32px 0' : 0, display: 'grid', gap: 12 }}>
       <Link href={`/p/${id}/jobs`} className="muted small row" style={{ textDecoration: 'none', gap: 4 }}>
         <ArrowLeft size={14} aria-hidden />
-        {t('Vacantes', 'Jobs')}
+        {t('common.jobs')}
       </Link>
       <div className="ph">
         <div>
           <div className="row">
-            <h1>{job.meta.title || t('Vacante sin título', 'Untitled job')}</h1>
+            <h1>{job.meta.title || t('jobPage.untitledJob')}</h1>
             <Badge tone={stageTone(stage(job.application))}>{stageLabel(stage(job.application), t)}</Badge>
           </div>
           <p>{[job.meta.company, job.analysis?.location].filter(Boolean).join(' · ')}</p>
@@ -203,35 +200,35 @@ export function JobPage({ job: jid }: { job: string }) {
           {job.meta.url && (
             <a className="btn secondary" href={job.meta.url} target="_blank" rel="noreferrer">
               <ExternalLink aria-hidden />
-              {t('Ver vacante', 'View job')}
+              {t('jobPage.viewJob')}
             </a>
           )}
           {isClosed ? (
             <Button icon={RotateCcw} onClick={() => setClosed(null)}>
-              {t('Reabrir', 'Reopen')}
+              {t('common.reopen')}
             </Button>
           ) : (
             <Button icon={Archive} onClick={() => setCancelling(true)}>
-              {t('Cancelar vacante', 'Cancel job')}
+              {t('jobPage.cancelJob')}
             </Button>
           )}
           <Button variant="danger" icon={Trash2} onClick={remove}>
-            {t('Eliminar', 'Delete')}
+            {t('common.delete')}
           </Button>
         </div>
       </div>
       <Tabs
-        label={t('Secciones de la vacante', 'Job sections')}
+        label={t('jobPage.jobSections')}
         value={tab}
         onChange={setTab}
         items={[
-          ['fit', t('Encaje', 'Fit'), Gauge],
-          ['cv', t('CV adaptado', 'Tailored CV'), FileText],
-          ['messages', t('Mensajes', 'Messages'), Mail],
-          ['track', t('Seguimiento', 'Tracking'), ListChecks],
-          ['interview', t('Entrevista', 'Interview'), MessagesSquare],
-          ['assistant', t('Asistente', 'Assistant'), Bot],
-          ['job', t('Vacante', 'Job post'), ScrollText],
+          ['fit', t('jobPage.fit'), Gauge],
+          ['cv', t('jobPage.tailoredCv'), FileText],
+          ['messages', t('jobPage.messages'), Mail],
+          ['track', t('jobPage.tracking'), ListChecks],
+          ['interview', t('common.interview'), MessagesSquare],
+          ['assistant', t('common.assistant'), Bot],
+          ['job', t('jobPage.jobPost'), ScrollText],
         ]}
       />
     </div>
@@ -250,7 +247,7 @@ export function JobPage({ job: jid }: { job: string }) {
             requirements={reqs}
             onSaved={keepCv}
             onRebuild={() => setJob({ ...job, cv: null })}
-            rebuildLabel={t('Empezar de nuevo', 'Start over')}
+            rebuildLabel={t('jobPage.startOver')}
           />
         </div>
         <div className="row" style={{ position: 'fixed', bottom: 16, left: 260, zIndex: 20 }}>
@@ -258,14 +255,14 @@ export function JobPage({ job: jid }: { job: string }) {
             icon={Library}
             onClick={async () => {
               const r = await api<{ id: string }>(`/${id}/docs`, 'POST', {
-                name: `${job.cv!.language === 'en' ? 'CV_EN' : 'CV'}_to_${(job.meta.company || job.meta.title).replace(/\s+/g, '_')}`,
+                name: `CV_${job.cv!.language.toUpperCase()}_to_${(job.meta.company || job.meta.title).replace(/\s+/g, '_')}`,
                 kind: 'cv',
                 from: `job:${jid}`,
               });
               router.push(`/p/${id}/cv/${r.id}`);
             }}
           >
-            {t('Guardar en la biblioteca', 'Save to library')}
+            {t('jobPage.saveToLibrary')}
           </Button>
         </div>
         {confirmNode}
@@ -295,6 +292,7 @@ export function JobPage({ job: jid }: { job: string }) {
             }
             reload={reloadJobs}
             goCv={() => setTab('cv')}
+            goTab={setTab}
           />
         )}
         {tab === 'cv' && (
@@ -329,7 +327,7 @@ export function JobPage({ job: jid }: { job: string }) {
         )}
         {tab === 'interview' && (
           <InterviewTab
-            language={job.analysis?.language ?? 'es'}
+            language={job.analysis?.language ?? lang}
             base={base}
             initial={job.interview}
             stepName={job.application?.steps[job.application.current]?.name ?? ''}
@@ -341,18 +339,12 @@ export function JobPage({ job: jid }: { job: string }) {
             person={id}
             scope={`job-${jid}`}
             t={t}
-            intro={t('Asistente de esta vacante', 'Assistant for this job')}
+            intro={t('jobPage.assistantForThisJob')}
             starters={[
-              t(
-                '¿Qué tan bien encajo y qué debería resaltar?',
-                'How well do I fit and what should I highlight?',
-              ),
-              t('¿Qué hago ahora con esta postulación?', 'What should I do now with this application?'),
-              t(
-                '¿Qué me podrían preguntar en la próxima entrevista?',
-                'What might they ask in the next interview?',
-              ),
-              t('Ayúdeme a responder el último correo.', 'Help me reply to the last email.'),
+              t('jobPage.howWellDoIFitAnd'),
+              t('jobPage.whatShouldIDoNowWith'),
+              t('jobPage.whatMightTheyAskInThe'),
+              t('jobPage.helpMeReplyToTheLast'),
             ]}
           />
         )}
@@ -371,6 +363,7 @@ function Fit({
   onJob,
   reload,
   goCv,
+  goTab,
 }: {
   job: Job;
   base: string;
@@ -378,9 +371,11 @@ function Fit({
   onJob: (a: JobResult, i: Issue[]) => void;
   reload: () => void;
   goCv: () => void;
+  goTab: (tab: Tab) => void;
 }) {
-  const { d } = usePerson(),
+  const { d, lang } = usePerson(),
     a = job.analysis;
+  const [aiMode] = useAiMode();
   const ev = useMemo(() => {
     const m = new Map<string, string>();
     d.profile.experience.forEach((x) => {
@@ -405,7 +400,7 @@ function Fit({
       refine={!!a}
       icon={Search}
       variant={a ? 'secondary' : 'primary'}
-      label={a ? t('Analizar de nuevo', 'Analyze again') : t('Analizar vacante', 'Analyze job')}
+      label={a ? t('common.analyzeAgain') : t('jobPage.analyzeJob')}
       onResult={(r) => {
         onJob(r.analysis, r.issues);
         reload();
@@ -416,20 +411,30 @@ function Fit({
     return (
       <Empty
         icon={Gauge}
-        title={t('¿Encaja con usted?', 'Is it a fit?')}
-        action={<div style={{ justifySelf: 'stretch', textAlign: 'left' }}>{task}</div>}
+        title={t('jobPage.isItAFit')}
+        action={
+          aiMode === 'off' ? (
+            <div className="row" style={{ justifyContent: 'center' }}>
+              <Button icon={FileText} onClick={() => goTab('job')}>
+                {t('jobPage.readPosting')}
+              </Button>
+              <Button variant="primary" icon={ListChecks} onClick={() => goTab('track')}>
+                {t('jobPage.logApplication')}
+              </Button>
+            </div>
+          ) : (
+            <div style={{ justifySelf: 'stretch', textAlign: 'left' }}>{task}</div>
+          )
+        }
       >
-        {t(
-          'La IA separa los requisitos y los compara con su perfil, con evidencia.',
-          'AI separates the requirements and compares them with your profile, with evidence.',
-        )}
+        {aiMode === 'off' ? t('jobPage.fitWithoutAi') : t('jobPage.aiSeparatesTheRequirementsAndCompares')}
       </Empty>
     );
   const label = {
-    meets: t('Con evidencia', 'Evidence'),
-    partial: t('Parcial', 'Partial'),
-    missing: t('No aparece en su perfil', 'Not found in your profile'),
-    unknown: t('Por confirmar', 'To confirm'),
+    meets: t('common.evidence'),
+    partial: t('common.partial'),
+    missing: t('jobPage.notFoundInYourProfile'),
+    unknown: t('common.toConfirm'),
   };
   const count = (k: 'essential' | 'nice') =>
     Object.fromEntries(
@@ -440,9 +445,9 @@ function Fit({
     ) as Record<'meets' | 'partial' | 'missing' | 'unknown', number>;
   const tone = { apply: 'success', referral: 'info', skip: 'danger' } as const;
   const title = {
-    apply: t('Recomendación: aplicar', 'Recommendation: apply'),
-    referral: t('Recomendación: buscar un referido', 'Recommendation: find a referral'),
-    skip: t('Recomendación: no aplicar', 'Recommendation: skip'),
+    apply: t('jobPage.recommendationApply'),
+    referral: t('jobPage.recommendationFindAReferral'),
+    skip: t('jobPage.recommendationSkip'),
   };
   const group = (k: 'essential' | 'nice', name: string) => {
     const list = a.requirements.filter((r) => r.kind === k);
@@ -478,35 +483,29 @@ function Fit({
         {a.decision.why}
       </Callout>
       {a.remote.fitsMarket === 'no' && (
-        <Callout
-          tone="danger"
-          title={t(
-            'Quizá no pueda aplicar desde su ubicación',
-            'You may not be able to apply from your location',
-          )}
-        >
+        <Callout tone="danger" title={t('jobPage.youMayNotBeAbleTo')}>
           {a.remote.regions}
         </Callout>
       )}
       {job.issues.map((i) => (
-        <Callout key={i.es} tone="warning" title={t(i.es, i.en)} />
+        <Callout key={JSON.stringify(i)} tone="warning" title={say(t, i)} />
       ))}
       {a.summary && <p>{a.summary}</p>}
       <div className="grid">
         {(
           [
             [
-              t('Modalidad', 'Work mode'),
+              t('common.workMode'),
               {
-                onsite: t('Presencial', 'On-site'),
-                hybrid: t('Híbrido', 'Hybrid'),
-                remote: t('Remoto', 'Remote'),
-                unknown: t('No se indica', 'Not stated'),
+                onsite: t('common.onSite'),
+                hybrid: t('common.hybrid'),
+                remote: t('common.remote'),
+                unknown: t('jobPage.notStated'),
               }[a.remote.mode] + (a.remote.regions ? ` · ${a.remote.regions}` : ''),
             ],
-            [t('Nivel', 'Level'), a.seniority || '—'],
-            [t('Salario', 'Salary'), a.salary || t('No se indica', 'Not stated')],
-            [t('Idioma', 'Language'), a.language === 'es' ? 'Español' : 'English'],
+            [t('common.level'), a.seniority || '—'],
+            [t('common.salary'), a.salary || t('jobPage.notStated')],
+            [t('common.language'), languageLabel(a.language, lang)],
           ] as const
         ).map(([l, v]) => (
           <div className="card stack-sm" style={{ padding: 14, gap: 2 }} key={l}>
@@ -515,22 +514,12 @@ function Fit({
           </div>
         ))}
       </div>
-      {group('essential', t('Requisitos esenciales', 'Must-have requirements'))}
-      {group('nice', t('Deseables', 'Nice to have'))}
-      <p className="muted small">
-        {t(
-          '"No aparece" significa que no está en su perfil, no que usted no lo sepa. Si lo tiene, agréguelo al perfil y analice de nuevo.',
-          '"Not found" means it is not in your profile, not that you lack it. If you have it, add it to your profile and analyze again.',
-        )}
-      </p>
+      {group('essential', t('common.mustHaveRequirements'))}
+      {group('nice', t('jobPage.niceToHave'))}
+      <p className="muted small">{t('jobPage.notFoundMeansItIsNot')}</p>
       {!!a.keywords.length && (
-        <Card title={t('Palabras clave', 'Keywords')}>
-          <p className="muted small">
-            {t(
-              'Úselas en su CV solo si las respalda su experiencia.',
-              'Use them in your CV only if your experience backs them.',
-            )}
-          </p>
+        <Card title={t('common.keywords')}>
+          <p className="muted small">{t('jobPage.useThemInYourCvOnly')}</p>
           <div className="chips">
             {a.keywords.map((k) => (
               <Badge key={k.term} tone={k.found ? 'success' : ''}>
@@ -542,13 +531,8 @@ function Fit({
         </Card>
       )}
       {!!a.knockouts.length && (
-        <Card title={t('Preguntas excluyentes probables', 'Likely screening questions')}>
-          <p className="muted small">
-            {t(
-              'Si lo rechazan muy rápido, suele ser por una de estas. Responda siempre la verdad.',
-              'Very fast rejections usually come from one of these. Always answer truthfully.',
-            )}
-          </p>
+        <Card title={t('jobPage.likelyScreeningQuestions')}>
+          <p className="muted small">{t('jobPage.veryFastRejectionsUsuallyComeFrom')}</p>
           <ul style={{ paddingLeft: 18 }}>
             {a.knockouts.map((k) => (
               <li key={k}>{k}</li>
@@ -559,11 +543,11 @@ function Fit({
       <Card>
         <div className="row between">
           <div>
-            <h2>{t('Siguiente paso', 'Next step')}</h2>
-            <p className="muted">{t('Adapte su CV a esta vacante.', 'Tailor your CV to this job.')}</p>
+            <h2>{t('jobPage.nextStep')}</h2>
+            <p className="muted">{t('jobPage.tailorYourCvToThisJob')}</p>
           </div>
           <Button variant="primary" icon={FileText} onClick={goCv}>
-            {t('Ir al CV adaptado', 'Go to tailored CV')}
+            {t('jobPage.goToTailoredCv')}
           </Button>
         </div>
       </Card>
@@ -588,30 +572,11 @@ function CreateCv({ job, base, t, onCv }: { job: Job; base: string; t: T; onCv: 
   }, [id]);
   const translate = (lib.find((x) => x.id === from)?.language ?? d.cv?.language) !== lang;
   return (
-    <Card title={t('Crear CV para esta vacante', 'Create a CV for this job')}>
-      <p>
-        {t(
-          'Se crea una copia aparte; su CV general no cambia. Después la IA propone ajustes y usted acepta uno por uno.',
-          'A separate copy is created; your general CV does not change. Then AI suggests edits and you accept them one by one.',
-        )}
-      </p>
-      {!job.analysis && (
-        <Callout
-          tone="warning"
-          title={t(
-            'Primero analice la vacante para que la IA sepa qué adaptar.',
-            'Analyze the job first so AI knows what to tailor.',
-          )}
-        />
-      )}
+    <Card title={t('jobPage.createACvForThisJob')}>
+      <p>{t('jobPage.aSeparateCopyIsCreatedYour')}</p>
+      {!job.analysis && <Callout tone="warning" title={t('jobPage.analyzeTheJobFirstSoAi')} />}
       {lib.length > 0 && (
-        <Field
-          label={t('Partir de', 'Start from')}
-          hint={t(
-            'Elija la versión de su biblioteca más cercana a este puesto.',
-            'Pick the library version closest to this role.',
-          )}
-        >
+        <Field label={t('common.startFrom')} hint={t('jobPage.pickTheLibraryVersionClosestTo')}>
           <select
             className="input"
             style={{ maxWidth: 320 }}
@@ -631,13 +596,10 @@ function CreateCv({ job, base, t, onCv }: { job: Job; base: string; t: T; onCv: 
         </Field>
       )}
       <Field
-        label={t('Idioma del CV', 'CV language')}
+        label={t('common.cvLanguage')}
         hint={
           job.analysis
-            ? t(
-                `La vacante está en ${job.analysis.language === 'es' ? 'español' : 'inglés'}.`,
-                `The job is in ${job.analysis.language === 'es' ? 'Spanish' : 'English'}.`,
-              )
+            ? t('jobPage.theJobIsIn', { language: languageLabel(job.analysis.language, lang) })
             : undefined
         }
       >
@@ -647,17 +609,15 @@ function CreateCv({ job, base, t, onCv }: { job: Job; base: string; t: T; onCv: 
           value={lang}
           onChange={(e) => setLang(e.target.value)}
         >
-          <option value="es">Español</option>
-          <option value="en">English</option>
+          {LANGUAGES.map((l) => (
+            <option key={l} value={l}>
+              {languageInfo(l).name}
+            </option>
+          ))}
         </select>
       </Field>
       {translate && (
-        <Callout title={t('Se traducirá', 'It will be translated')}>
-          {t(
-            'Se parte del perfil con títulos y fechas en el nuevo idioma. La IA propone la traducción del resto y usted la revisa.',
-            'It starts from your profile with headings and dates in the new language. AI proposes the translation of the rest and you review it.',
-          )}
-        </Callout>
+        <Callout title={t('jobPage.itWillBeTranslated')}>{t('jobPage.itStartsFromYourProfileWith')}</Callout>
       )}
       {error && <Callout tone="danger" title={error} />}
       <div>
@@ -675,7 +635,7 @@ function CreateCv({ job, base, t, onCv }: { job: Job; base: string; t: T; onCv: 
             }
           }}
         >
-          {t('Crear CV adaptado', 'Create tailored CV')}
+          {t('jobPage.createTailoredCv')}
         </Button>
       </div>
     </Card>
@@ -701,7 +661,7 @@ function Messages({
     !!text && (
       <Card
         title={title}
-        action={<CopyButton text={text} label={t('Copiar', 'Copy')} done={t('Copiado', 'Copied')} />}
+        action={<CopyButton text={text} label={t('common.copy')} done={t('common.copied')} />}
       >
         <p style={{ whiteSpace: 'pre-line' }}>{text}</p>
         <p
@@ -709,30 +669,22 @@ function Messages({
           style={limit && text.length > limit ? { color: 'var(--danger)' } : undefined}
         >
           {text.length}
-          {limit ? ` / ${limit}` : ''} {t('caracteres', 'characters')}
+          {limit ? ` / ${limit}` : ''} {t('common.characters')}
         </p>
       </Card>
     );
   return (
     <>
-      <Card title={t('Textos para postular', 'Application texts')}>
-        <p className="muted">
-          {t(
-            'Mensaje para el reclutador, nota de conexión, carta y respuestas del formulario, con hechos de su perfil.',
-            'Recruiter message, connection note, cover letter and form answers, using facts from your profile.',
-          )}
-        </p>
+      <Card title={t('jobPage.applicationTexts')}>
+        <p className="muted">{t('jobPage.recruiterMessageConnectionNoteCoverLetter')}</p>
         <Field
-          label={t('Preguntas del formulario (opcional)', 'Application form questions (optional)')}
-          hint={t(
-            'Pegue las preguntas abiertas del formulario, una por línea.',
-            'Paste the open questions from the form, one per line.',
-          )}
+          label={t('jobPage.applicationFormQuestionsOptional')}
+          hint={t('jobPage.pasteTheOpenQuestionsFromThe')}
         >
           <textarea className="input" rows={3} value={q} onChange={(e) => setQ(e.target.value)} />
         </Field>
         {!job.analysis ? (
-          <Callout tone="warning" title={t('Primero analice la vacante.', 'Analyze the job first.')} />
+          <Callout tone="warning" title={t('jobPage.analyzeTheJobFirst')} />
         ) : (
           <AiTask<MessagesResult>
             path={base}
@@ -741,7 +693,7 @@ function Messages({
             refine={!!m}
             icon={Mail}
             variant={m ? 'secondary' : 'primary'}
-            label={m ? t('Redactar de nuevo', 'Write again') : t('Redactar textos', 'Write texts')}
+            label={m ? t('jobPage.writeAgain') : t('jobPage.writeTexts')}
             body={() => ({ questions: q })}
             onResult={onDone}
           />
@@ -749,9 +701,9 @@ function Messages({
       </Card>
       {m && (
         <>
-          {block(t('Mensaje al reclutador', 'Message to the recruiter'), m.recruiter)}
-          {block(t('Nota de conexión en LinkedIn', 'LinkedIn connection note'), m.connection, 300)}
-          {block(t('Carta de presentación', 'Cover letter'), m.coverLetter)}
+          {block(t('jobPage.messageToTheRecruiter'), m.recruiter)}
+          {block(t('jobPage.linkedinConnectionNote'), m.connection, 300)}
+          {block(t('common.coverLetter'), m.coverLetter)}
           {m.coverLetter && (
             <div>
               <Button
@@ -765,19 +717,14 @@ function Messages({
                   router.push(`/p/${pid}/cv/${r.id}`);
                 }}
               >
-                {t('Editar como carta (con versiones y PDF)', 'Edit as a letter (with versions and PDF)')}
+                {t('jobPage.editAsALetterWithVersions')}
               </Button>
             </div>
           )}
           {m.answers.map((x, i) => (
             <div key={i}>{block(x.question, x.answer)}</div>
           ))}
-          <p className="muted small">
-            {t(
-              'Léalos y ajústelos a su voz antes de enviarlos.',
-              'Read them and adjust them to your voice before sending.',
-            )}
-          </p>
+          <p className="muted small">{t('jobPage.readThemAndAdjustThemTo')}</p>
         </>
       )}
     </>
@@ -792,16 +739,16 @@ function Post({ job, base, t, onMeta }: { job: Job; base: string; t: T; onMeta: 
   });
   return (
     <>
-      <Card title={t('Datos de la vacante', 'Job details')} action={<SaveState {...save} t={t} />}>
+      <Card title={t('jobPage.jobDetails')} action={<SaveState {...save} t={t} />}>
         <div className="grid">
-          <Field label={t('Puesto', 'Role')}>
+          <Field label={t('common.role')}>
             <input
               className="input"
               value={m.title}
               onChange={(e) => setM({ ...m, title: e.target.value })}
             />
           </Field>
-          <Field label={t('Empresa', 'Company')}>
+          <Field label={t('common.company')}>
             <input
               className="input"
               value={m.company}
@@ -809,14 +756,12 @@ function Post({ job, base, t, onMeta }: { job: Job; base: string; t: T; onMeta: 
             />
           </Field>
         </div>
-        <Field label={t('Enlace', 'Link')}>
+        <Field label={t('common.link')}>
           <input className="input" value={m.url} onChange={(e) => setM({ ...m, url: e.target.value })} />
         </Field>
       </Card>
-      <Card title={t('Texto original', 'Original text')}>
-        <p className="muted small">
-          {t('Se guarda porque las vacantes desaparecen.', 'Saved because job posts disappear.')}
-        </p>
+      <Card title={t('jobPage.originalText')}>
+        <p className="muted small">{t('jobPage.savedBecauseJobPostsDisappear')}</p>
         <div style={{ whiteSpace: 'pre-wrap', maxHeight: 600, overflow: 'auto' }}>{job.text}</div>
       </Card>
     </>

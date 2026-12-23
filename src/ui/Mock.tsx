@@ -1,7 +1,8 @@
 'use client';
+import { languageInfo } from '../core/i18n.ts';
 import { Mic, MicOff, Play, SkipForward, Square, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { AnswerResult, Interview, InterviewResult, MockResult } from '../lib/schema.ts';
+import type { AnswerResult, Interview, InterviewResult, MockResult } from '../core/schema.ts';
 import { AiTask } from './AiTask.tsx';
 import type { T } from './api.ts';
 import { Badge, Button, Callout, Card, Field, Fold, Segmented } from './kit.tsx';
@@ -19,7 +20,7 @@ type Speech = {
   continuous: boolean;
   interimResults: boolean;
 };
-// En la app de escritorio el dictado del navegador no funciona (depende del servicio de Google de Chrome).
+// Browser dictation does not work in the desktop app (it depends on Chrome's Google service).
 export const isDesktop = () =>
   typeof navigator !== 'undefined' && navigator.userAgent.includes('CvMakerDesktop');
 const getRecognition = (): (new () => Speech) | null =>
@@ -28,7 +29,7 @@ const getRecognition = (): (new () => Speech) | null =>
     : (((window as unknown as Record<string, unknown>).SpeechRecognition ??
         (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Speech) | null);
 
-/** Simulacro configurable: texto o voz, y cuánta IA usar (al final, en cada respuesta o nada). */
+/** Configurable mock interview: text or voice, and how much AI to use (at the end, after each answer, or none). */
 export function Mock({
   base,
   prep,
@@ -42,7 +43,7 @@ export function Mock({
   prep: InterviewResult;
   iv: Interview;
   setIv: (f: (x: Interview) => Interview) => void;
-  language: 'es' | 'en';
+  language: string;
   t: T;
   lang: string;
 }) {
@@ -83,7 +84,7 @@ export function Mock({
     if (mode !== 'voice') return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(q);
-    u.lang = language === 'es' ? 'es-CR' : 'en-US';
+    u.lang = languageInfo(language).locale;
     speechSynthesis.speak(u);
   };
   const listen = () => {
@@ -94,7 +95,7 @@ export function Mock({
       return;
     }
     const r = new R();
-    r.lang = language === 'es' ? 'es-CR' : 'en-US';
+    r.lang = languageInfo(language).locale;
     r.continuous = true;
     r.interimResults = false;
     r.onresult = (e) => {
@@ -141,39 +142,30 @@ export function Mock({
   };
   const q = run?.items[run.i];
   return (
-    <Card title={t('Simulacro de entrevista', 'Mock interview')}>
+    <Card title={t('mock.mockInterview')}>
       {!run && (
         <>
-          <p className="muted small">
-            {t(
-              'Usa las preguntas ya preparadas (sin costo de IA). Usted decide cuánta IA usar en la retroalimentación.',
-              'Uses the questions already prepared (no AI cost). You decide how much AI to use for feedback.',
-            )}
-          </p>
+          <p className="muted small">{t('mock.usesTheQuestionsAlreadyPreparedNo')}</p>
           <div className="grid">
-            <Field label={t('Modo', 'Mode')}>
+            <Field label={t('mock.mode')}>
               <Segmented
-                label={t('Modo', 'Mode')}
+                label={t('mock.mode')}
                 value={mode}
                 onChange={setMode}
                 items={[
-                  ['text', t('Texto', 'Text')],
-                  ['voice', t('Voz', 'Voice')],
+                  ['text', t('mock.text')],
+                  ['voice', t('mock.voice')],
                 ]}
               />
             </Field>
-            <Field label={t('Retroalimentación', 'Feedback')}>
+            <Field label={t('mock.feedback')}>
               <select className="input" value={ai} onChange={(e) => setAi(e.target.value as 'end')}>
-                <option value="end">
-                  {t('Al final (1 consulta, recomendado)', 'At the end (1 request, recommended)')}
-                </option>
-                <option value="each">
-                  {t('En cada respuesta (más consultas)', 'After each answer (more requests)')}
-                </option>
-                <option value="none">{t('Sin IA (solo practicar)', 'No AI (practice only)')}</option>
+                <option value="end">{t('mock.atTheEnd1RequestRecommended')}</option>
+                <option value="each">{t('mock.afterEachAnswerMoreRequests')}</option>
+                <option value="none">{t('mock.noAiPracticeOnly')}</option>
               </select>
             </Field>
-            <Field label={t('Preguntas', 'Questions')}>
+            <Field label={t('mock.questions')}>
               <select className="input" value={count} onChange={(e) => setCount(+e.target.value)}>
                 {[3, 5, 8, prep.questions.length]
                   .filter((n, i, a) => n <= prep.questions.length && a.indexOf(n) === i)
@@ -187,31 +179,20 @@ export function Mock({
           </div>
           {mode === 'voice' &&
             (voiceOk ? (
-              <p className="small muted">
-                {t(
-                  'La pregunta se lee en voz alta y su respuesta se transcribe con el reconocimiento de voz del navegador (en Chrome lo procesa Google). Revise el texto antes de seguir.',
-                  'The question is read aloud and your answer is transcribed by the browser speech recognition (in Chrome it is processed by Google). Check the text before moving on.',
-                )}
-              </p>
+              <p className="small muted">{t('mock.theQuestionIsReadAloudAnd')}</p>
             ) : (
               <Callout
                 tone="warning"
                 title={
                   isDesktop()
-                    ? t(
-                        'En la app de escritorio no hay dictado por voz. Use Archivo → Abrir en el navegador y haga el simulacro en Chrome o Edge, o use el modo texto.',
-                        'Voice dictation is not available in the desktop app. Use File → Open in browser and run the mock in Chrome or Edge, or use text mode.',
-                      )
-                    : t(
-                        'Este navegador no tiene reconocimiento de voz. Use Chrome o Edge, o el modo texto.',
-                        'This browser has no speech recognition. Use Chrome or Edge, or text mode.',
-                      )
+                    ? t('mock.voiceDictationIsNotAvailableIn')
+                    : t('mock.thisBrowserHasNoSpeechRecognition')
                 }
               />
             ))}
           <div>
             <Button variant="primary" icon={Play} disabled={mode === 'voice' && !voiceOk} onClick={start}>
-              {t('Empezar simulacro', 'Start mock interview')}
+              {t('mock.startMockInterview')}
             </Button>
           </div>
         </>
@@ -220,39 +201,37 @@ export function Mock({
         <div className="stack">
           <div className="row between">
             <Badge tone="primary">
-              {t('Pregunta', 'Question')} {run.i + 1} / {run.items.length}
+              {t('mock.question')} {run.i + 1} / {run.items.length}
             </Badge>
             <span
               className={`small ${secs > 150 ? '' : 'muted'}`}
               style={secs > 150 ? { color: 'var(--warning)' } : undefined}
             >
               {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}{' '}
-              {secs > 150 ? t('· intente cerrar', '· try to wrap up') : ''}
+              {secs > 150 ? t('mock.tryToWrapUp') : ''}
             </span>
           </div>
           <h2 style={{ fontSize: 20 }}>{q.question}</h2>
           {mode === 'voice' && (
             <div className="row">
               <Button icon={Volume2} variant="ghost" onClick={() => speak(q.question)}>
-                {t('Repetir pregunta', 'Repeat question')}
+                {t('mock.repeatQuestion')}
               </Button>
               <Button
                 icon={listening ? MicOff : Mic}
                 variant={listening ? 'primary' : 'secondary'}
                 onClick={listen}
               >
-                {listening
-                  ? t('Detener micrófono', 'Stop microphone')
-                  : t('Responder hablando', 'Answer by voice')}
+                {listening ? t('mock.stopMicrophone') : t('mock.answerByVoice')}
               </Button>
               {listening && (
                 <span className="small" style={{ color: 'var(--danger)' }}>
-                  ● {t('Escuchando…', 'Listening…')}
+                  ● {t('mock.listening')}
                 </span>
               )}
             </div>
           )}
-          <Field label={t('Su respuesta', 'Your answer')}>
+          <Field label={t('common.yourAnswer')}>
             <textarea className="input" rows={5} value={answer} onChange={(e) => setAnswer(e.target.value)} />
           </Field>
           {ai === 'each' && answer.trim().length > 20 && !each && (
@@ -261,7 +240,7 @@ export function Mock({
               task="answer"
               t={t}
               variant="secondary"
-              label={t('Retroalimentación de esta respuesta', 'Feedback on this answer')}
+              label={t('mock.feedbackOnThisAnswer')}
               body={() => ({ question: q.question, answer })}
               onResult={setEach}
             />
@@ -283,9 +262,7 @@ export function Mock({
           )}
           <div className="row">
             <Button variant="primary" icon={SkipForward} onClick={next}>
-              {run.i + 1 >= run.items.length
-                ? t('Terminar', 'Finish')
-                : t('Siguiente pregunta', 'Next question')}
+              {run.i + 1 >= run.items.length ? t('mock.finish') : t('mock.nextQuestion')}
             </Button>
             <Button
               variant="ghost"
@@ -298,7 +275,7 @@ export function Mock({
                 )
               }
             >
-              {t('Terminar ahora', 'Finish now')}
+              {t('mock.finishNow')}
             </Button>
           </div>
         </div>
@@ -307,17 +284,14 @@ export function Mock({
         <div className="stack-sm">
           <Callout
             tone="success"
-            title={t(
-              `Simulacro terminado: ${done.filter((x) => x.answer).length} respuestas`,
-              `Mock finished: ${done.filter((x) => x.answer).length} answers`,
-            )}
+            title={t('mock.mockFinishedAnswers', { length: done.filter((x) => x.answer).length })}
           />
           {ai === 'end' && done.some((x) => x.answer) && (
             <AiTask<MockResult>
               path={base}
               task="mock"
               t={t}
-              label={t('Evaluar el simulacro', 'Evaluate the mock')}
+              label={t('mock.evaluateTheMock')}
               body={() => ({ items: done })}
               onResult={(r) =>
                 setIv((x) => ({ ...x, mocks: x.mocks.map((m, i) => (i === 0 ? { ...m, result: r } : m)) }))
@@ -332,11 +306,11 @@ export function Mock({
           open={k === 0 && !!m.result && !run}
           summary={
             <span className="grow">
-              {t('Simulacro', 'Mock')} ·{' '}
+              {t('mock.mock')} ·{' '}
               {new Date(m.at).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })}{' '}
               <span className="muted small">
-                · {m.items.filter((x) => x.answer).length} {t('respuestas', 'answers')}
-                {m.mode === 'voice' ? ` · ${t('voz', 'voice')}` : ''}
+                · {m.items.filter((x) => x.answer).length} {t('mock.answers')}
+                {m.mode === 'voice' ? ` · ${t('mock.voice2')}` : ''}
               </span>
             </span>
           }
@@ -345,7 +319,7 @@ export function Mock({
             <>
               <p style={{ whiteSpace: 'pre-line' }}>{m.result.overall}</p>
               {!!m.result.focus.length && (
-                <Callout tone="info" title={t('Practique esto', 'Practice this')}>
+                <Callout tone="info" title={t('mock.practiceThis')}>
                   <ul style={{ paddingLeft: 18 }}>
                     {m.result.focus.map((x) => (
                       <li key={x}>{x}</li>

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   CareerResult,
   Company,
@@ -32,8 +32,12 @@ import type {
   SalaryResult,
   Stage,
   Suggestion,
-} from '../lib/schema.ts';
-import { api, type T } from './api.ts';
+} from '../core/schema.ts';
+import { DEFAULT_LANG, translator } from '../core/i18n.ts';
+import { api, setApiLanguage, type T } from './api.ts';
+import { initials } from './format.ts';
+import { ProgressWatcher } from './onboarding.tsx';
+import { Logo } from './Logo.tsx';
 import { Callout, IconButton, Skeleton, Toasts } from './kit.tsx';
 
 export type Linkedin = Omit<LinkedinResult, 'suggestions'> & {
@@ -78,11 +82,13 @@ type Ctx = {
   t: T;
   jobs: JobRow[] | null;
   reloadJobs: () => void;
-  lang: 'es' | 'en';
+  lang: string;
   companies: Record<string, Company>;
   reloadCompanies: () => void;
   inboxNew: number;
   reloadInbox: () => void;
+  /** Fetches the person's data again (after changes made through other endpoints). */
+  reloadPerson: () => void;
 };
 const C = createContext<Ctx | null>(null);
 export const usePerson = () => useContext(C)!;
@@ -120,7 +126,21 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
   useEffect(() => {
     if (d) document.documentElement.lang = d.config.uiLanguage;
   }, [d]);
-  useEffect(() => setOpen(false), [path]);
+  // Data may change on any page (a CV created, an application logged): refresh it when the page changes,
+  // so Home and the getting-started steps are always up to date.
+  const reloadPerson = useCallback(() => {
+    api<Data>(`/${id}`).then(setD, () => {});
+  }, [id]);
+  const firstPath = useRef(true);
+  useEffect(() => {
+    setOpen(false);
+    if (firstPath.current) {
+      firstPath.current = false;
+      return;
+    }
+    reloadPerson();
+    reloadJobs();
+  }, [path, reloadPerson, reloadJobs]);
   const patch = useCallback((v: Partial<Data>) => setD((x) => x && { ...x, ...v }), []);
   if (error)
     return (
@@ -129,18 +149,19 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
         <Link href="/">← CvMaker</Link>
       </main>
     );
-  const lang = d?.config.uiLanguage ?? 'es',
-    t: T = (es, en) => (lang === 'es' ? es : en);
+  const lang = d?.config.uiLanguage ?? DEFAULT_LANG;
+  const t: T = translator(lang);
+  setApiLanguage(lang);
   const nav: [string, string, LucideIcon][] = [
-    ['', t('Inicio', 'Home'), Home],
-    ['/profile', t('Perfil', 'Profile'), User],
-    ['/career', t('Carrera', 'Career'), Sparkles],
+    ['', t('shell.home'), Home],
+    ['/profile', t('common.profile'), User],
+    ['/career', t('common.career'), Sparkles],
     ['/cv', 'CV', FileText],
-    ['/search', t('Buscar', 'Search'), Search],
-    ['/inbox', t('Bandeja', 'Inbox'), Inbox],
-    ['/jobs', t('Vacantes', 'Jobs'), Briefcase],
-    ['/calendar', t('Calendario', 'Calendar'), CalendarDays],
-    ['/analysis', t('Análisis', 'Analysis'), BarChart3],
+    ['/search', t('common.search'), Search],
+    ['/inbox', t('common.inbox'), Inbox],
+    ['/jobs', t('common.jobs'), Briefcase],
+    ['/calendar', t('common.calendar'), CalendarDays],
+    ['/analysis', t('common.analysis'), BarChart3],
   ];
   const link = ([href, label, I]: [string, string, LucideIcon]) => {
     const full = `/p/${id}${href}`,
@@ -151,7 +172,7 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
         <I aria-hidden />
         <span className="grow">{label}</span>
         {n > 0 && (
-          <span className="badge primary" aria-label={`${n} ${t('nuevas', 'new')}`}>
+          <span className="badge primary" aria-label={`${n} ${t('shell.new')}`}>
             {n}
           </span>
         )}
@@ -161,11 +182,9 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
   return (
     <Toasts>
       <div className="app">
-        <aside className={`sidebar ${open ? 'open' : ''}`} aria-label={t('Navegación', 'Navigation')}>
+        <aside className={`sidebar ${open ? 'open' : ''}`} aria-label={t('shell.navigation')}>
           <Link href="/" className="brand" style={{ color: 'inherit', textDecoration: 'none' }}>
-            <span className="logo">
-              <FileText aria-hidden />
-            </span>
+            <Logo size={24} />
             CvMaker
           </Link>
           {d && (
@@ -184,16 +203,16 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
           <nav style={{ display: 'grid', gap: 2 }}>{nav.map(link)}</nav>
           <div className="grow" />
           <div className="sep" />
-          {link(['/settings', t('Ajustes', 'Settings'), Settings])}
+          {link(['/settings', t('common.settings'), Settings])}
           <Link href="/" className="nav">
             <Users aria-hidden />
-            {t('Cambiar de perfil', 'Switch profile')}
+            {t('shell.switchProfile')}
           </Link>
         </aside>
         {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden />}
         <div className="main">
           <div className="mobile-bar">
-            <IconButton icon={Menu} label={t('Abrir menú', 'Open menu')} onClick={() => setOpen(true)} />
+            <IconButton icon={Menu} label={t('shell.openMenu')} onClick={() => setOpen(true)} />
             <b>CvMaker</b>
           </div>
           {d ? (
@@ -210,8 +229,10 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
                 reloadCompanies,
                 inboxNew,
                 reloadInbox,
+                reloadPerson,
               }}
             >
+              <ProgressWatcher />
               {children}
             </C.Provider>
           ) : (
@@ -226,59 +247,20 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
     </Toasts>
   );
 }
-export const companySlug = (t: string) =>
-  t
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40)
-    .replace(/-$/, '');
-export const ymd = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const today = () => ymd(new Date());
-export const daysSince = (iso: string) =>
-  iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : 0;
-export const stageLabel = (s: Stage, t: T) =>
-  ({
-    saved: t('Guardada', 'Saved'),
-    applied: t('Enviada', 'Applied'),
-    in_process: t('En proceso', 'In process'),
-    offer: t('Oferta', 'Offer'),
-    closed: t('Cerrada', 'Closed'),
-  })[s];
-export const stageTone = (s: Stage) =>
-  ({ saved: '', applied: 'info', in_process: 'primary', offer: 'success', closed: '' })[s];
-export const initials = (n: string) =>
-  n
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((x) => x[0]?.toUpperCase())
-    .join('');
-export const sourceName = (f: string, t: T, lang: string) => {
-  const m = /^(\w+)-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(f);
-  if (!m) return f;
-  const date = new Date(Date.UTC(+m[2], +m[3] - 1, +m[4], +m[5], +m[6]));
-  return `${m[1] === 'linkedin' ? 'LinkedIn' : t('CV o texto', 'CV or text')} · ${date.toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })}`;
-};
-export const fmtDate = (iso: string, lang: string) =>
-  iso ? new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 export function SaveState({ state, retry, t }: { state: string; retry: () => void; t: T }) {
   if (state === 'idle') return null;
   if (state === 'error')
     return (
       <span className="save" style={{ color: 'var(--danger)' }} role="alert">
-        {t('No se guardó.', 'Not saved.')}{' '}
+        {t('shell.notSaved')}{' '}
         <button className="btn ghost sm" onClick={retry}>
-          {t('Reintentar', 'Retry')}
+          {t('shell.retry')}
         </button>
       </span>
     );
   return (
     <span className="save" role="status">
-      {state === 'saving' ? t('Guardando…', 'Saving…') : t('Guardado', 'Saved')}
+      {state === 'saving' ? t('shell.saving') : t('shell.saved')}
     </span>
   );
 }

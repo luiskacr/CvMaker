@@ -1,0 +1,123 @@
+{
+  "id": "es",
+  "name": {
+    "en": "Spain",
+    "es": "España"
+  },
+  "place": "España",
+  "country": "ES",
+  "currency": "EUR",
+  "paper": "A4",
+  "cvTemplate": "europe",
+  "sites": [
+    {
+      "name": "InfoJobs",
+      "url": "https://www.infojobs.net",
+      "kind": "general",
+      "note": {
+        "en": "Spanish market leader.",
+        "es": "Líder del mercado español."
+      }
+    },
+    {
+      "name": "Tecnoempleo",
+      "url": "https://www.tecnoempleo.com",
+      "kind": "tech",
+      "note": {
+        "en": "Tech.",
+        "es": "Tecnología."
+      }
+    },
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs/",
+      "kind": "general",
+      "searchUrl": "https://www.linkedin.com/jobs/search/?keywords={query}&location={place}",
+      "note": {
+        "en": "Copy the job text into CvMaker: LinkedIn pages are never read automatically.",
+        "es": "Copie el texto de la vacante a CvMaker: las páginas de LinkedIn nunca se leen automáticamente."
+      }
+    },
+    {
+      "name": "Indeed",
+      "url": "https://es.indeed.com",
+      "kind": "general",
+      "note": {
+        "en": "Large job aggregator.",
+        "es": "Agregador grande de vacantes."
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "date": "01-01"
+    },
+    {
+      "name": {
+        "en": "Epiphany",
+        "es": "Epifanía del Señor"
+      },
+      "date": "01-06"
+    },
+    {
+      "name": {
+        "en": "Good Friday",
+        "es": "Viernes Santo"
+      },
+      "easter": -2
+    },
+    {
+      "name": {
+        "en": "Labour Day",
+        "es": "Fiesta del Trabajo"
+      },
+      "date": "05-01"
+    },
+    {
+      "name": {
+        "en": "Assumption Day",
+        "es": "Asunción de la Virgen"
+      },
+      "date": "08-15"
+    },
+    {
+      "name": {
+        "en": "National Day of Spain",
+        "es": "Fiesta Nacional de España"
+      },
+      "date": "10-12"
+    },
+    {
+      "name": {
+        "en": "All Saints' Day",
+        "es": "Todos los Santos"
+      },
+      "date": "11-01"
+    },
+    {
+      "name": {
+        "en": "Constitution Day",
+        "es": "Día de la Constitución"
+      },
+      "date": "12-06"
+    },
+    {
+      "name": {
+        "en": "Immaculate Conception",
+        "es": "Inmaculada Concepción"
+      },
+      "date": "12-08"
+    },
+    {
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "date": "12-25"
+    }
+  ]
+}

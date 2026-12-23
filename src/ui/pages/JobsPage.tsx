@@ -4,36 +4,29 @@ import { Chat } from '../Chat.tsx';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { Stage } from '../../lib/schema.ts';
+import type { Stage } from '../../core/schema.ts';
 import { reasonLabel } from './Track.tsx';
 import { api } from '../api.ts';
+import type { T } from '../api.ts';
 import { Badge, Button, Callout, Dialog, Empty, Field, PageHeader, Segmented, Skeleton } from '../kit.tsx';
-import {
-  companySlug,
-  daysSince,
-  fmtDate,
-  stageLabel,
-  stageTone,
-  today,
-  usePerson,
-  type JobRow,
-} from '../shell.tsx';
+import { usePerson, type JobRow } from '../shell.tsx';
+import { companySlug, daysSince, fmtDate, stageLabel, stageTone, today } from '../format.ts';
 
-export const decisionBadge = (v: JobRow['decision'], t: (es: string, en: string) => string) =>
+export const decisionBadge = (v: JobRow['decision'], t: T) =>
   v === 'apply' ? (
-    <Badge tone="success">{t('Aplicar', 'Apply')}</Badge>
+    <Badge tone="success">{t('jobsPage.apply')}</Badge>
   ) : v === 'referral' ? (
-    <Badge tone="info">{t('Buscar referido', 'Find a referral')}</Badge>
+    <Badge tone="info">{t('jobsPage.findAReferral')}</Badge>
   ) : v === 'skip' ? (
-    <Badge tone="danger">{t('No aplicar', 'Skip')}</Badge>
+    <Badge tone="danger">{t('jobsPage.skip')}</Badge>
   ) : (
-    <Badge>{t('Sin analizar', 'Not analyzed')}</Badge>
+    <Badge>{t('jobsPage.notAnalyzed')}</Badge>
   );
-export const statusParts = (c: JobRow['count'], t: (es: string, en: string) => string) => [
-  { key: 'meets', label: t('Con evidencia', 'Evidence'), value: c.meets, color: 'var(--viz-good)' },
-  { key: 'partial', label: t('Parcial', 'Partial'), value: c.partial, color: 'var(--viz-warn)' },
-  { key: 'missing', label: t('No aparece', 'Not found'), value: c.missing, color: 'var(--viz-bad)' },
-  { key: 'unknown', label: t('Por confirmar', 'To confirm'), value: c.unknown, color: 'var(--viz-none)' },
+export const statusParts = (c: JobRow['count'], t: T) => [
+  { key: 'meets', label: t('common.evidence'), value: c.meets, color: 'var(--viz-good)' },
+  { key: 'partial', label: t('common.partial'), value: c.partial, color: 'var(--viz-warn)' },
+  { key: 'missing', label: t('jobsPage.notFound'), value: c.missing, color: 'var(--viz-bad)' },
+  { key: 'unknown', label: t('common.toConfirm'), value: c.unknown, color: 'var(--viz-none)' },
 ];
 
 export function JobsPage() {
@@ -44,8 +37,12 @@ export function JobsPage() {
     const v = localStorage.getItem('cvmaker.jobs');
     if (v === 'board' || v === 'list' || v === 'assistant') setView(v);
   }, []);
-  const [open, setOpen] = useState(false),
-    [f, setF] = useState({ url: '', text: '', title: '', company: '' }),
+  const [open, setOpen] = useState(false);
+  // Home's "Add job" opens the form directly.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('add')) setOpen(true);
+  }, []);
+  const [f, setF] = useState({ url: '', text: '', title: '', company: '' }),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const wait = companies[companySlug(f.company)];
@@ -87,31 +84,25 @@ export function JobsPage() {
   };
   const add = (
     <Button variant="primary" icon={Plus} onClick={() => setOpen(true)}>
-      {t('Agregar vacante', 'Add job')}
+      {t('jobsPage.addJob')}
     </Button>
   );
   return (
     <div className="page">
-      <PageHeader
-        title={t('Vacantes', 'Jobs')}
-        description={t(
-          'Vea si encaja, adapte su CV y lleve el seguimiento de cada postulación.',
-          'See if you fit, tailor your CV and track each application.',
-        )}
-      >
+      <PageHeader title={t('common.jobs')} description={t('jobsPage.seeIfYouFitTailorYour')}>
         {!!jobs?.length && (
           <>
             <Segmented
-              label={t('Vista', 'View')}
+              label={t('common.view')}
               value={view}
               onChange={(v) => {
                 setView(v);
                 localStorage.setItem('cvmaker.jobs', v);
               }}
               items={[
-                ['list', t('Lista', 'List'), List],
-                ['board', t('Tablero', 'Board'), Columns3],
-                ['assistant', t('Asistente', 'Assistant'), MessagesSquare],
+                ['list', t('jobsPage.list'), List],
+                ['board', t('jobsPage.board'), Columns3],
+                ['assistant', t('common.assistant'), MessagesSquare],
               ]}
             />
             {add}
@@ -131,32 +122,20 @@ export function JobsPage() {
       {jobs === null ? (
         <Skeleton h={180} />
       ) : !jobs.length ? (
-        <Empty icon={Briefcase} title={t('Agregue la primera vacante', 'Add your first job')} action={add}>
-          {t(
-            'Copie el texto de una vacante de LinkedIn o de la página de la empresa.',
-            'Copy a job description from LinkedIn or the company site.',
-          )}
+        <Empty icon={Briefcase} title={t('jobsPage.addYourFirstJob')} action={add}>
+          {t('jobsPage.copyAJobDescriptionFromLinkedin')}
         </Empty>
       ) : view === 'assistant' ? (
         <Chat
           person={id}
           scope="jobs"
           t={t}
-          intro={t('Asistente de sus vacantes y postulaciones', 'Assistant for your jobs and applications')}
+          intro={t('jobsPage.assistantForYourJobsAndApplications')}
           starters={[
-            t(
-              '¿A cuáles postulaciones debería dar seguimiento esta semana?',
-              'Which applications should I follow up on this week?',
-            ),
-            t(
-              '¿Cuál de mis vacantes encaja mejor con mi perfil y por qué?',
-              'Which of my jobs fits my profile best and why?',
-            ),
-            t(
-              '¿Ves algún patrón en mis rechazos o en dónde se detienen mis procesos?',
-              'Do you see a pattern in my rejections or where my processes stall?',
-            ),
-            t('¿Qué debería priorizar hoy?', 'What should I prioritize today?'),
+            t('jobsPage.whichApplicationsShouldIFollowUp'),
+            t('jobsPage.whichOfMyJobsFitsMy'),
+            t('jobsPage.doYouSeeAPatternIn'),
+            t('jobsPage.whatShouldIPrioritizeToday'),
           ]}
         />
       ) : view === 'board' ? (
@@ -166,11 +145,11 @@ export function JobsPage() {
           <table className="t">
             <thead>
               <tr>
-                <th>{t('Puesto', 'Role')}</th>
-                <th>{t('Etapa', 'Stage')}</th>
-                <th>{t('Recomendación', 'Recommendation')}</th>
-                <th style={{ width: 240 }}>{t('Requisitos esenciales', 'Must-have requirements')}</th>
-                <th>{t('Próximo paso', 'Next step')}</th>
+                <th>{t('common.role')}</th>
+                <th>{t('jobsPage.stage')}</th>
+                <th>{t('jobsPage.recommendation')}</th>
+                <th style={{ width: 240 }}>{t('common.mustHaveRequirements')}</th>
+                <th>{t('common.nextStep')}</th>
               </tr>
             </thead>
             <tbody>
@@ -184,7 +163,7 @@ export function JobsPage() {
                         onClick={(e) => e.preventDefault()}
                         style={{ color: 'inherit', textDecoration: 'none', fontWeight: 500 }}
                       >
-                        {j.title || t('Sin título', 'Untitled')}
+                        {j.title || t('common.untitled')}
                       </a>
                       <div className="muted small">{j.company}</div>
                     </td>
@@ -210,7 +189,7 @@ export function JobsPage() {
                               ))}
                           </div>
                           <span className="small muted">
-                            {j.count.meets} {t('de', 'of')} {total} {t('con evidencia', 'with evidence')}
+                            {j.count.meets} {t('common.of')} {total} {t('jobsPage.withEvidence')}
                           </span>
                         </div>
                       ) : (
@@ -237,23 +216,20 @@ export function JobsPage() {
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title={t('Agregar vacante', 'Add job')}
-        description={t(
-          'Pegue el enlace y toque Traer, o copie el texto de la vacante. LinkedIn, Indeed y Glassdoor: copie el texto.',
-          'Paste the link and tap Fetch, or copy the job text. LinkedIn, Indeed and Glassdoor: copy the text.',
-        )}
+        title={t('jobsPage.addJob')}
+        description={t('jobsPage.pasteTheLinkAndTapFetch')}
         footer={
           <>
-            <Button onClick={() => setOpen(false)}>{t('Cancelar', 'Cancel')}</Button>
+            <Button onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
             <Button variant="primary" loading={busy} disabled={f.text.trim().length < 80} onClick={create}>
-              {t('Guardar vacante', 'Save job')}
+              {t('jobsPage.saveJob')}
             </Button>
           </>
         }
       >
         <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'end' }}>
           <div className="grow">
-            <Field label={t('Enlace (opcional)', 'Link (optional)')}>
+            <Field label={t('jobsPage.linkOptional')}>
               <input
                 className="input"
                 type="url"
@@ -266,35 +242,24 @@ export function JobsPage() {
           {/^https?:\/\//.test(f.url) && (
             <>
               <Button icon={Download} loading={fetching} onClick={fetchLink}>
-                {t('Traer desde el enlace', 'Fetch from link')}
+                {t('jobsPage.fetchFromLink')}
               </Button>
               <a
                 className="btn secondary icon"
                 href={f.url}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={t('Abrir enlace', 'Open link')}
+                aria-label={t('jobsPage.openLink')}
               >
                 <ExternalLink aria-hidden />
               </a>
             </>
           )}
         </div>
-        {fetched && (
-          <Callout
-            tone="success"
-            title={t(
-              `Leída de ${fetched}. Revise el texto antes de guardar.`,
-              `Read from ${fetched}. Review the text before saving.`,
-            )}
-          />
-        )}
+        {fetched && <Callout tone="success" title={t('jobsPage.readFromReviewTheTextBefore', { fetched })} />}
         <Field
-          label={t('Texto de la vacante', 'Job description')}
-          hint={t(
-            'Incluya requisitos, responsabilidades y ubicación.',
-            'Include requirements, responsibilities and location.',
-          )}
+          label={t('common.jobDescription')}
+          hint={t('jobsPage.includeRequirementsResponsibilitiesAndLocation')}
         >
           <textarea
             className="input"
@@ -307,23 +272,20 @@ export function JobsPage() {
         {wait?.waitUntil && wait.waitUntil > today() && (
           <Callout
             tone="warning"
-            title={t(
-              `En espera para ${wait.name} hasta ${fmtDate(wait.waitUntil, lang)}`,
-              `Waiting for ${wait.name} until ${fmtDate(wait.waitUntil, lang)}`,
-            )}
+            title={t('common.waitingForUntil', { name: wait.name, fmtDate: fmtDate(wait.waitUntil, lang) })}
           >
-            {t('Puede guardarla igual.', 'You can save it anyway.')}
+            {t('jobsPage.youCanSaveItAnyway')}
           </Callout>
         )}
         <div className="grid">
-          <Field label={t('Puesto (opcional)', 'Role (optional)')}>
+          <Field label={t('jobsPage.roleOptional')}>
             <input
               className="input"
               value={f.title}
               onChange={(e) => setF({ ...f, title: e.target.value })}
             />
           </Field>
-          <Field label={t('Empresa (opcional)', 'Company (optional)')}>
+          <Field label={t('jobsPage.companyOptional')}>
             <input
               className="input"
               value={f.company}
@@ -337,17 +299,7 @@ export function JobsPage() {
   );
 }
 
-function Board({
-  jobs,
-  id,
-  t,
-  lang,
-}: {
-  jobs: JobRow[];
-  id: string;
-  t: (es: string, en: string) => string;
-  lang: string;
-}) {
+function Board({ jobs, id, t, lang }: { jobs: JobRow[]; id: string; t: T; lang: string }) {
   return (
     <div className="board">
       {(['saved', 'applied', 'in_process', 'offer', 'closed'] as Stage[]).map((s) => {
@@ -360,7 +312,7 @@ function Board({
             </header>
             {list.map((j) => (
               <Link key={j.id} href={`/p/${id}/jobs/${j.id}`} className="jcard">
-                <b>{j.title || t('Sin título', 'Untitled')}</b>
+                <b>{j.title || t('common.untitled')}</b>
                 <span className="small muted">{j.company}</span>
                 {s !== 'saved' && s !== 'closed' && j.step && <span className="small">{j.step}</span>}
                 {s === 'closed' && j.closed && (
@@ -374,7 +326,7 @@ function Board({
                   )}
                   {s !== 'closed' && (
                     <span className="small muted">
-                      {daysSince(j.lastAt)} {t('días sin cambios', 'days unchanged')}
+                      {daysSince(j.lastAt)} {t('jobsPage.daysUnchanged')}
                     </span>
                   )}
                 </div>

@@ -2,9 +2,9 @@
 import { BookmarkPlus, Check, Loader2, Plus, SendHorizontal, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CoachReply, Growth, Story } from '../lib/schema.ts';
+import type { CoachReply, Growth, Story } from '../core/schema.ts';
 import { getChoice, useProviders } from './AiTask.tsx';
-import { api, type T } from './api.ts';
+import { api, type T, jsonHeaders } from './api.ts';
 import {
   Badge,
   Button,
@@ -20,7 +20,7 @@ import {
 import { SaveState, usePerson } from './shell.tsx';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-/** Agrega un tema de mejora sin abrir la página de Carrera. */
+/** Adds an improvement topic without opening the Career page. */
 export async function addGrowth(person: string, g: Omit<Growth, 'id' | 'created' | 'status'>) {
   const list = await api<Growth[]>(`/${person}/growth`);
   if (list.some((x) => x.topic.trim().toLowerCase() === g.topic.trim().toLowerCase())) return false;
@@ -57,19 +57,15 @@ export function SaveGrowth({
       onClick={async () => {
         const ok = await addGrowth(id, { topic, detail: detail ?? '', source });
         setDone(true);
-        toast(
-          ok
-            ? t('Guardado en temas de mejora', 'Saved to improvement topics')
-            : t('Ya estaba en sus temas de mejora', 'Already in your improvement topics'),
-        );
+        toast(ok ? t('growth.savedToImprovementTopics') : t('growth.alreadyInYourImprovementTopics'));
       }}
     >
-      {done ? t('En temas de mejora', 'In improvement topics') : t('Tema de mejora', 'Improvement topic')}
+      {done ? t('growth.inImprovementTopics') : t('growth.improvementTopic')}
     </Button>
   );
 }
 
-/** Temas de mejora: lo que la persona decide trabajar, venga de entrevistas, análisis o el coach. */
+/** Improvement topics: what the person decides to work on, from interviews, analysis or the coach. */
 export function GrowthCard() {
   const { id, t, lang } = usePerson();
   const [list, setList] = useState<Growth[] | null>(null),
@@ -83,26 +79,21 @@ export function GrowthCard() {
     list !== null,
   );
   const src = {
-    debrief: t('Entrevista', 'Interview'),
-    interview: t('Práctica', 'Practice'),
-    career: t('Análisis', 'Analysis'),
+    debrief: t('common.interview'),
+    interview: t('growth.practice'),
+    career: t('common.analysis'),
     coach: 'Coach',
-    manual: t('Usted', 'You'),
+    manual: t('growth.you'),
   };
   const st = {
-    open: [t('Pendiente', 'To do'), ''],
-    working: [t('Trabajando', 'Working on it'), 'info'],
-    done: [t('Logrado', 'Done'), 'success'],
+    open: [t('growth.toDo'), ''],
+    working: [t('growth.workingOnIt'), 'info'],
+    done: [t('growth.done'), 'success'],
   } as const;
   if (list === null) return null;
   return (
-    <Card title={t('Temas de mejora', 'Improvement topics')} action={<SaveState {...save} t={t} />}>
-      <p className="muted small">
-        {t(
-          'Lo que quiere trabajar. Se guardan desde entrevistas, prácticas, el análisis de carrera o a mano.',
-          'What you want to work on. Saved from interviews, practice, the career analysis or by hand.',
-        )}
-      </p>
+    <Card title={t('growth.improvementTopics')} action={<SaveState {...save} t={t} />}>
+      <p className="muted small">{t('growth.whatYouWantToWorkOn')}</p>
       <form
         className="row"
         style={{ flexWrap: 'nowrap' }}
@@ -126,17 +117,17 @@ export function GrowthCard() {
       >
         <input
           className="input grow"
-          aria-label={t('Nuevo tema de mejora', 'New improvement topic')}
+          aria-label={t('growth.newImprovementTopic')}
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          placeholder={t('Ej.: cuantificar resultados de mentoría', 'E.g.: quantify mentoring results')}
+          placeholder={t('growth.eGQuantifyMentoringResults')}
         />
         <Button type="submit" icon={Plus} disabled={!topic.trim()}>
-          {t('Agregar', 'Add')}
+          {t('common.add')}
         </Button>
       </form>
       {!list.length ? (
-        <p className="muted">{t('Nada todavía.', 'Nothing yet.')}</p>
+        <p className="muted">{t('common.nothingYet')}</p>
       ) : (
         <div className="list">
           {[...list]
@@ -162,7 +153,7 @@ export function GrowthCard() {
                 <select
                   className="input"
                   style={{ width: 'auto', minHeight: 30, padding: '2px 26px 2px 8px', fontSize: 13 }}
-                  aria-label={t('Estado', 'Status')}
+                  aria-label={t('growth.status')}
                   value={g.status}
                   onChange={(e) =>
                     setList(
@@ -182,7 +173,7 @@ export function GrowthCard() {
                   size="sm"
                   icon={Trash2}
                   variant="danger"
-                  label={t('Quitar', 'Remove')}
+                  label={t('common.remove')}
                   onClick={() => setList(list.filter((x) => x.id !== g.id))}
                 />
               </div>
@@ -193,7 +184,7 @@ export function GrowthCard() {
   );
 }
 
-/** Banco de historias para entrevistas (situación, tarea, acción, resultado). */
+/** Story bank for interviews (situation, task, action, result). */
 export function StoriesCard() {
   const { id, t } = usePerson();
   const [list, setList] = useState<Story[] | null>(null);
@@ -219,7 +210,7 @@ export function StoriesCard() {
   );
   return (
     <Card
-      title={t('Banco de historias', 'Story bank')}
+      title={t('growth.storyBank')}
       action={
         <div className="row">
           <SaveState {...save} t={t} />
@@ -244,58 +235,46 @@ export function StoriesCard() {
               ])
             }
           >
-            {t('Agregar', 'Add')}
+            {t('common.add')}
           </Button>
         </div>
       }
     >
-      <p className="muted small">
-        {t(
-          'Sus mejores historias para preguntas de comportamiento. Se usan al preparar entrevistas.',
-          'Your best stories for behavioral questions. Used when preparing interviews.',
-        )}
-      </p>
-      {!list.length && (
-        <p className="muted">
-          {t(
-            'Guárdelas desde la preparación de entrevistas o agréguelas aquí.',
-            'Save them from interview prep or add them here.',
-          )}
-        </p>
-      )}
+      <p className="muted small">{t('growth.yourBestStoriesForBehavioralQuestions')}</p>
+      {!list.length && <p className="muted">{t('growth.saveThemFromInterviewPrepOr')}</p>}
       {list.map((s, i) => (
         <Fold
           key={s.id}
           open={!s.title}
           summary={
             <span className="grow">
-              <b>{s.title || t('Historia sin título', 'Untitled story')}</b>
+              <b>{s.title || t('growth.untitledStory')}</b>
               {s.tags && <span className="muted small"> · {s.tags}</span>}
             </span>
           }
         >
           <div className="grid">
-            <Field label={t('Título', 'Title')}>
+            <Field label={t('growth.title')}>
               <input
                 className="input"
                 value={s.title}
                 onChange={(e) => edit(i, { title: e.target.value })}
-                placeholder={t('Ej.: Reportes de 40 s a 2 s', 'E.g.: Reports from 40 s to 2 s')}
+                placeholder={t('growth.eGReportsFrom40S')}
               />
             </Field>
-            <Field label={t('Sirve para', 'Good for')}>
+            <Field label={t('growth.goodFor')}>
               <input
                 className="input"
                 value={s.tags}
                 onChange={(e) => edit(i, { tags: e.target.value })}
-                placeholder={t('liderazgo, rendimiento, conflicto', 'leadership, performance, conflict')}
+                placeholder={t('growth.leadershipPerformanceConflict')}
               />
             </Field>
           </div>
-          {f(i, 'situation', t('Situación', 'Situation'))}
-          {f(i, 'task', t('Tarea', 'Task'))}
-          {f(i, 'action', t('Acción (qué hizo usted)', 'Action (what you did)'))}
-          {f(i, 'result', t('Resultado', 'Result'))}
+          {f(i, 'situation', t('growth.situation'))}
+          {f(i, 'task', t('growth.task'))}
+          {f(i, 'action', t('growth.actionWhatYouDid'))}
+          {f(i, 'result', t('growth.result'))}
           <div>
             <Button
               size="sm"
@@ -303,7 +282,7 @@ export function StoriesCard() {
               icon={Trash2}
               onClick={() => setList(list.filter((_, j) => j !== i))}
             >
-              {t('Quitar', 'Remove')}
+              {t('common.remove')}
             </Button>
           </div>
         </Fold>
@@ -313,7 +292,7 @@ export function StoriesCard() {
 }
 
 type Msg = { id: string; role: 'user' | 'assistant'; text: string };
-/** Coach de logros por puesto: preguntas para descubrir y medir lo que la persona hizo. */
+/** Achievement coach per position: questions to uncover and measure what the person did. */
 export function Coach({
   open,
   onClose,
@@ -353,7 +332,7 @@ export function Coach({
       try {
         const r = await fetch(`/api/people/${id}/coach/${exp}`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: jsonHeaders(),
           body: JSON.stringify({
             message: q,
             provider: current.id,
@@ -393,15 +372,12 @@ export function Coach({
         abort.current?.abort();
         onClose();
       }}
-      title={`${t('Coach de logros', 'Achievement coach')} · ${title}`}
-      description={t(
-        'Le hace preguntas para descubrir qué logró, cuánto y para quién. Si no tiene cifras exactas, le ayuda a estimarlas con honestidad.',
-        'It asks questions to uncover what you achieved, how much and for whom. Without exact figures, it helps you estimate honestly.',
-      )}
+      title={`${t('growth.achievementCoach')} · ${title}`}
+      description={t('growth.itAsksQuestionsToUncoverWhat')}
     >
       {providers !== null && !current ? (
-        <Callout title={t('Conecte una IA para usar el coach', 'Connect an AI to use the coach')}>
-          <Link href={`/p/${id}/settings#ia`}>{t('Conectar IA', 'Connect AI')}</Link>
+        <Callout title={t('growth.connectAnAiToUseThe')}>
+          <Link href={`/p/${id}/settings#ia`}>{t('common.connectAi')}</Link>
         </Callout>
       ) : (
         <div
@@ -412,14 +388,9 @@ export function Coach({
             <div className="chat-log">
               {!msgs.length && !busy && (
                 <div className="stack-sm" style={{ justifyItems: 'start' }}>
-                  <p className="muted">
-                    {t(
-                      'Cuente con sus palabras; el coach pregunta lo que falta.',
-                      'Tell it in your own words; the coach asks what is missing.',
-                    )}
-                  </p>
+                  <p className="muted">{t('growth.tellItInYourOwnWords')}</p>
                   <Button variant="primary" icon={Sparkles} onClick={() => send('')}>
-                    {t('Empezar', 'Start')}
+                    {t('common.start')}
                   </Button>
                 </div>
               )}
@@ -431,7 +402,7 @@ export function Coach({
               {busy && (
                 <div className="bubble assistant row" role="status">
                   <Loader2 className="spin" size={16} aria-hidden />
-                  {t('Pensando…', 'Thinking…')}
+                  {t('common.thinking')}
                 </div>
               )}
               <div ref={end} />
@@ -447,7 +418,7 @@ export function Coach({
               <textarea
                 className="input"
                 rows={1}
-                aria-label={t('Su respuesta', 'Your answer')}
+                aria-label={t('common.yourAnswer')}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
@@ -456,31 +427,24 @@ export function Coach({
                     if (text.trim()) void send(text.trim());
                   }
                 }}
-                placeholder={t('Responda aquí… (Enter para enviar)', 'Answer here… (Enter to send)')}
+                placeholder={t('growth.answerHereEnterToSend')}
               />
               <Button type="submit" variant="primary" icon={SendHorizontal} disabled={!text.trim() || busy}>
-                {t('Enviar', 'Send')}
+                {t('common.send')}
               </Button>
             </form>
           </div>
           <div className="stack-sm">
-            <h3>{t('Logros propuestos', 'Suggested achievements')}</h3>
-            {!props.length && (
-              <p className="muted small">
-                {t(
-                  'Aparecen cuando el coach tenga suficiente información.',
-                  'They appear once the coach has enough information.',
-                )}
-              </p>
-            )}
+            <h3>{t('growth.suggestedAchievements')}</h3>
+            {!props.length && <p className="muted small">{t('growth.theyAppearOnceTheCoachHas')}</p>}
             {props.map((x, i) => (
               <div key={i} className="card stack-sm" style={{ padding: 12 }}>
                 <p className="diff-new">{x.text}</p>
-                {x.estimated && <Badge tone="warning">{t('Cifra estimada', 'Estimated figure')}</Badge>}
+                {x.estimated && <Badge tone="warning">{t('growth.estimatedFigure')}</Badge>}
                 {x.basis && <p className="small muted">{x.basis}</p>}
                 {x.measure && (
                   <p className="small">
-                    {t('Cómo confirmarlo', 'How to confirm it')}: {x.measure}
+                    {t('growth.howToConfirmIt')}: {x.measure}
                   </p>
                 )}
                 <div className="row">
@@ -491,13 +455,13 @@ export function Coach({
                     onClick={() => {
                       onAdd(x.text);
                       setProps(props.filter((_, j) => j !== i));
-                      toast(t('Agregado al puesto', 'Added to the position'));
+                      toast(t('growth.addedToThePosition'));
                     }}
                   >
-                    {t('Agregar al puesto', 'Add to position')}
+                    {t('growth.addToPosition')}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setProps(props.filter((_, j) => j !== i))}>
-                    {t('Descartar', 'Discard')}
+                    {t('common.discard')}
                   </Button>
                 </div>
               </div>

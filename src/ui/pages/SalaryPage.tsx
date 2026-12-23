@@ -1,13 +1,14 @@
 'use client';
 import { Banknote, ExternalLink, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { marketOf } from '../../lib/markets.ts';
-import { comparable } from '../../lib/salary.ts';
-import type { Salary, SalaryResult } from '../../lib/schema.ts';
+import { comparable } from '../../core/salary.ts';
+import type { Salary, SalaryResult } from '../../core/schema.ts';
 import { AiTask } from '../AiTask.tsx';
 import { api, type T } from '../api.ts';
 import { Callout, Card, CopyButton, Empty, Field, IconButton, useAutosave } from '../kit.tsx';
-import { SaveState, today, usePerson } from '../shell.tsx';
+import { SaveState, usePerson } from '../shell.tsx';
+import { currencyOptions, today } from '../format.ts';
+import { useMarkets } from '../markets.ts';
 
 type Advice = SalaryResult & { warnings: string[] };
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -43,12 +44,14 @@ export function SalaryTab() {
     d.career?.current.title ||
     d.profile.headline.split('|')[0]?.trim() ||
     '';
-  const place = marketOf(d.config.market).place;
+  const { byId } = useMarkets();
+  const personMarkets = d.config.markets.map(byId).filter((m) => !!m);
+  const place = personMarkets[0]?.place ?? '';
   const searches: [string, string][] = [
     ['Glassdoor', 'site:glassdoor.com'],
     ['Levels.fyi', 'site:levels.fyi'],
     ['LinkedIn', 'site:linkedin.com/salary'],
-    [t('Encuestas salariales', 'Salary surveys'), t('encuesta salarial 2026', 'salary survey 2026')],
+    [t('salaryPage.salarySurveys'), t('salaryPage.salarySurvey', { year: new Date().getFullYear() })],
   ];
   const ref = (i: number, v: Partial<Salary['references'][number]>) =>
     setS({ ...s, references: s.references.map((r, j) => (j === i ? { ...r, ...v } : r)) });
@@ -63,18 +66,14 @@ export function SalaryTab() {
       </select>
     </Field>
   );
-  const cur: [string, string][] = [
-      ['CRC', '₡ CRC'],
-      ['USD', '$ USD'],
-      ['EUR', '€ EUR'],
-    ],
+  const cur = currencyOptions(lang, [s.currency, ...personMarkets.map((m) => m.currency)]),
     per: [string, string][] = [
-      ['month', t('Mensual', 'Monthly')],
-      ['year', t('Anual', 'Yearly')],
+      ['month', t('common.monthly')],
+      ['year', t('common.yearly')],
     ],
     bas: [string, string][] = [
-      ['gross', t('Bruto', 'Gross')],
-      ['net', t('Neto', 'Net')],
+      ['gross', t('salaryPage.gross')],
+      ['net', t('salaryPage.net')],
     ];
   const a = d.salaryAdvice as Advice | null;
   const ev = new Map<string, string>();
@@ -87,34 +86,23 @@ export function SalaryTab() {
   );
   return (
     <>
-      <Card title={t('Su expectativa', 'Your expectation')} action={<SaveState {...save} t={t} />}>
+      <Card title={t('salaryPage.yourExpectation')} action={<SaveState {...save} t={t} />}>
         <div className="grid">
           {sel(
-            t('Moneda', 'Currency'),
+            t('common.currency'),
             s.currency,
             (v) => setS({ ...s, currency: v as Salary['currency'] }),
             cur,
           )}
-          {sel(t('Período', 'Period'), s.period, (v) => setS({ ...s, period: v as Salary['period'] }), per)}
-          {sel(t('Tipo', 'Type'), s.basis, (v) => setS({ ...s, basis: v as Salary['basis'] }), bas)}
+          {sel(t('common.period'), s.period, (v) => setS({ ...s, period: v as Salary['period'] }), per)}
+          {sel(t('common.type'), s.basis, (v) => setS({ ...s, basis: v as Salary['basis'] }), bas)}
         </div>
         <div className="grid">
           {(
             [
-              [
-                'minimum',
-                t('Mínimo aceptable', 'Minimum acceptable'),
-                t('Por debajo no aceptaría.', 'You would not accept less.'),
-              ],
-              ['target', t('Objetivo', 'Target'), t('Lo que espera obtener.', 'What you expect to get.')],
-              [
-                'opening',
-                t('Cifra inicial', 'Opening number'),
-                t(
-                  'Lo que diría primero, por encima del objetivo.',
-                  'What you would say first, above target.',
-                ),
-              ],
+              ['minimum', t('salaryPage.minimumAcceptable'), t('salaryPage.youWouldNotAcceptLess')],
+              ['target', t('salaryPage.target'), t('salaryPage.whatYouExpectToGet')],
+              ['opening', t('salaryPage.openingNumber'), t('salaryPage.whatYouWouldSayFirstAbove')],
             ] as const
           ).map(([k, l, h]) => (
             <Field key={k} label={l} hint={`${h} ${s[k] !== null ? money(s[k], s.currency, lang) : ''}`}>
@@ -128,18 +116,9 @@ export function SalaryTab() {
           ))}
         </div>
         {s.minimum !== null && s.target !== null && s.target < s.minimum && (
-          <Callout
-            tone="warning"
-            title={t('El objetivo es menor que el mínimo.', 'Target is below the minimum.')}
-          />
+          <Callout tone="warning" title={t('salaryPage.targetIsBelowTheMinimum')} />
         )}
-        <Field
-          label={t('Notas', 'Notes')}
-          hint={t(
-            'Beneficios que le importan, modalidad, si es contratista o empleado.',
-            'Benefits you care about, work mode, contractor or employee.',
-          )}
-        >
+        <Field label={t('common.notes')} hint={t('salaryPage.benefitsYouCareAboutWorkMode')}>
           <textarea
             className="input"
             rows={2}
@@ -150,7 +129,7 @@ export function SalaryTab() {
       </Card>
 
       <Card
-        title={t('Referencias', 'References')}
+        title={t('salaryPage.references')}
         action={
           <button
             className="btn ghost sm"
@@ -179,17 +158,14 @@ export function SalaryTab() {
             }
           >
             <Plus aria-hidden />
-            {t('Agregar referencia', 'Add reference')}
+            {t('salaryPage.addReference')}
           </button>
         }
       >
         <div className="stack-sm">
           <p className="muted small">
-            {t('Busque rangos para', 'Search ranges for')} <b>{role || t('su puesto', 'your role')}</b>{' '}
-            {t(
-              'y anote lo que encuentre con su fuente. La app no copia datos de esos sitios.',
-              'and write down what you find with its source. The app does not copy data from those sites.',
-            )}
+            {t('salaryPage.searchRangesFor')} <b>{role || t('salaryPage.yourRole')}</b>{' '}
+            {t('salaryPage.andWriteDownWhatYouFind')}
           </p>
           <div className="row">
             {searches.map(([n, q]) => (
@@ -198,7 +174,7 @@ export function SalaryTab() {
                 className="btn secondary sm"
                 target="_blank"
                 rel="noreferrer"
-                href={`https://www.google.com/search?q=${encodeURIComponent(`${t('salario', 'salary')} ${role} ${place} ${q}`)}`}
+                href={`https://www.google.com/search?q=${encodeURIComponent(`${t('salaryPage.salary')} ${role} ${place} ${q}`)}`}
               >
                 <Search aria-hidden />
                 {n}
@@ -207,18 +183,15 @@ export function SalaryTab() {
           </div>
         </div>
         {!s.references.length ? (
-          <Empty icon={Banknote} title={t('Sin referencias todavía', 'No references yet')}>
-            {t(
-              'Agregue al menos dos o tres de fuentes distintas. Una sola cifra no alcanza para decidir.',
-              'Add at least two or three from different sources. One number is not enough to decide.',
-            )}
+          <Empty icon={Banknote} title={t('salaryPage.noReferencesYet')}>
+            {t('salaryPage.addAtLeastTwoOrThree')}
           </Empty>
         ) : (
           <div className="stack-sm">
             {s.references.map((r, i) => (
               <div key={r.id} className="card stack-sm" style={{ padding: 14 }}>
                 <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
-                  <Field label={t('Fuente', 'Source')}>
+                  <Field label={t('salaryPage.source')}>
                     <input
                       className="input"
                       value={r.source}
@@ -226,21 +199,21 @@ export function SalaryTab() {
                       placeholder="Glassdoor"
                     />
                   </Field>
-                  <Field label={t('Puesto', 'Role')}>
+                  <Field label={t('common.role')}>
                     <input
                       className="input"
                       value={r.role}
                       onChange={(e) => ref(i, { role: e.target.value })}
                     />
                   </Field>
-                  <Field label={t('Lugar', 'Place')}>
+                  <Field label={t('salaryPage.place')}>
                     <input
                       className="input"
                       value={r.place}
                       onChange={(e) => ref(i, { place: e.target.value })}
                     />
                   </Field>
-                  <Field label={t('Fecha del dato', 'Data date')}>
+                  <Field label={t('salaryPage.dataDate')}>
                     <input
                       className="input"
                       type="date"
@@ -248,7 +221,7 @@ export function SalaryTab() {
                       onChange={(e) => ref(i, { date: e.target.value })}
                     />
                   </Field>
-                  <Field label={t('Desde', 'From')}>
+                  <Field label={t('salaryPage.from')}>
                     <input
                       className="input"
                       inputMode="numeric"
@@ -256,7 +229,7 @@ export function SalaryTab() {
                       onChange={(e) => ref(i, { low: numIn(e.target.value) })}
                     />
                   </Field>
-                  <Field label={t('Hasta', 'To')}>
+                  <Field label={t('salaryPage.to')}>
                     <input
                       className="input"
                       inputMode="numeric"
@@ -265,26 +238,21 @@ export function SalaryTab() {
                     />
                   </Field>
                   {sel(
-                    t('Moneda', 'Currency'),
+                    t('common.currency'),
                     r.currency,
                     (v) => ref(i, { currency: v as Salary['currency'] }),
                     cur,
                   )}
-                  {sel(
-                    t('Período', 'Period'),
-                    r.period,
-                    (v) => ref(i, { period: v as Salary['period'] }),
-                    per,
-                  )}
-                  {sel(t('Tipo', 'Type'), r.basis, (v) => ref(i, { basis: v as Salary['basis'] }), bas)}
-                  {sel(t('Incluye', 'Includes'), r.kind, (v) => ref(i, { kind: v as 'base' | 'total' }), [
-                    ['base', t('Salario base', 'Base salary')],
-                    ['total', t('Compensación total', 'Total compensation')],
+                  {sel(t('common.period'), r.period, (v) => ref(i, { period: v as Salary['period'] }), per)}
+                  {sel(t('common.type'), r.basis, (v) => ref(i, { basis: v as Salary['basis'] }), bas)}
+                  {sel(t('salaryPage.includes'), r.kind, (v) => ref(i, { kind: v as 'base' | 'total' }), [
+                    ['base', t('salaryPage.baseSalary')],
+                    ['total', t('salaryPage.totalCompensation')],
                   ])}
                 </div>
                 <div className="row" style={{ alignItems: 'end', flexWrap: 'nowrap' }}>
                   <div className="grow">
-                    <Field label={t('Enlace', 'Link')}>
+                    <Field label={t('common.link')}>
                       <input
                         className="input"
                         value={r.url}
@@ -299,7 +267,7 @@ export function SalaryTab() {
                       href={r.url}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={t('Abrir fuente', 'Open source')}
+                      aria-label={t('salaryPage.openSource')}
                     >
                       <ExternalLink aria-hidden />
                     </a>
@@ -307,7 +275,7 @@ export function SalaryTab() {
                   <IconButton
                     icon={Trash2}
                     variant="danger"
-                    label={t('Quitar referencia', 'Remove reference')}
+                    label={t('salaryPage.removeReference')}
                     onClick={() => setS({ ...s, references: s.references.filter((_, j) => j !== i) })}
                   />
                 </div>
@@ -319,14 +287,8 @@ export function SalaryTab() {
 
       <RangeChart s={s} t={t} lang={lang} />
 
-      <Card title={t('¿Le alcanza el perfil y qué decir?', 'Does your profile fit and what to say?')}>
-        <Field
-          label={t('Contexto (opcional)', 'Context (optional)')}
-          hint={t(
-            'Por ejemplo: una oferta recibida, la vacante o lo que le preguntaron.',
-            'For example: an offer you got, the job, or what you were asked.',
-          )}
-        >
+      <Card title={t('salaryPage.doesYourProfileFitAndWhat')}>
+        <Field label={t('common.contextOptional')} hint={t('salaryPage.forExampleAnOfferYouGot')}>
           <textarea className="input" rows={2} value={extra} onChange={(e) => setExtra(e.target.value)} />
         </Field>
         <AiTask<Advice>
@@ -336,7 +298,7 @@ export function SalaryTab() {
           refine={!!a}
           icon={Banknote}
           variant={a ? 'secondary' : 'primary'}
-          label={a ? t('Analizar de nuevo', 'Analyze again') : t('Analizar mi salario', 'Analyze my salary')}
+          label={a ? t('common.analyzeAgain') : t('salaryPage.analyzeMySalary')}
           before={() => api(`/${id}/salary`, 'PUT', s)}
           body={() => ({ extra })}
           onResult={(r) => patch({ salaryAdvice: r })}
@@ -344,16 +306,13 @@ export function SalaryTab() {
         {a && (
           <div className="stack">
             {a.profileFit && (
-              <Callout
-                tone="info"
-                title={t('¿Su perfil respalda ese salario?', 'Does your profile support that salary?')}
-              >
+              <Callout tone="info" title={t('salaryPage.doesYourProfileSupportThatSalary')}>
                 {a.profileFit}
               </Callout>
             )}
             {!!a.toReach?.length && (
               <div className="stack-sm">
-                <h3>{t('Para alcanzarlo', 'To reach it')}</h3>
+                <h3>{t('salaryPage.toReachIt')}</h3>
                 <div className="list">
                   {a.toReach.map((x) => (
                     <div key={x.gap}>
@@ -366,7 +325,7 @@ export function SalaryTab() {
             )}
             {!!a.selling?.length && (
               <div className="stack-sm">
-                <h3>{t('Cómo venderse mejor', 'How to sell yourself better')}</h3>
+                <h3>{t('salaryPage.howToSellYourselfBetter')}</h3>
                 <div className="list">
                   {a.selling.map((x) => (
                     <div key={x.point}>
@@ -385,7 +344,7 @@ export function SalaryTab() {
             )}
             {a.warnings.map((w) => (
               <Callout key={w} tone="warning" title={w}>
-                {t('Verifique esas cifras antes de usarlas.', 'Check those numbers before using them.')}
+                {t('salaryPage.checkThoseNumbersBeforeUsingThem')}
               </Callout>
             ))}
             <p>{a.summary}</p>
@@ -397,14 +356,14 @@ export function SalaryTab() {
                     <b>
                       {
                         {
-                          early: t('Si le preguntan pronto', 'If asked early'),
-                          number: t('Si insisten en una cifra', 'If they insist on a number'),
-                          offer: t('Al recibir la oferta', 'When you get the offer'),
-                          counter: t('Para negociar', 'To negotiate'),
+                          early: t('salaryPage.ifAskedEarly'),
+                          number: t('salaryPage.ifTheyInsistOnANumber'),
+                          offer: t('salaryPage.whenYouGetTheOffer'),
+                          counter: t('salaryPage.toNegotiate'),
                         }[x.moment]
                       }
                     </b>
-                    <CopyButton text={x.say} label={t('Copiar', 'Copy')} done={t('Copiado', 'Copied')} />
+                    <CopyButton text={x.say} label={t('common.copy')} done={t('common.copied')} />
                   </div>
                   <p>{x.say}</p>
                 </div>
@@ -412,7 +371,7 @@ export function SalaryTab() {
             </div>
             {!!a.compare.length && (
               <div>
-                <h3>{t('Además del salario, revise', 'Besides salary, check')}</h3>
+                <h3>{t('salaryPage.besidesSalaryCheck')}</h3>
                 <ul style={{ paddingLeft: 18 }}>
                   {a.compare.map((x) => (
                     <li key={x}>{x}</li>
@@ -421,7 +380,7 @@ export function SalaryTab() {
               </div>
             )}
             {!!a.missing.length && (
-              <Callout title={t('Faltan datos', 'Missing data')}>
+              <Callout title={t('salaryPage.missingData')}>
                 <ul style={{ paddingLeft: 18 }}>
                   {a.missing.map((x) => (
                     <li key={x}>{x}</li>
@@ -430,7 +389,7 @@ export function SalaryTab() {
               </Callout>
             )}
             {!!a.cautions.length && (
-              <Callout tone="warning" title={t('Cuidado', 'Caution')}>
+              <Callout tone="warning" title={t('salaryPage.caution')}>
                 <ul style={{ paddingLeft: 18 }}>
                   {a.cautions.map((x) => (
                     <li key={x}>{x}</li>
@@ -445,15 +404,15 @@ export function SalaryTab() {
   );
 }
 
-/** Rangos de referencia en un eje común, con las cifras de la persona como líneas. */
+/** Reference ranges on a shared axis, with the person's numbers as lines. */
 function RangeChart({ s, t, lang }: { s: Salary; t: T; lang: string }) {
   const rows = s.references.map((r) => ({ r, v: comparable(r, s) })),
     ok = rows.filter((x) => x.v) as { r: Salary['references'][number]; v: { low: number; high: number } }[];
   const marks = (
     [
-      ['minimum', t('Mínimo', 'Minimum')],
-      ['target', t('Objetivo', 'Target')],
-      ['opening', t('Inicial', 'Opening')],
+      ['minimum', t('salaryPage.minimum')],
+      ['target', t('salaryPage.target')],
+      ['opening', t('salaryPage.opening')],
     ] as const
   )
     .filter(([k]) => s[k] !== null)
@@ -467,21 +426,21 @@ function RangeChart({ s, t, lang }: { s: Salary; t: T; lang: string }) {
     max = hi + pad,
     pos = (n: number) => `${((n - min) / (max - min)) * 100}%`;
   const fm = (n: number) => money(n, s.currency, lang),
-    per = s.period === 'month' ? t('mensual', 'monthly') : t('anual', 'yearly');
+    per = s.period === 'month' ? t('salaryPage.monthly') : t('salaryPage.yearly');
   const skipped = rows.length - ok.length;
   return (
     <Card
-      title={t('Comparación', 'Comparison')}
+      title={t('salaryPage.comparison')}
       action={
         <span className="muted small">
-          {s.currency} · {per} · {s.basis === 'gross' ? t('bruto', 'gross') : t('neto', 'net')}
+          {s.currency} · {per} · {s.basis === 'gross' ? t('salaryPage.gross2') : t('salaryPage.net2')}
         </span>
       }
     >
       <figure
         className="ranges"
         role="img"
-        aria-label={`${t('Rangos de referencia', 'Reference ranges')}: ${ok.map((x) => `${x.r.source || '—'} ${fm(x.v.low)}–${fm(x.v.high)}`).join('; ')}. ${marks.map((m) => `${m.l} ${fm(m.v)}`).join('; ')}`}
+        aria-label={`${t('salaryPage.referenceRanges')}: ${ok.map((x) => `${x.r.source || '—'} ${fm(x.v.low)}–${fm(x.v.high)}`).join('; ')}. ${marks.map((m) => `${m.l} ${fm(m.v)}`).join('; ')}`}
       >
         <div className="rg-marks" aria-hidden>
           {marks.map((m) => (
@@ -497,7 +456,7 @@ function RangeChart({ s, t, lang }: { s: Salary; t: T; lang: string }) {
               {r.source || '—'}
               <span className="muted small">
                 {' '}
-                {r.kind === 'total' ? t('total', 'total') : ''} {r.date?.slice(0, 7)}
+                {r.kind === 'total' ? t('salaryPage.total') : ''} {r.date?.slice(0, 7)}
               </span>
             </span>
             <div className="rg-track">
@@ -517,20 +476,10 @@ function RangeChart({ s, t, lang }: { s: Salary; t: T; lang: string }) {
         ))}
       </figure>
       {skipped > 0 && (
-        <p className="muted small">
-          {t(
-            `${skipped} referencia(s) no se muestran porque usan otra moneda o bruto/neto distinto. No se convierten monedas.`,
-            `${skipped} reference(s) hidden because they use another currency or gross/net basis. Currencies are not converted.`,
-          )}
-        </p>
+        <p className="muted small">{t('salaryPage.referenceSHiddenBecauseTheyUse', { skipped })}</p>
       )}
       {ok.some((x) => x.r.kind === 'total') && (
-        <p className="muted small">
-          {t(
-            'Hay referencias de compensación total (incluye bonos o acciones); no se comparan igual que el salario base.',
-            'Some references are total compensation (bonuses or stock); they do not compare equally to base salary.',
-          )}
-        </p>
+        <p className="muted small">{t('salaryPage.someReferencesAreTotalCompensationBonuses')}</p>
       )}
     </Card>
   );

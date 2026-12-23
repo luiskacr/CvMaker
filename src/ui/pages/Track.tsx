@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { hoursBetween, mergeSteps, PIPELINES, QUICK_STEPS, stepsFrom, uid } from '../../lib/pipeline.ts';
+import { hoursBetween, mergeSteps, PIPELINES, QUICK_STEPS, stepsFrom, uid } from '../../core/pipeline.ts';
 import {
   Application,
   CLOSE_REASONS,
@@ -29,7 +29,7 @@ import {
   type EmailRead,
   type JobMeta,
   type ProcessResult,
-} from '../../lib/schema.ts';
+} from '../../core/schema.ts';
 import { AiTask } from '../AiTask.tsx';
 import { api, type T } from '../api.ts';
 import {
@@ -46,7 +46,8 @@ import {
   useAutosave,
   useToast,
 } from '../kit.tsx';
-import { companySlug, fmtDate, SaveState, today, usePerson, ymd } from '../shell.tsx';
+import { SaveState, usePerson } from '../shell.tsx';
+import { companySlug, fmtDate, today, ymd } from '../format.ts';
 
 const now = () => {
   const d = new Date();
@@ -66,13 +67,13 @@ const ICON: Record<Application['events'][number]['type'], LucideIcon> = {
 };
 export const reasonLabel = (r: string, t: T) =>
   ({
-    rejected: t('Rechazada', 'Rejected'),
-    no_response: t('Sin respuesta', 'No response'),
-    withdrawn: t('Me retiré', 'Withdrew'),
-    closed: t('Vacante cerrada', 'Job closed'),
-    accepted: t('Oferta aceptada', 'Offer accepted'),
-    declined: t('Oferta rechazada por mí', 'Offer declined'),
-    cancelled: t('Cancelada', 'Cancelled'),
+    rejected: t('track.rejected'),
+    no_response: t('track.noResponse'),
+    withdrawn: t('track.withdrew'),
+    closed: t('track.jobClosed'),
+    accepted: t('track.offerAccepted'),
+    declined: t('track.offerDeclined'),
+    cancelled: t('common.cancelled'),
   })[r] ?? r;
 
 export function Track({
@@ -93,7 +94,7 @@ export function Track({
   const jobId = base.split('/').pop();
   const [told, setTold] = useState(''),
     [proc, setProc] = useState<ProcessResult | null>(null);
-  // Abierto al inicio si el proceso aún no se conoce; después lo decide la persona.
+  // Open at first if the process is not known yet; afterwards the person decides.
   const [procOpen, setProcOpen] = useState(
     () => !!initial?.appliedAt && initial.steps.length <= 2 && !initial.closed,
   );
@@ -140,63 +141,49 @@ export function Track({
     at = new Date().toISOString(),
   ) => ({ ...v, events: [...v.events, { id: uid(), at, type, text }] });
   const channels = [
-    t('Portal de la empresa', 'Company portal'),
+    t('track.companyPortal'),
     'LinkedIn',
-    t('Referido', 'Referral'),
-    t('Correo', 'Email'),
-    t('Reclutador', 'Recruiter'),
-    t('Feria de empleo', 'Job fair'),
-    t('Otro', 'Other'),
+    t('track.referral'),
+    t('common.email'),
+    t('track.recruiter'),
+    t('track.jobFair'),
+    t('common.other'),
   ];
   const slug = companySlug(meta.company),
     company = slug ? companies[slug] : undefined;
 
   if (a.closed && !a.appliedAt)
     return (
-      <Card title={`${t('Cancelada', 'Cancelled')}${a.closed.note ? ` · ${a.closed.note}` : ''}`}>
-        <p className="muted">
-          {t(
-            'No la envió. Queda en el historial y se puede reabrir.',
-            'You did not send it. It stays in your history and can be reopened.',
-          )}
-        </p>
+      <Card title={`${t('common.cancelled')}${a.closed.note ? ` · ${a.closed.note}` : ''}`}>
+        <p className="muted">{t('track.youDidNotSendItIt')}</p>
         <div>
           <Button
             icon={RotateCcw}
-            onClick={() =>
-              setA(log({ ...a, closed: null }, 'reopened', t('Vacante reabierta', 'Job reopened')))
-            }
+            onClick={() => setA(log({ ...a, closed: null }, 'reopened', t('common.jobReopened')))}
           >
-            {t('Reabrir', 'Reopen')}
+            {t('common.reopen')}
           </Button>
         </div>
       </Card>
     );
   if (!a.appliedAt)
     return (
-      <Card title={t('Registrar postulación', 'Log your application')}>
-        <p className="muted">
-          {t(
-            'Guardar una vacante no es postular. Regístrela cuando la envíe, para llevar el seguimiento.',
-            'Saving a job is not applying. Log it when you send it, to track it.',
-          )}
-        </p>
+      <Card title={t('track.logYourApplication')}>
+        <p className="muted">{t('track.savingAJobIsNotApplying')}</p>
         {company?.waitUntil && company.waitUntil > today() && (
           <Callout
             tone="warning"
-            title={t(
-              `En espera para ${company.name} hasta ${fmtDate(company.waitUntil, lang)}`,
-              `Waiting for ${company.name} until ${fmtDate(company.waitUntil, lang)}`,
-            )}
+            title={t('common.waitingForUntil', {
+              name: company.name,
+              fmtDate: fmtDate(company.waitUntil, lang),
+            })}
           >
-            {company.source === 'company'
-              ? t('Lo indicó la empresa.', 'The company said so.')
-              : t('Lo decidió usted.', 'You decided this.')}{' '}
+            {company.source === 'company' ? t('track.theCompanySaidSo') : t('track.youDecidedThis')}{' '}
             {company.note}
           </Callout>
         )}
         <div className="grid">
-          <Field label={t('Fecha y hora de envío', 'Date and time sent')}>
+          <Field label={t('track.dateAndTimeSent')}>
             <input
               className="input"
               type="datetime-local"
@@ -204,7 +191,7 @@ export function Track({
               onChange={(e) => setForm({ ...form, appliedAt: e.target.value })}
             />
           </Field>
-          <Field label={t('Canal', 'Channel')}>
+          <Field label={t('track.channel')}>
             <select
               className="input"
               value={form.channel}
@@ -219,22 +206,15 @@ export function Track({
         </div>
         <div className="grid">
           <Field
-            label={t('CV enviado', 'CV sent')}
-            hint={
-              exports.length
-                ? undefined
-                : t(
-                    'Descargue su CV adaptado para guardar cuál envió.',
-                    'Download your tailored CV to record which one you sent.',
-                  )
-            }
+            label={t('track.cvSent')}
+            hint={exports.length ? undefined : t('track.downloadYourTailoredCvToRecord')}
           >
             <select
               className="input"
               value={form.cvFile}
               onChange={(e) => setForm({ ...form, cvFile: e.target.value })}
             >
-              <option value="">{t('Otro / no lo sé', 'Other / not sure')}</option>
+              <option value="">{t('track.otherNotSure')}</option>
               {exports.map((f) => (
                 <option key={f} value={f}>
                   {f}
@@ -242,10 +222,7 @@ export function Track({
               ))}
             </select>
           </Field>
-          <Field
-            label={t('Pasos del proceso', 'Process steps')}
-            hint={t('Podrá cambiarlos después.', 'You can change them later.')}
-          >
+          <Field label={t('track.processSteps')} hint={t('track.youCanChangeThemLater')}>
             <select
               className="input"
               value={form.tpl}
@@ -253,7 +230,7 @@ export function Track({
             >
               {PIPELINES.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {t(p.es, p.en)}: {p.steps.map((s) => s[lang === 'es' ? 0 : 1]).join(' → ')}
+                  {t(p.name)}: {p.steps.map(([name]) => t(name)).join(' → ')}
                 </option>
               ))}
             </select>
@@ -264,7 +241,7 @@ export function Track({
             variant="primary"
             icon={Send}
             onClick={() => {
-              const steps = stepsFrom(form.tpl, lang);
+              const steps = stepsFrom(form.tpl, t);
               steps[0].doneAt = form.appliedAt;
               setProcOpen(form.tpl === 'unknown');
               setA(
@@ -278,14 +255,14 @@ export function Track({
                     current: 0,
                   },
                   'applied',
-                  `${t('Postulación enviada', 'Application sent')}${form.channel ? ` · ${form.channel}` : ''}`,
+                  `${t('track.applicationSent')}${form.channel ? ` · ${form.channel}` : ''}`,
                   form.appliedAt,
                 ),
               );
-              toast(t('Postulación registrada', 'Application logged'));
+              toast(t('track.applicationLogged'));
             }}
           >
-            {t('Registrar postulación', 'Log application')}
+            {t('track.logApplication')}
           </Button>
         </div>
       </Card>
@@ -300,13 +277,13 @@ export function Track({
       log(
         { ...a, steps, current: a.current + 1, next: { text: '', date: '' } },
         'step',
-        `${t('Pasó a', 'Moved to')} ${next.name}`,
+        `${t('track.movedTo')} ${next.name}`,
       ),
     );
   };
   const editStep = (i: number, v: Partial<Application['steps'][number]>) =>
     setA({ ...a, steps: a.steps.map((s, j) => (j === i ? { ...s, ...v } : s)) });
-  // Inserta antes de la oferta (si la hay) y nunca antes del paso actual.
+  // Inserts before the offer (if any) and never before the current step.
   const addStep = (name: string) => {
     const last = a.steps.at(-1),
       at = Math.max(a.current + 1, last?.category === 'offer' ? a.steps.length - 1 : a.steps.length);
@@ -358,12 +335,12 @@ export function Track({
       <Card
         title={
           a.closed
-            ? `${t('Cerrada', 'Closed')} · ${reasonLabel(a.closed.reason, t)}`
-            : `${t('Etapa actual', 'Current step')}: ${cur?.name ?? '—'}`
+            ? `${t('common.closed')} · ${reasonLabel(a.closed.reason, t)}`
+            : `${t('track.currentStep')}: ${cur?.name ?? '—'}`
         }
         action={<SaveState {...save} t={t} />}
       >
-        <ol className="stepper" aria-label={t('Pasos del proceso', 'Process steps')}>
+        <ol className="stepper" aria-label={t('track.processSteps')}>
           {a.steps.map((s, i) => (
             <li
               key={s.id}
@@ -384,7 +361,7 @@ export function Track({
           <div className="row">
             {next && (
               <Button variant="primary" icon={Check} onClick={advance}>
-                {t('Pasar a', 'Move to')} {next.name}
+                {t('track.moveTo')} {next.name}
               </Button>
             )}
             <Button
@@ -394,46 +371,42 @@ export function Track({
                 setClosing(true);
               }}
             >
-              {t('Cerrar proceso', 'Close process')}
+              {t('track.closeProcess')}
             </Button>
           </div>
         ) : (
           <div className="row">
             <Button
               icon={RotateCcw}
-              onClick={() =>
-                setA(log({ ...a, closed: null }, 'reopened', t('Proceso reabierto', 'Process reopened')))
-              }
+              onClick={() => setA(log({ ...a, closed: null }, 'reopened', t('track.processReopened')))}
             >
-              {t('Reabrir', 'Reopen')}
+              {t('common.reopen')}
             </Button>
           </div>
         )}
         {Number.isFinite(hours) && hours >= 0 && hours < 24 && (
           <Callout
             tone="info"
-            title={t(
-              `Respuesta ${hours < 1 ? 'en menos de una hora' : `en ${Math.round(hours)} horas`}`,
-              `Answer ${hours < 1 ? 'in under an hour' : `in ${Math.round(hours)} hours`}`,
-            )}
+            title={
+              hours < 1
+                ? t('track.answerUnderAnHour')
+                : t('track.answerInHours', { hours: Math.round(hours) })
+            }
           >
-            {t(
-              'Una respuesta tan rápida suele venir de un filtro automático o de las preguntas del formulario (permiso, ubicación, salario, años). Revise esas respuestas primero. Es una pista, no un diagnóstico: también se programan rechazos y hay personas que descartan rápido.',
-              'Such a fast answer often comes from an automatic filter or the form questions (work permit, location, salary, years). Check those first. It is a hint, not a diagnosis: rejections can also be scheduled and people can screen quickly.',
-            )}
+            {t('track.suchAFastAnswerOftenComes')}
           </Callout>
         )}
         {!a.closed && (
           <div className="grid">
-            <Field label={t('Próximo paso', 'Next step')}>
+            <Field label={t('common.nextStep')}>
               <input
                 className="input"
                 value={a.next.text}
-                placeholder={t('Ej.: Esperar respuesta de la prueba', 'E.g.: Wait for test result')}
+                placeholder={t('track.eGWaitForTestResult')}
                 onChange={(e) => setA({ ...a, next: { ...a.next, text: e.target.value } })}
               />
             </Field>
-            <Field label={t('Fecha', 'Date')} error={overdue ? t('Vencido', 'Overdue') : undefined}>
+            <Field label={t('common.date')} error={overdue ? t('common.overdue') : undefined}>
               <input
                 className="input"
                 type="date"
@@ -447,40 +420,29 @@ export function Track({
           open={procOpen}
           summary={
             <span className="grow">
-              {t('Editar el proceso', 'Edit the process')}
-              <span className="muted small">
-                {' '}
-                · {t('cuando le digan cómo sigue', 'when they tell you what comes next')}
-              </span>
+              {t('track.editTheProcess')}
+              <span className="muted small"> · {t('track.whenTheyTellYouWhatComes')}</span>
             </span>
           }
         >
           <div className="stack-sm">
-            <span className="small muted">
-              {t('Agregar un paso antes de la oferta:', 'Add a step before the offer:')}
-            </span>
+            <span className="small muted">{t('track.addAStepBeforeTheOffer')}</span>
             <div className="chips">
-              {QUICK_STEPS.map(([es, en]) => (
+              {QUICK_STEPS.map((step) => (
                 <button
-                  key={es}
+                  key={step}
                   type="button"
                   className="btn secondary sm"
-                  onClick={() => addStep(t(es, en))}
+                  onClick={() => addStep(t(step))}
                 >
                   <Plus aria-hidden />
-                  {t(es, en)}
+                  {t(step)}
                 </button>
               ))}
             </div>
           </div>
           <div className="card flat stack-sm" style={{ padding: 14 }}>
-            <Field
-              label={t('¿Qué le dijeron del proceso?', 'What did they tell you about the process?')}
-              hint={t(
-                'Pegue el correo o escriba lo que le explicaron. La IA arma los pasos y respeta los que ya pasó.',
-                'Paste the email or write what they explained. AI builds the steps and keeps the ones you already passed.',
-              )}
-            >
+            <Field label={t('track.whatDidTheyTellYouAbout')} hint={t('track.pasteTheEmailOrWriteWhat')}>
               <textarea className="input" rows={2} value={told} onChange={(e) => setTold(e.target.value)} />
             </Field>
             <AiTask<ProcessResult>
@@ -489,14 +451,14 @@ export function Track({
               t={t}
               variant="secondary"
               icon={ListPlus}
-              label={t('Armar los pasos', 'Build the steps')}
+              label={t('track.buildTheSteps')}
               refine={!!proc}
               body={() => ({ told })}
               onResult={setProc}
             />
             {proc && (
               <div className="stack-sm">
-                <span className="small muted">{t('Propuesta', 'Suggested')}:</span>
+                <span className="small muted">{t('track.suggested')}:</span>
                 <ol style={{ paddingLeft: 18 }}>
                   {mergeSteps(a.steps, a.current, proc.steps).map((s, i) => (
                     <li key={s.id} className={i <= a.current ? 'muted' : ''}>
@@ -514,17 +476,17 @@ export function Track({
                         log(
                           { ...a, steps: mergeSteps(a.steps, a.current, proc.steps) },
                           'note',
-                          t('Proceso actualizado', 'Process updated'),
+                          t('track.processUpdated'),
                         ),
                       );
                       setProc(null);
                       setTold('');
                     }}
                   >
-                    {t('Usar estos pasos', 'Use these steps')}
+                    {t('track.useTheseSteps')}
                   </Button>
                   <Button variant="ghost" onClick={() => setProc(null)}>
-                    {t('Descartar', 'Discard')}
+                    {t('common.discard')}
                   </Button>
                 </div>
               </div>
@@ -534,38 +496,38 @@ export function Track({
             <div className="row" key={s.id} style={{ flexWrap: 'nowrap' }}>
               <input
                 className="input grow"
-                aria-label={`${t('Paso', 'Step')} ${i + 1}`}
+                aria-label={`${t('track.step')} ${i + 1}`}
                 value={s.name}
                 onChange={(e) => editStep(i, { name: e.target.value })}
               />
               <select
                 className="input"
                 style={{ width: 150 }}
-                aria-label={t('Tipo de paso', 'Step type')}
+                aria-label={t('track.stepType')}
                 value={s.category}
                 onChange={(e) => editStep(i, { category: e.target.value as typeof s.category })}
               >
-                <option value="applied">{t('Envío', 'Sent')}</option>
-                <option value="in_process">{t('En proceso', 'In process')}</option>
-                <option value="offer">{t('Oferta', 'Offer')}</option>
+                <option value="applied">{t('track.sent')}</option>
+                <option value="in_process">{t('common.inProcess')}</option>
+                <option value="offer">{t('common.offer')}</option>
               </select>
               <IconButton
                 size="sm"
                 icon={ArrowUp}
-                label={t('Subir', 'Move up')}
+                label={t('common.moveUp')}
                 onClick={() => moveStep(i, -1)}
               />
               <IconButton
                 size="sm"
                 icon={ArrowDown}
-                label={t('Bajar', 'Move down')}
+                label={t('common.moveDown')}
                 onClick={() => moveStep(i, 1)}
               />
               <IconButton
                 size="sm"
                 icon={Trash2}
                 variant="danger"
-                label={t('Quitar paso', 'Remove step')}
+                label={t('track.removeStep')}
                 disabled={a.steps.length < 2}
                 onClick={() =>
                   setA({
@@ -578,42 +540,31 @@ export function Track({
             </div>
           ))}
           <div>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={Plus}
-              onClick={() => addStep(t('Nuevo paso', 'New step'))}
-            >
-              {t('Agregar paso en blanco', 'Add blank step')}
+            <Button size="sm" variant="ghost" icon={Plus} onClick={() => addStep(t('track.newStep'))}>
+              {t('track.addBlankStep')}
             </Button>
           </div>
         </Fold>
         <p className="muted small">
-          {t('Enviada', 'Sent')} {fmtDate(a.appliedAt, lang)}
+          {t('track.sent2')} {fmtDate(a.appliedAt, lang)}
           {a.channel && ` · ${a.channel}`}
           {a.cvFile && ` · CV: ${a.cvFile}`}
         </p>
       </Card>
 
-      <Card title={t('Correos', 'Emails')}>
+      <Card title={t('common.emails')}>
         <Segmented
-          label={t('Tipo de correo', 'Email type')}
+          label={t('track.emailType')}
           value={mail}
           onChange={setMail}
           items={[
-            ['in', t('Recibí un correo', 'I got an email'), Inbox],
-            ['out', t('Escribir un correo', 'Write an email'), Mail],
+            ['in', t('track.iGotAnEmail'), Inbox],
+            ['out', t('track.writeAnEmail'), Mail],
           ]}
         />
         {mail === 'in' ? (
           <>
-            <Field
-              label={t('Correo recibido', 'Email received')}
-              hint={t(
-                'Pegue el correo completo. La IA separa lo que dice de lo que no se puede saber.',
-                'Paste the full email. AI separates what it says from what cannot be known.',
-              )}
-            >
+            <Field label={t('track.emailReceived')} hint={t('track.pasteTheFullEmailAiSeparates')}>
               <textarea className="input" rows={4} value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
             <AiTask<EmailRead>
@@ -622,7 +573,7 @@ export function Track({
               t={t}
               icon={MessageSquare}
               variant="secondary"
-              label={t('Leer correo', 'Read email')}
+              label={t('track.readEmail')}
               body={() => ({ email })}
               onResult={(r) => {
                 setRead(r);
@@ -643,13 +594,13 @@ export function Track({
                   >
                     {
                       {
-                        rejection: t('Rechazo', 'Rejection'),
-                        interview: t('Entrevista', 'Interview'),
-                        assessment: t('Prueba', 'Assessment'),
-                        request: t('Solicitud', 'Request'),
-                        offer: t('Oferta', 'Offer'),
-                        acknowledgement: t('Acuse de recibo', 'Acknowledgement'),
-                        other: t('Otro', 'Other'),
+                        rejection: t('common.rejection'),
+                        interview: t('common.interview'),
+                        assessment: t('common.assessment'),
+                        request: t('common.request'),
+                        offer: t('common.offer'),
+                        acknowledgement: t('track.acknowledgement'),
+                        other: t('common.other'),
                       }[read.kind]
                     }
                   </Badge>
@@ -657,7 +608,7 @@ export function Track({
                 </div>
                 {!!read.mayMean.length && (
                   <div>
-                    <span className="small muted">{t('Podría significar', 'It might mean')}</span>
+                    <span className="small muted">{t('track.itMightMean')}</span>
                     <ul style={{ paddingLeft: 18 }}>
                       {read.mayMean.map((m, i) => (
                         <li key={i}>
@@ -665,9 +616,9 @@ export function Track({
                           <Badge>
                             {
                               {
-                                low: t('confianza baja', 'low confidence'),
-                                medium: t('confianza media', 'medium confidence'),
-                                high: t('confianza alta', 'high confidence'),
+                                low: t('track.lowConfidence'),
+                                medium: t('track.mediumConfidence'),
+                                high: t('track.highConfidence'),
                               }[m.confidence]
                             }
                           </Badge>
@@ -678,7 +629,7 @@ export function Track({
                 )}
                 {!!read.cannotKnow.length && (
                   <div>
-                    <span className="small muted">{t('No se puede saber', 'Cannot be known')}</span>
+                    <span className="small muted">{t('track.cannotBeKnown')}</span>
                     <ul style={{ paddingLeft: 18 }}>
                       {read.cannotKnow.map((m, i) => (
                         <li key={i}>{m}</li>
@@ -689,7 +640,7 @@ export function Track({
                 <div className="row">
                   {read.suggestion.action === 'advance' && next && !a.closed && (
                     <Button variant="primary" icon={Check} onClick={advance}>
-                      {t('Pasar a', 'Move to')} {next.name}
+                      {t('track.moveTo')} {next.name}
                     </Button>
                   )}
                   {read.suggestion.action === 'close' && !a.closed && (
@@ -707,30 +658,24 @@ export function Track({
                         setClosing(true);
                       }}
                     >
-                      {t('Cerrar como', 'Close as')}{' '}
+                      {t('common.closeAs')}{' '}
                       {reasonLabel(read.suggestion.reason || 'rejected', t).toLowerCase()}
                     </Button>
                   )}
                 </div>
                 {read.waitMentioned && (
-                  <Callout
-                    tone="info"
-                    title={t(
-                      'El correo menciona cuándo volver a aplicar',
-                      'The email mentions when to reapply',
-                    )}
-                  >
+                  <Callout tone="info" title={t('track.theEmailMentionsWhenToReapply')}>
                     {read.waitMentioned}
                   </Callout>
                 )}
                 {read.reply.body && (
                   <div className="card stack-sm" style={{ padding: 14 }}>
                     <div className="row between">
-                      <b>{t('Respuesta sugerida', 'Suggested reply')}</b>
+                      <b>{t('track.suggestedReply')}</b>
                       <CopyButton
                         text={`${read.reply.subject}\n\n${read.reply.body}`}
-                        label={t('Copiar', 'Copy')}
-                        done={t('Copiado', 'Copied')}
+                        label={t('common.copy')}
+                        done={t('common.copied')}
                       />
                     </div>
                     {read.reply.subject && <p className="small muted">{read.reply.subject}</p>}
@@ -743,23 +688,20 @@ export function Track({
         ) : (
           <>
             <div className="grid">
-              <Field label={t('Para qué', 'Purpose')}>
+              <Field label={t('track.purpose')}>
                 <select className="input" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
-                  <option value="followup">{t('Preguntar por el estado', 'Ask about status')}</option>
-                  <option value="thanks">{t('Agradecer la entrevista', 'Thank for the interview')}</option>
-                  <option value="feedback">{t('Pedir retroalimentación', 'Ask for feedback')}</option>
-                  <option value="other">{t('Otro', 'Other')}</option>
+                  <option value="followup">{t('track.askAboutStatus')}</option>
+                  <option value="thanks">{t('track.thankForTheInterview')}</option>
+                  <option value="feedback">{t('track.askForFeedback')}</option>
+                  <option value="other">{t('common.other')}</option>
                 </select>
               </Field>
-              <Field label={t('Notas (opcional)', 'Notes (optional)')}>
+              <Field label={t('track.notesOptional')}>
                 <input
                   className="input"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder={t(
-                    'Ej.: hablamos de la migración a AWS',
-                    'E.g.: we talked about the AWS migration',
-                  )}
+                  placeholder={t('track.eGWeTalkedAboutThe')}
                 />
               </Field>
             </div>
@@ -769,7 +711,7 @@ export function Track({
               t={t}
               icon={Mail}
               variant="secondary"
-              label={t('Redactar correo', 'Write email')}
+              label={t('track.writeEmail')}
               body={() => ({ purpose, notes })}
               onResult={setDraft}
             />
@@ -779,8 +721,8 @@ export function Track({
                   <b>{draft.subject}</b>
                   <CopyButton
                     text={`${draft.subject}\n\n${draft.body}`}
-                    label={t('Copiar', 'Copy')}
-                    done={t('Copiado', 'Copied')}
+                    label={t('common.copy')}
+                    done={t('common.copied')}
                   />
                 </div>
                 <p style={{ whiteSpace: 'pre-line' }}>{draft.body}</p>
@@ -791,10 +733,10 @@ export function Track({
                     onClick={() => {
                       setA(log(a, 'email_out', draft.subject));
                       setDraft(null);
-                      toast(t('Guardado en el historial', 'Saved to history'));
+                      toast(t('track.savedToHistory'));
                     }}
                   >
-                    {t('Ya lo envié', 'I sent it')}
+                    {t('track.iSentIt')}
                   </Button>
                 </div>
               </div>
@@ -803,21 +745,21 @@ export function Track({
         )}
       </Card>
 
-      <Card title={t('Historial', 'History')}>
+      <Card title={t('track.history')}>
         <div className="row" style={{ alignItems: 'end' }}>
-          <Field label={t('Tipo', 'Type')}>
+          <Field label={t('common.type')}>
             <select
               className="input"
               value={note.type}
               onChange={(e) => setNote({ ...note, type: e.target.value as typeof note.type })}
             >
-              <option value="note">{t('Nota', 'Note')}</option>
-              <option value="interview">{t('Entrevista o llamada', 'Interview or call')}</option>
-              <option value="email_in">{t('Correo recibido', 'Email received')}</option>
-              <option value="email_out">{t('Correo enviado', 'Email sent')}</option>
+              <option value="note">{t('track.note')}</option>
+              <option value="interview">{t('common.interviewOrCall')}</option>
+              <option value="email_in">{t('track.emailReceived')}</option>
+              <option value="email_out">{t('track.emailSent')}</option>
             </select>
           </Field>
-          <Field label={t('Cuándo', 'When')}>
+          <Field label={t('common.when')}>
             <input
               className="input"
               type="datetime-local"
@@ -826,7 +768,7 @@ export function Track({
             />
           </Field>
           <div className="grow">
-            <Field label={t('Qué pasó', 'What happened')}>
+            <Field label={t('track.whatHappened')}>
               <input
                 className="input"
                 value={note.text}
@@ -842,7 +784,7 @@ export function Track({
               setNote({ ...note, text: '' });
             }}
           >
-            {t('Agregar', 'Add')}
+            {t('common.add')}
           </Button>
         </div>
         <ol className="timeline">
@@ -865,7 +807,7 @@ export function Track({
                   <IconButton
                     size="sm"
                     icon={X}
-                    label={t('Quitar del historial', 'Remove from history')}
+                    label={t('track.removeFromHistory')}
                     onClick={() => setA({ ...a, events: a.events.filter((x) => x.id !== e.id) })}
                   />
                 </li>
@@ -875,7 +817,7 @@ export function Track({
       </Card>
 
       <Card
-        title={t('Contactos', 'Contacts')}
+        title={t('track.contacts')}
         action={
           <Button
             size="sm"
@@ -888,18 +830,11 @@ export function Track({
               })
             }
           >
-            {t('Agregar', 'Add')}
+            {t('common.add')}
           </Button>
         }
       >
-        {!a.contacts.length && (
-          <p className="muted">
-            {t(
-              'Reclutadores o personas del equipo con quienes habló.',
-              'Recruiters or team members you talked to.',
-            )}
-          </p>
-        )}
+        {!a.contacts.length && <p className="muted">{t('track.recruitersOrTeamMembersYouTalked')}</p>}
         {a.contacts.map((c, i) => (
           <div className="row" key={c.id} style={{ flexWrap: 'nowrap', alignItems: 'end' }}>
             {(['name', 'role', 'email', 'link'] as const).map((k) => (
@@ -907,9 +842,9 @@ export function Track({
                 <Field
                   label={
                     {
-                      name: t('Nombre', 'Name'),
-                      role: t('Rol', 'Role'),
-                      email: t('Correo', 'Email'),
+                      name: t('common.name'),
+                      role: t('common.role2'),
+                      email: t('common.email'),
                       link: 'LinkedIn',
                     }[k]
                   }
@@ -930,7 +865,7 @@ export function Track({
             <IconButton
               icon={Trash2}
               variant="danger"
-              label={t('Quitar contacto', 'Remove contact')}
+              label={t('track.removeContact')}
               onClick={() => setA({ ...a, contacts: a.contacts.filter((_, j) => j !== i) })}
             />
           </div>
@@ -940,18 +875,18 @@ export function Track({
       <Dialog
         open={closing}
         onClose={() => setClosing(false)}
-        title={t('Cerrar proceso', 'Close process')}
+        title={t('track.closeProcess')}
         footer={
           <>
-            <Button onClick={() => setClosing(false)}>{t('Cancelar', 'Cancel')}</Button>
+            <Button onClick={() => setClosing(false)}>{t('common.cancel')}</Button>
             <Button variant="primary" onClick={doClose}>
-              {t('Cerrar proceso', 'Close process')}
+              {t('track.closeProcess')}
             </Button>
           </>
         }
       >
         <div className="grid">
-          <Field label={t('Motivo', 'Reason')}>
+          <Field label={t('track.reason')}>
             <select
               className="input"
               value={close.reason}
@@ -964,13 +899,7 @@ export function Track({
               ))}
             </select>
           </Field>
-          <Field
-            label={t('Cuándo', 'When')}
-            hint={t(
-              'La hora ayuda a ver qué tan rápido respondieron.',
-              'The time helps see how fast they answered.',
-            )}
-          >
+          <Field label={t('common.when')} hint={t('track.theTimeHelpsSeeHowFast')}>
             <input
               className="input"
               type="datetime-local"
@@ -979,7 +908,7 @@ export function Track({
             />
           </Field>
         </div>
-        <Field label={t('Nota', 'Note')}>
+        <Field label={t('track.note')}>
           <input
             className="input"
             value={close.note}
@@ -988,20 +917,10 @@ export function Track({
         </Field>
         {close.reason === 'rejected' && meta.company && (
           <div className="card flat stack-sm" style={{ padding: 14 }}>
-            <b>
-              {t(
-                `¿Esperar antes de volver a aplicar a ${meta.company}?`,
-                `Wait before reapplying to ${meta.company}?`,
-              )}
-            </b>
-            <p className="small muted">
-              {t(
-                'Opcional. No hay una regla general; guárdelo si la empresa lo indicó o si usted lo decide.',
-                'Optional. There is no general rule; save it if the company said so or you decide to.',
-              )}
-            </p>
+            <b>{t('track.waitBeforeReapplyingTo', { company: meta.company })}</b>
+            <p className="small muted">{t('track.optionalThereIsNoGeneralRule')}</p>
             <div className="grid">
-              <Field label={t('Hasta', 'Until')}>
+              <Field label={t('track.until')}>
                 <input
                   className="input"
                   type="date"
@@ -1009,14 +928,14 @@ export function Track({
                   onChange={(e) => setClose({ ...close, wait: e.target.value })}
                 />
               </Field>
-              <Field label={t('Quién lo define', 'Who sets it')}>
+              <Field label={t('track.whoSetsIt')}>
                 <select
                   className="input"
                   value={close.source}
                   onChange={(e) => setClose({ ...close, source: e.target.value as 'company' | 'self' })}
                 >
-                  <option value="company">{t('La empresa', 'The company')}</option>
-                  <option value="self">{t('Yo', 'Me')}</option>
+                  <option value="company">{t('track.theCompany')}</option>
+                  <option value="self">{t('track.me')}</option>
                 </select>
               </Field>
             </div>
@@ -1032,7 +951,7 @@ export function Track({
                     setClose({ ...close, wait: ymd(x) });
                   }}
                 >
-                  {m} {t('meses', 'months')}
+                  {m} {t('track.months')}
                 </Button>
               ))}
             </div>

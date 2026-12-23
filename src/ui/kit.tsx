@@ -117,7 +117,7 @@ export function PageHeader({
     </header>
   );
 }
-/** Etiqueta enlazada por id: así el nombre del campo no incluye las opciones de un selector. */
+/** Label linked by id, so the field's accessible name does not include a select's options. */
 export function Field({
   label,
   hint,
@@ -267,7 +267,7 @@ export function Segmented<K extends string>({
     </div>
   );
 }
-/** Plegable: "open" solo decide cómo empieza; después lo abre o cierra la persona (no se cierra solo al escribir). */
+/** Collapsible: "open" only sets the initial state; afterwards the person opens or closes it (it never closes while typing). */
 export function Fold({
   summary,
   children,
@@ -342,7 +342,7 @@ export function Dialog({
     </dialog>
   );
 }
-/** Diálogo de confirmación que reemplaza a confirm(). */
+/** Confirmation dialog that replaces window.confirm(). */
 export function useConfirm() {
   const [s, set] = useState<{
     title: string;
@@ -450,7 +450,7 @@ export function StatusIcon({ status, label }: { status: keyof typeof STATUS; lab
     </span>
   );
 }
-/** Un total repartido en estados: barra delgada + leyenda con cifras. */
+/** A total split into states: thin bar plus a legend with numbers. */
 export function SplitBar({
   parts,
   label,
@@ -484,7 +484,7 @@ export function SplitBar({
 export function Skeleton({ h = 16, w = '100%' }: { h?: number; w?: number | string }) {
   return <div className="skeleton" style={{ height: h, width: w }} />;
 }
-/** Guarda solo, unos 600 ms después del último cambio. */
+/** Saves automatically about 600 ms after the last change. */
 export function useAutosave<V>(value: V, save: (v: V) => Promise<unknown>, enabled = true) {
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const first = useRef(true),

@@ -1,7 +1,20 @@
 'use client';
-import { Clipboard, ExternalLink, FileUp, Plus, Sparkles, Trash2, Upload, Wand2, X } from 'lucide-react';
+import {
+  Check,
+  Clipboard,
+  IdCard,
+  FileUp,
+  PencilLine,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wand2,
+  X,
+} from 'lucide-react';
+import { useAiMode } from '../ai.tsx';
 import { useRef, useState } from 'react';
-import type { Profile } from '../../lib/schema.ts';
+import type { Profile } from '../../core/schema.ts';
 import { AiTask } from '../AiTask.tsx';
 import { api, type T } from '../api.ts';
 import {
@@ -19,7 +32,8 @@ import {
   useToast,
 } from '../kit.tsx';
 import { Coach, StoriesCard } from '../growth.tsx';
-import { SaveState, sourceName, usePerson } from '../shell.tsx';
+import { SaveState, usePerson } from '../shell.tsx';
+import { sourceName, say } from '../format.ts';
 
 const nid = () => `n-${crypto.randomUUID().slice(0, 8)}`;
 type Import = {
@@ -31,6 +45,7 @@ type Import = {
 
 export function ProfilePage() {
   const { id, d, patch, t } = usePerson();
+  const [aiMode] = useAiMode();
   const [coaching, setCoaching] = useState<{ id: string; title: string } | null>(null);
   const [p, setP] = useState(d.profile),
     [importing, setImporting] = useState(false),
@@ -42,42 +57,51 @@ export function ProfilePage() {
   const empty = !p.experience.length && !p.education.length && !p.contact.name;
   return (
     <div className="page">
-      <PageHeader
-        title={t('Perfil', 'Profile')}
-        description={t(
-          'Su información completa. El CV y las vacantes salen de aquí.',
-          'Your full information. Your CV and job matches come from here.',
-        )}
-      >
+      <PageHeader title={t('common.profile')} description={t('profilePage.yourFullInformationYourCvAnd')}>
         <SaveState {...save} t={t} />
-        <Button icon={Upload} variant={empty ? 'secondary' : 'primary'} onClick={() => setImporting(true)}>
-          {t('Importar', 'Import')}
-        </Button>
+        {aiMode !== 'off' && !empty && (
+          <Button icon={Upload} onClick={() => setImporting(true)}>
+            {t('profilePage.importWithAi')}
+          </Button>
+        )}
       </PageHeader>
       {empty ? (
         <Empty
           icon={FileUp}
-          title={t('Empiece con su CV o LinkedIn', 'Start with your CV or LinkedIn')}
+          title={t('profilePage.startWithYourCvOrLinkedin')}
           action={
-            <Button variant="primary" icon={Upload} onClick={() => setImporting(true)}>
-              {t('Importar', 'Import')}
-            </Button>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              <Button
+                variant="primary"
+                icon={PencilLine}
+                onClick={() => {
+                  document.getElementById('main-details')?.scrollIntoView({ behavior: 'smooth' });
+                  document
+                    .querySelector<HTMLInputElement>('#main-details input')
+                    ?.focus({ preventScroll: true });
+                }}
+              >
+                {t('profilePage.writeByHand')}
+              </Button>
+              {aiMode !== 'off' && (
+                <Button icon={Upload} onClick={() => setImporting(true)}>
+                  {t('profilePage.importWithAi')}
+                </Button>
+              )}
+            </div>
           }
         >
-          {t(
-            'La IA lo organiza y usted lo revisa. También puede llenarlo a mano abajo.',
-            'AI organizes it and you review it. You can also fill it in by hand below.',
-          )}
+          {aiMode === 'off' ? t('profilePage.startHintNoAi') : t('profilePage.startHint')}
         </Empty>
       ) : (
         (d.issues.length > 0 || questions.length > 0) && (
           <Callout
             tone={d.issues.some((i) => i.level === 'error') ? 'danger' : 'warning'}
-            title={t('Por revisar', 'To review')}
+            title={t('profilePage.toReview')}
           >
             <ul style={{ paddingLeft: 18 }}>
               {d.issues.map((i) => (
-                <li key={i.es}>{t(i.es, i.en)}</li>
+                <li key={JSON.stringify(i)}>{say(t, i)}</li>
               ))}
               {questions.map((q, i) => (
                 <li key={i}>{q}</li>
@@ -131,11 +155,16 @@ function ImportDialog({
   const { id, d, patch, t, lang } = usePerson(),
     toast = useToast();
   const [text, setText] = useState(''),
-    [over, setOver] = useState(false),
+    [over, setOver] = useState<'' | 'cv' | 'linkedin'>(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [imp, setImp] = useState<Import | null>(null);
-  const file = useRef<HTMLInputElement>(null);
+  const file = useRef<HTMLInputElement>(null),
+    kindRef = useRef<'cv' | 'linkedin'>('cv');
+  const pick = (kind: 'cv' | 'linkedin') => {
+    kindRef.current = kind;
+    file.current?.click();
+  };
   const add = async (f?: File, kind = 'linkedin') => {
     setBusy(true);
     setError('');
@@ -146,7 +175,7 @@ function ImportDialog({
       else form.set('text', text);
       patch(await api(`/${id}/source`, 'POST', form));
       setText('');
-      toast(t('Fuente agregada', 'Source added'));
+      toast(t('profilePage.sourceAdded'));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -158,7 +187,7 @@ function ImportDialog({
       patch(await api(`/${id}/profile`, 'PUT', { ...imp!.profile, replace: true }));
       onDone(imp!);
       setImp(null);
-      toast(t('Perfil actualizado', 'Profile updated'));
+      toast(t('profilePage.profileUpdated'));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -184,107 +213,114 @@ function ImportDialog({
       wide
       open={open}
       onClose={onClose}
-      title={t('Importar información', 'Import information')}
-      description={t(
-        'Agregue una o varias fuentes. La IA las junta con lo que ya tiene y usted revisa antes de guardar.',
-        'Add one or more sources. AI merges them with what you have and you review before saving.',
-      )}
+      title={t('profilePage.importInformation')}
+      description={t('profilePage.addOneOrMoreSourcesAi')}
     >
       {imp ? (
         <div className="stack">
-          <Callout tone="info" title={t('Revise antes de guardar', 'Review before saving')}>
-            {t(
-              'Se guarda una copia del perfil actual en history.',
-              'A copy of the current profile is kept in history.',
-            )}
+          <Callout tone="info" title={t('profilePage.reviewBeforeSaving')}>
+            {t('profilePage.aCopyOfTheCurrentProfile')}
           </Callout>
-          {list(t('Se contradicen', 'Conflicts'), imp.conflicts, 'warning')}
-          {list(t('Se agrega', 'Added'), imp.diff.added, 'success')}
-          {list(t('Se quita o cambia', 'Removed or changed'), imp.diff.removed, 'danger')}
-          {list(t('Preguntas para mejorarlo', 'Questions to improve it'), imp.questions, 'info')}
+          {list(t('profilePage.conflicts'), imp.conflicts, 'warning')}
+          {list(t('profilePage.added'), imp.diff.added, 'success')}
+          {list(t('profilePage.removedOrChanged'), imp.diff.removed, 'danger')}
+          {list(t('profilePage.questionsToImproveIt'), imp.questions, 'info')}
           <div className="row">
             <Button variant="primary" loading={busy} onClick={apply}>
-              {t('Guardar perfil', 'Save profile')}
+              {t('profilePage.saveProfile')}
             </Button>
-            <Button onClick={() => setImp(null)}>{t('Descartar', 'Discard')}</Button>
+            <Button onClick={() => setImp(null)}>{t('common.discard')}</Button>
           </div>
         </div>
       ) : (
         <>
+          <h3 className="import-step">
+            <span className="guide-mark" aria-hidden>
+              {d.sources.length ? <Check /> : 1}
+            </span>
+            {t('profilePage.stepAddSource')}
+          </h3>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
             <div
-              className={`drop ${over ? 'on' : ''}`}
+              className={`drop ${over === 'cv' ? 'on' : ''}`}
               role="button"
               tabIndex={0}
-              onClick={() => file.current?.click()}
+              onClick={() => pick('cv')}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') file.current?.click();
+                if (e.key === 'Enter' || e.key === ' ') pick('cv');
               }}
               onDragOver={(e) => {
                 e.preventDefault();
-                setOver(true);
+                setOver('cv');
               }}
-              onDragLeave={() => setOver(false)}
+              onDragLeave={() => setOver('')}
               onDrop={(e) => {
                 e.preventDefault();
-                setOver(false);
+                setOver('');
                 const f = e.dataTransfer.files[0];
                 if (f) void add(f, 'cv');
               }}
             >
               <FileUp aria-hidden />
-              <b>{t('Suelte su CV aquí', 'Drop your CV here')}</b>
-              <span className="muted small">
-                {t('PDF, Word o el ZIP de datos de LinkedIn', 'PDF, Word or the LinkedIn data ZIP')}
-              </span>
-              <input
-                ref={file}
-                type="file"
-                hidden
-                accept=".pdf,.docx,.txt,.md,.csv,.zip"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void add(f, 'cv');
-                  e.target.value = '';
-                }}
-              />
+              <b>{t('profilePage.yourCv')}</b>
+              <span className="muted small">{t('profilePage.yourCvHint')}</span>
             </div>
-            <div className="card stack-sm" style={{ padding: 16 }}>
-              <b>{t('Copiar su perfil de LinkedIn', 'Copy your LinkedIn profile')}</b>
-              <p className="muted small">
-                {t(
-                  'Abra su perfil, expanda "Ver más", seleccione todo',
-                  'Open your profile, expand "See more", select all',
-                )}{' '}
-                (<span className="kbd">⌘/Ctrl</span> <span className="kbd">A</span>){' '}
-                {t('y copie', 'and copy')} (<span className="kbd">⌘/Ctrl</span> <span className="kbd">C</span>
-                ).
-              </p>
-              <div className="row">
-                <a
-                  className="btn secondary sm"
-                  href="https://www.linkedin.com/in/me/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <ExternalLink aria-hidden />
-                  {t('Abrir LinkedIn', 'Open LinkedIn')}
-                </a>
-                <Button
-                  size="sm"
-                  icon={Clipboard}
-                  onClick={async () => setText(await navigator.clipboard.readText())}
-                >
-                  {t('Pegar', 'Paste')}
-                </Button>
-              </div>
+            <div
+              className={`drop ${over === 'linkedin' ? 'on' : ''}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => pick('linkedin')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') pick('linkedin');
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setOver('linkedin');
+              }}
+              onDragLeave={() => setOver('')}
+              onDrop={(e) => {
+                e.preventDefault();
+                setOver('');
+                const f = e.dataTransfer.files[0];
+                if (f) void add(f, 'linkedin');
+              }}
+            >
+              <IdCard aria-hidden />
+              <b>{t('profilePage.yourLinkedin')}</b>
+              <ol className="small muted linkedin-steps">
+                <li>
+                  {t('profilePage.linkedinStep1')}{' '}
+                  <a
+                    href="https://www.linkedin.com/in/me/"
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {t('profilePage.openLinkedin')}
+                  </a>
+                </li>
+                <li>{t('profilePage.linkedinStep2')}</li>
+                <li>{t('profilePage.linkedinStep3')}</li>
+              </ol>
             </div>
+            <input
+              ref={file}
+              type="file"
+              hidden
+              accept=".pdf,.docx,.txt,.md,.csv,.zip"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void add(f, kindRef.current);
+                e.target.value = '';
+              }}
+            />
           </div>
-          {text && (
+          <Fold summary={t('profilePage.pasteInstead')}>
             <div className="stack-sm">
+              <p className="small muted">{t('profilePage.pasteInsteadHint')}</p>
               <textarea
                 className="input"
-                aria-label={t('Texto copiado', 'Copied text')}
+                aria-label={t('profilePage.copiedText')}
                 rows={4}
                 style={{ maxHeight: 220 }}
                 value={text}
@@ -295,23 +331,24 @@ function ImportDialog({
                   variant="primary"
                   loading={busy}
                   disabled={text.trim().length < 30}
-                  onClick={() => add(undefined, 'linkedin')}
+                  onClick={() => add(undefined, /linkedin/i.test(text) ? 'linkedin' : 'cv')}
                 >
-                  {t('Agregar como LinkedIn', 'Add as LinkedIn')}
+                  {t('common.add')}
                 </Button>
-                <Button disabled={busy || text.trim().length < 30} onClick={() => add(undefined, 'cv')}>
-                  {t('Agregar como CV', 'Add as CV')}
-                </Button>
-                <Button variant="ghost" onClick={() => setText('')}>
-                  {t('Borrar', 'Clear')}
+                <Button
+                  variant="ghost"
+                  icon={Clipboard}
+                  onClick={async () => setText(await navigator.clipboard.readText())}
+                >
+                  {t('common.paste')}
                 </Button>
               </div>
             </div>
-          )}
+          </Fold>
           {error && <Callout tone="danger" title={error} />}
           {!!d.sources.length && (
             <div className="stack-sm">
-              <h3>{t('Fuentes', 'Sources')}</h3>
+              <h3>{t('profilePage.addedSources')}</h3>
               <div className="list">
                 {d.sources.map((s) => (
                   <div key={s} className="row">
@@ -319,7 +356,7 @@ function ImportDialog({
                     <IconButton
                       size="sm"
                       icon={X}
-                      label={t('Quitar fuente', 'Remove source')}
+                      label={t('profilePage.removeSource')}
                       onClick={async () => patch(await api(`/${id}/source/delete`, 'POST', { name: s }))}
                     />
                   </div>
@@ -327,16 +364,25 @@ function ImportDialog({
               </div>
             </div>
           )}
-          {!!d.sources.length && (
+          <h3 className="import-step">
+            <span className="guide-mark" aria-hidden>
+              2
+            </span>
+            {t('profilePage.stepOrganize')}
+          </h3>
+          {!d.sources.length ? (
+            <p className="small muted">{t('profilePage.stepOrganizeWaiting')}</p>
+          ) : (
             <AiTask<Import>
               path={`/${id}`}
               task="import"
               t={t}
               icon={Wand2}
-              label={t('Organizar con IA', 'Organize with AI')}
+              label={t('profilePage.organizeWithAi')}
               onResult={setImp}
             />
           )}
+          <p className="small muted">{t('profilePage.stepReview')}</p>
         </>
       )}
     </Dialog>
@@ -355,6 +401,7 @@ function Form({
   t: T;
   onCoach: (x: { id: string; title: string }) => void;
 }) {
+  const [aiMode] = useAiMode();
   const input = (label: string, value: string, on: (v: string) => void, area = false, hint?: string) => (
     <Field label={label} hint={hint}>
       {area ? (
@@ -367,8 +414,8 @@ function Form({
   const contact = (k: 'name' | 'email' | 'phone' | 'location', label: string) =>
     input(label, p.contact[k], (v) => set({ ...p, contact: { ...p.contact, [k]: v } }));
   const dates: [string, string][] = [
-    ['start', t('Inicio', 'Start')],
-    ['end', t('Fin', 'End')],
+    ['start', t('profilePage.start')],
+    ['end', t('profilePage.end')],
   ];
   const list = (
     key: 'experience' | 'education' | 'projects' | 'skills' | 'certifications' | 'languages',
@@ -395,11 +442,11 @@ function Form({
         title={title}
         action={
           <Button size="sm" variant="ghost" icon={Plus} onClick={add}>
-            {t('Agregar', 'Add')}
+            {t('common.add')}
           </Button>
         }
       >
-        {!items.length && <p className="muted">{t('Nada todavía.', 'Nothing yet.')}</p>}
+        {!items.length && <p className="muted">{t('common.nothingYet')}</p>}
         {items.map((x, i) => {
           const [a, b] = head(x);
           return (
@@ -409,7 +456,7 @@ function Form({
               summary={
                 <>
                   <span className="grow">
-                    <b>{a || t('Sin título', 'Untitled')}</b>
+                    <b>{a || t('common.untitled')}</b>
                     {b && <span className="muted"> · {b}</span>}
                   </span>
                   {withBullets && <Badge>{x.bullets?.filter((y) => y.text.trim()).length ?? 0}</Badge>}
@@ -425,9 +472,9 @@ function Form({
                       (v) => edit(i, { [k]: v }),
                       false,
                       k === 'start'
-                        ? t('AAAA-MM', 'YYYY-MM')
+                        ? t('profilePage.yyyyMm')
                         : k === 'end'
-                          ? t('Vacío si sigue', 'Empty if current')
+                          ? t('profilePage.emptyIfCurrent')
                           : undefined,
                     )}
                   </div>
@@ -436,14 +483,14 @@ function Form({
               {withBullets && (
                 <div className="stack-sm">
                   <span className="small" style={{ fontWeight: 500 }}>
-                    {t('Logros y tareas', 'Achievements and tasks')}
+                    {t('profilePage.achievementsAndTasks')}
                   </span>
                   {x.bullets?.map((y, j) => (
                     <div className="row" key={y.id || j} style={{ alignItems: 'start' }}>
                       <textarea
                         className="input grow"
                         style={{ minHeight: 38 }}
-                        aria-label={`${t('Logro', 'Achievement')} ${j + 1}`}
+                        aria-label={`${t('profilePage.achievement')} ${j + 1}`}
                         rows={1}
                         value={y.text}
                         onChange={(e) =>
@@ -455,7 +502,7 @@ function Form({
                       <IconButton
                         icon={X}
                         size="sm"
-                        label={t('Quitar logro', 'Remove achievement')}
+                        label={t('profilePage.removeAchievement')}
                         onClick={() => edit(i, { bullets: x.bullets!.filter((_, k) => k !== j) })}
                       />
                     </div>
@@ -467,19 +514,19 @@ function Form({
                       icon={Plus}
                       onClick={() => edit(i, { bullets: [...(x.bullets ?? []), { id: nid(), text: '' }] })}
                     >
-                      {t('Agregar logro', 'Add achievement')}
+                      {t('profilePage.addAchievement')}
                     </Button>
                   </div>
                 </div>
               )}
               <div className="row">
-                {key === 'experience' && x.id && (
+                {key === 'experience' && x.id && aiMode !== 'off' && (
                   <Button
                     size="sm"
                     icon={Sparkles}
                     onClick={() => onCoach({ id: x.id, title: String(x.title || x.company || '') })}
                   >
-                    {t('Mejorar logros con IA', 'Improve achievements with AI')}
+                    {t('profilePage.improveAchievementsWithAi')}
                   </Button>
                 )}
                 <Button
@@ -488,7 +535,7 @@ function Form({
                   icon={Trash2}
                   onClick={() => save(items.filter((_, j) => j !== i))}
                 >
-                  {t('Quitar', 'Remove')}
+                  {t('common.remove')}
                 </Button>
               </div>
             </Fold>
@@ -498,39 +545,41 @@ function Form({
     );
   };
   const span = (x: Item) =>
-    [x.start, x.end || (x.start ? t('actual', 'current') : '')].filter(Boolean).join(' – ');
+    [x.start, x.end || (x.start ? t('common.current') : '')].filter(Boolean).join(' – ');
   return (
     <>
-      <Card title={t('Datos principales', 'Main details')}>
-        <div className="grid">
-          {contact('name', t('Nombre', 'Name'))}
-          {contact('email', t('Correo', 'Email'))}
-          {contact('phone', t('Teléfono', 'Phone'))}
-          {contact('location', t('Ciudad y país', 'City and country'))}
-        </div>
-        {input(
-          t('Enlaces', 'Links'),
-          p.contact.links.join('\n'),
-          (v) => set({ ...p, contact: { ...p.contact, links: v.split('\n') } }),
-          true,
-          t('Uno por línea: LinkedIn, portafolio, GitHub.', 'One per line: LinkedIn, portfolio, GitHub.'),
-        )}
-        {input(
-          t('Titular profesional', 'Headline'),
-          p.headline,
-          (v) => set({ ...p, headline: v }),
-          false,
-          t('Ejemplo: Ingeniero de software senior', 'Example: Senior software engineer'),
-        )}
-        {input(t('Resumen', 'Summary'), p.summary, (v) => set({ ...p, summary: v }), true)}
-      </Card>
+      <section id="main-details" style={{ scrollMarginTop: 16 }}>
+        <Card title={t('profilePage.mainDetails')}>
+          <div className="grid">
+            {contact('name', t('common.name'))}
+            {contact('email', t('common.email'))}
+            {contact('phone', t('profilePage.phone'))}
+            {contact('location', t('profilePage.cityAndCountry'))}
+          </div>
+          {input(
+            t('profilePage.links'),
+            p.contact.links.join('\n'),
+            (v) => set({ ...p, contact: { ...p.contact, links: v.split('\n') } }),
+            true,
+            t('profilePage.onePerLineLinkedinPortfolioGithub'),
+          )}
+          {input(
+            t('profilePage.headline'),
+            p.headline,
+            (v) => set({ ...p, headline: v }),
+            false,
+            t('profilePage.exampleSeniorSoftwareEngineer'),
+          )}
+          {input(t('profilePage.summary'), p.summary, (v) => set({ ...p, summary: v }), true)}
+        </Card>
+      </section>
       {list(
         'experience',
-        t('Experiencia', 'Experience'),
+        t('common.experience'),
         [
-          ['title', t('Cargo', 'Title')],
-          ['company', t('Empresa', 'Company')],
-          ['location', t('Lugar', 'Location')],
+          ['title', t('profilePage.title')],
+          ['company', t('common.company')],
+          ['location', t('profilePage.location')],
           ...dates,
         ],
         (x) => [String(x.title ?? ''), [x.company, span(x)].filter(Boolean).join(' · ')],
@@ -538,11 +587,11 @@ function Form({
       )}
       {list(
         'education',
-        t('Educación', 'Education'),
+        t('profilePage.education'),
         [
-          ['degree', t('Título', 'Degree')],
-          ['school', t('Institución', 'School')],
-          ['location', t('Lugar', 'Location')],
+          ['degree', t('profilePage.degree')],
+          ['school', t('profilePage.school')],
+          ['location', t('profilePage.location')],
           ...dates,
         ],
         (x) => [String(x.degree ?? ''), [x.school, span(x)].filter(Boolean).join(' · ')],
@@ -550,35 +599,35 @@ function Form({
       )}
       {list(
         'projects',
-        t('Proyectos', 'Projects'),
-        [['name', t('Nombre', 'Name')], ['role', t('Rol', 'Role')], ...dates],
+        t('profilePage.projects'),
+        [['name', t('common.name')], ['role', t('common.role2')], ...dates],
         (x) => [String(x.name ?? ''), String(x.role ?? '')],
         true,
       )}
       {list(
         'skills',
-        t('Habilidades', 'Skills'),
+        t('profilePage.skills'),
         [
-          ['label', t('Grupo', 'Group')],
-          ['text', t('Detalle', 'Details')],
+          ['label', t('profilePage.group')],
+          ['text', t('profilePage.details')],
         ],
         (x) => [String(x.label ?? ''), String(x.text ?? '')],
       )}
       {list(
         'certifications',
-        t('Certificaciones', 'Certifications'),
+        t('profilePage.certifications'),
         [
-          ['label', t('Nombre', 'Name')],
-          ['text', t('Emisor y año', 'Issuer and year')],
+          ['label', t('common.name')],
+          ['text', t('profilePage.issuerAndYear')],
         ],
         (x) => [String(x.label ?? ''), String(x.text ?? '')],
       )}
       {list(
         'languages',
-        t('Idiomas', 'Languages'),
+        t('profilePage.languages'),
         [
-          ['label', t('Idioma', 'Language')],
-          ['text', t('Nivel', 'Level')],
+          ['label', t('common.language')],
+          ['text', t('common.level')],
         ],
         (x) => [String(x.label ?? ''), String(x.text ?? '')],
       )}

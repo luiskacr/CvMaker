@@ -26,25 +26,23 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import type { Check as FileCheck } from '../lib/check.ts';
-import { at, move } from '../lib/edit.ts';
-import { orderFor } from '../lib/profile.ts';
-import { cvCss, renderCv } from '../lib/render.ts';
-import type { Cv, Suggestion } from '../lib/schema.ts';
-import { TEMPLATES } from '../lib/templates.ts';
+import type { AtsCheck } from '../core/ats.ts';
+import type { Check as FileCheck } from '../core/file-checks.ts';
+import { at, move } from '../core/cv-paths.ts';
+import { orderFor } from '../core/profile.ts';
+import { cvCss, renderCv } from '../core/render.ts';
+import type { Cv, Suggestion } from '../core/schema.ts';
+import { TEMPLATES, templateName, templateUse } from '../core/templates.ts';
 import { AiTask } from './AiTask.tsx';
 import { api, type T } from './api.ts';
 import { Badge, Button, Callout, Dialog, IconButton, Tabs, useConfirm } from './kit.tsx';
 import { SaveState } from './shell.tsx';
+import { say } from './format.ts';
 
 const isBlock = (p: string) => /^s\.[^.]+\.text$/.test(p);
 type Review = { suggestions: (Suggestion & { requirements?: string[] })[]; notes: string[] };
 const atsLabel = (a: string, t: T) =>
-  a === 'max'
-    ? t('ATS: la más segura', 'ATS: safest')
-    : a === 'high'
-      ? t('ATS: recomendada', 'ATS: recommended')
-      : t('ATS: con riesgo', 'ATS: risky');
+  a === 'max' ? t('editor.atsSafest') : a === 'high' ? t('editor.atsRecommended') : t('editor.atsRisky');
 
 export function Editor({
   base,
@@ -67,7 +65,7 @@ export function Editor({
   onSaved: (cv: Cv) => void;
   onRebuild?: () => void;
   rebuildLabel?: string;
-  /** Documento de la biblioteca: muestra el historial de versiones. */ versions?: boolean;
+  /** Library document: shows the version history. */ versions?: boolean;
   lang?: string;
   onRestored?: (cv: Cv) => void;
 }) {
@@ -88,13 +86,11 @@ export function Editor({
     [out, setOut] = useState<{ file: string; checks: FileCheck[] } | null>(null);
   const [review, setReview] = useState<Review | null>(null),
     [panel, setPanel] = useState<'download' | 'review' | 'changes' | 'versions'>('download'),
-    [ats, setAts] = useState<{ text: string; checks: { ok: boolean; es: string; en: string }[] } | null>(
-      null,
-    ),
+    [ats, setAts] = useState<{ text: string; checks: AtsCheck[] } | null>(null),
     [gallery, setGallery] = useState(false),
     [zoom, setZoom] = useState(1);
   const [ask, confirmNode] = useConfirm();
-  // El HTML solo se rehace en cambios de estructura; al escribir se conserva el cursor.
+  // The HTML is only rebuilt on structural changes, so typing keeps the cursor in place.
   const html = useMemo(() => ({ __html: renderCv(cv.current, true) }), [rev]);
 
   const save = useCallback(() => {
@@ -142,7 +138,7 @@ export function Editor({
     },
     [pdf],
   );
-  // La hoja se reduce para caber en el espacio disponible.
+  // The page is scaled down to fit the available space.
   useLayoutEffect(() => {
     const el = scroll.current;
     if (!el) return;
@@ -256,9 +252,9 @@ export function Editor({
   return (
     <div className="editor">
       <div className="desk">
-        <div className="toolbar" role="toolbar" aria-label={t('Herramientas del CV', 'CV tools')}>
+        <div className="toolbar" role="toolbar" aria-label={t('editor.cvTools')}>
           <Button size="sm" variant="ghost" icon={Pencil} aria-pressed={!pdf} onClick={() => setPdf('')}>
-            {t('Editar', 'Edit')}
+            {t('editor.edit')}
           </Button>
           <Button
             size="sm"
@@ -272,24 +268,24 @@ export function Editor({
               )
             }
           >
-            {t('Vista final', 'Final view')}
+            {t('editor.finalView')}
           </Button>
           <span className="div" />
           <Button size="sm" variant="ghost" icon={LayoutTemplate} onClick={() => setGallery(true)}>
-            {tpl ? t(tpl.es, tpl.en) : t('Plantilla', 'Template')}
+            {tpl ? templateName(tpl.id, t) : t('editor.template')}
           </Button>
           <select
             className="input"
-            aria-label={t('Papel', 'Paper')}
+            aria-label={t('common.paper')}
             value={c.paper}
             onChange={(e) => change((v) => ({ ...v, paper: e.target.value as Cv['paper'] }))}
           >
-            <option value="Letter">{t('Carta', 'Letter')}</option>
+            <option value="Letter">{t('common.letter')}</option>
             <option>A4</option>
           </select>
           <select
             className="input"
-            aria-label={t('Tamaño del texto', 'Text size')}
+            aria-label={t('editor.textSize')}
             value={c.scale}
             onChange={(e) => change((v) => ({ ...v, scale: +e.target.value }))}
           >
@@ -305,7 +301,7 @@ export function Editor({
               <IconButton
                 size="sm"
                 icon={Undo2}
-                label={t('Deshacer', 'Undo')}
+                label={t('editor.undo')}
                 disabled={!undo.current.length}
                 onClick={() => {
                   cv.current = undo.current.pop()!;
@@ -316,7 +312,7 @@ export function Editor({
               <IconButton
                 size="sm"
                 icon={Plus}
-                label={t('Agregar debajo (Enter)', 'Add below (Enter)')}
+                label={t('editor.addBelowEnter')}
                 disabled={!sec || sec.kind === 'text'}
                 onMouseDown={hold}
                 onClick={addAfter}
@@ -324,7 +320,7 @@ export function Editor({
               <IconButton
                 size="sm"
                 icon={ArrowUp}
-                label={t('Subir', 'Move up')}
+                label={t('common.moveUp')}
                 disabled={!ref?.list}
                 onMouseDown={hold}
                 onClick={() => change(() => move(ref!.list!, ref!.id!, -1), path)}
@@ -332,7 +328,7 @@ export function Editor({
               <IconButton
                 size="sm"
                 icon={ArrowDown}
-                label={t('Bajar', 'Move down')}
+                label={t('common.moveDown')}
                 disabled={!ref?.list}
                 onMouseDown={hold}
                 onClick={() => change(() => move(ref!.list!, ref!.id!, 1), path)}
@@ -341,11 +337,7 @@ export function Editor({
                 size="sm"
                 icon={Trash2}
                 variant="danger"
-                label={
-                  parts.length === 3 && ref?.list
-                    ? t('Quitar sección', 'Remove section')
-                    : t('Quitar', 'Remove')
-                }
+                label={parts.length === 3 && ref?.list ? t('editor.removeSection') : t('common.remove')}
                 disabled={!ref?.list}
                 onMouseDown={hold}
                 onClick={drop}
@@ -363,7 +355,7 @@ export function Editor({
           />
         </div>
         {pdf ? (
-          <iframe src={pdf} title={t('Vista final del PDF', 'Final PDF view')} />
+          <iframe src={pdf} title={t('editor.finalPdfView')} />
         ) : (
           <div className="scroll" ref={scroll}>
             <style>{cvCss(c)}</style>
@@ -396,27 +388,17 @@ export function Editor({
           </div>
         )}
       </div>
-      <aside className="panel" aria-label={t('Panel del CV', 'CV panel')}>
+      <aside className="panel" aria-label={t('editor.cvPanel')}>
         <Tabs
-          label={t('Panel', 'Panel')}
+          label={t('common.panel')}
           value={panel}
           onChange={setPanel}
           items={[
-            ['download', t('Descargar', 'Download'), Download],
-            ['review', t('Revisar', 'Review'), Sparkles],
-            [
-              'changes',
-              `${t('Cambios', 'Changes')}${c.changes.length ? ` (${c.changes.length})` : ''}`,
-              History,
-            ],
+            ['download', t('common.download'), Download],
+            ['review', t('editor.review'), Sparkles],
+            ['changes', `${t('editor.changes')}${c.changes.length ? ` (${c.changes.length})` : ''}`, History],
             ...(versions
-              ? [
-                  ['versions', t('Versiones', 'Versions'), GitBranch] as [
-                    'versions',
-                    string,
-                    typeof GitBranch,
-                  ],
-                ]
+              ? [['versions', t('common.versions'), GitBranch] as ['versions', string, typeof GitBranch]]
               : []),
           ]}
         />
@@ -425,7 +407,7 @@ export function Editor({
           {panel === 'download' && (
             <>
               <div className="stack-sm">
-                <h3>{t('Formato', 'Format')}</h3>
+                <h3>{t('editor.format')}</h3>
                 <div className="row">
                   {(['pdf', 'docx', 'md'] as const).map((f) => (
                     <Button
@@ -443,35 +425,25 @@ export function Editor({
                     </Button>
                   ))}
                 </div>
-                <p className="muted small">
-                  {t(
-                    'PDF para enviar. Word si el portal lo pide. Markdown para formularios u otra IA.',
-                    'PDF to send. Word if the portal asks. Markdown for forms or another AI.',
-                  )}
-                </p>
+                <p className="muted small">{t('editor.pdfToSendWordIfThe')}</p>
               </div>
               {out && (
                 <div className="stack-sm">
-                  <h3>{t('Comprobación del archivo', 'File check')}</h3>
+                  <h3>{t('editor.fileCheck')}</h3>
                   <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 6 }}>
                     {out.checks.map((x) => (
-                      <li key={x.es} className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}>
+                      <li key={x.key} className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}>
                         <span
                           className={`st ${x.ok ? 'meets' : x.critical ? 'missing' : 'partial'}`}
                           aria-hidden
                         >
                           {x.ok ? <Check /> : null}
                         </span>
-                        <span className="small">{t(x.es, x.en)}</span>
+                        <span className="small">{t(x.key, x.params)}</span>
                       </li>
                     ))}
                   </ul>
-                  <p className="muted small">
-                    {t(
-                      'Mide si el texto se puede extraer; no garantiza el resultado en cada ATS (sistema de selección).',
-                      'Measures whether text can be extracted; it does not guarantee results in every ATS.',
-                    )}
-                  </p>
+                  <p className="muted small">{t('editor.measuresWhetherTextCanBeExtracted')}</p>
                   <div>
                     <a
                       className="btn primary"
@@ -479,19 +451,14 @@ export function Editor({
                       download
                     >
                       <Download aria-hidden />
-                      {t('Guardar archivo', 'Save file')}
+                      {t('common.saveFile')}
                     </a>
                   </div>
                 </div>
               )}
               <div className="stack-sm" style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-                <h3>{t('Prueba de lectura (ATS)', 'Reading test (ATS)')}</h3>
-                <p className="muted small">
-                  {t(
-                    'Genera el PDF, extrae su texto y busca lo que un sistema de selección intenta reconocer: nombre, contacto, secciones, fechas y puestos.',
-                    'Builds the PDF, extracts its text and looks for what an applicant tracking system tries to recognize: name, contact, sections, dates and positions.',
-                  )}
-                </p>
+                <h3>{t('editor.readingTestAts')}</h3>
+                <p className="muted small">{t('editor.buildsThePdfExtractsItsText')}</p>
                 <div>
                   <Button
                     icon={ScanText}
@@ -501,24 +468,24 @@ export function Editor({
                       work('ats', async () => setAts(await api(`${base}/ats`, 'POST', { cv: cv.current })))
                     }
                   >
-                    {t('Probar lectura', 'Run reading test')}
+                    {t('editor.runReadingTest')}
                   </Button>
                 </div>
                 {ats && (
                   <>
                     <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 6 }}>
                       {ats.checks.map((x) => (
-                        <li key={x.es} className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}>
+                        <li key={x.key} className="row" style={{ alignItems: 'start', flexWrap: 'nowrap' }}>
                           <span className={`st ${x.ok ? 'meets' : 'partial'}`} aria-hidden>
                             {x.ok ? <Check /> : null}
                           </span>
-                          <span className="small">{t(x.es, x.en)}</span>
+                          <span className="small">{t(x.key, x.params)}</span>
                         </li>
                       ))}
                     </ul>
                     <details>
                       <summary className="small" style={{ cursor: 'pointer' }}>
-                        {t('Ver el texto tal como lo lee el sistema', 'See the text as the system reads it')}
+                        {t('editor.seeTheTextAsTheSystem')}
                       </summary>
                       <pre
                         className="mono"
@@ -534,12 +501,7 @@ export function Editor({
                         {ats.text}
                       </pre>
                     </details>
-                    <p className="muted small">
-                      {t(
-                        'Es una simulación propia; cada ATS lee distinto.',
-                        'This is our own simulation; each ATS reads differently.',
-                      )}
-                    </p>
+                    <p className="muted small">{t('editor.thisIsOurOwnSimulationEach')}</p>
                   </>
                 )}
               </div>
@@ -553,12 +515,9 @@ export function Editor({
                       if (
                         await ask({
                           title: rebuildLabel,
-                          body: t(
-                            'Se reemplazará este CV. Queda una copia en history.',
-                            'This CV will be replaced. A copy stays in history.',
-                          ),
-                          ok: t('Reemplazar', 'Replace'),
-                          cancel: t('Cancelar', 'Cancel'),
+                          body: t('editor.thisCvWillBeReplacedA'),
+                          ok: t('editor.replace'),
+                          cancel: t('common.cancel'),
                         })
                       )
                         save().then(onRebuild, () => {});
@@ -578,18 +537,14 @@ export function Editor({
                 t={t}
                 refine={!!review}
                 icon={Sparkles}
-                label={
-                  task === 'tailor'
-                    ? t('Adaptar a la vacante', 'Tailor to the job')
-                    : t('Revisar CV', 'Review CV')
-                }
+                label={task === 'tailor' ? t('editor.tailorToTheJob') : t('editor.reviewCv')}
                 before={save}
                 onResult={setReview}
               />
               {review && (
                 <>
                   {review.notes.length > 0 && (
-                    <Callout title={t('Observaciones', 'Notes')}>
+                    <Callout title={t('editor.notes')}>
                       <ul style={{ paddingLeft: 18 }}>
                         {review.notes.map((n) => (
                           <li key={n}>{n}</li>
@@ -598,7 +553,7 @@ export function Editor({
                     </Callout>
                   )}
                   {!review.suggestions.length ? (
-                    <p className="muted">{t('No hay cambios pendientes.', 'No pending changes.')}</p>
+                    <p className="muted">{t('editor.noPendingChanges')}</p>
                   ) : (
                     clean.length > 1 && (
                       <Button
@@ -611,10 +566,7 @@ export function Editor({
                           });
                         }}
                       >
-                        {t(
-                          `Aceptar las ${clean.length} sin advertencias`,
-                          `Accept the ${clean.length} without warnings`,
-                        )}
+                        {t('editor.acceptTheWithoutWarnings', { length: clean.length })}
                       </Button>
                     )
                   )}
@@ -628,7 +580,7 @@ export function Editor({
                           borderColor: 'transparent',
                           minHeight: 38,
                         }}
-                        aria-label={t('Texto propuesto', 'Proposed text')}
+                        aria-label={t('editor.proposedText')}
                         value={s.proposed}
                         onChange={(e) =>
                           setReview({
@@ -653,7 +605,7 @@ export function Editor({
                         </div>
                       )}
                       {s.warnings.map((w) => (
-                        <Callout key={w} tone="warning" title={w} />
+                        <Callout key={JSON.stringify(w)} tone="warning" title={say(t, w)} />
                       ))}
                       <div className="row">
                         <Button
@@ -666,10 +618,10 @@ export function Editor({
                             drop1(s);
                           }}
                         >
-                          {t('Aceptar', 'Accept')}
+                          {t('editor.accept')}
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => drop1(s)}>
-                          {t('Descartar', 'Discard')}
+                          {t('common.discard')}
                         </Button>
                       </div>
                     </div>
@@ -711,7 +663,7 @@ export function Editor({
                               })
                             }
                           >
-                            {t('Revertir', 'Revert')}
+                            {t('editor.revert')}
                           </Button>
                         </div>
                       )}
@@ -720,9 +672,7 @@ export function Editor({
                 })}
               </div>
             ) : (
-              <p className="muted">
-                {t('Aquí quedan los cambios de la IA que acepte.', 'AI changes you accept are listed here.')}
-              </p>
+              <p className="muted">{t('editor.aiChangesYouAcceptAreListed')}</p>
             ))}
         </div>
       </aside>
@@ -730,11 +680,8 @@ export function Editor({
         wide
         open={gallery}
         onClose={() => setGallery(false)}
-        title={t('Plantillas', 'Templates')}
-        description={t(
-          'Vista con su CV. Cambiar de plantilla también ordena las secciones.',
-          'Preview with your CV. Changing template also reorders sections.',
-        )}
+        title={t('editor.templates')}
+        description={t('editor.previewWithYourCvChangingTemplate')}
       >
         <div className="gallery">
           {gallery &&
@@ -758,8 +705,8 @@ export function Editor({
                     <div dangerouslySetInnerHTML={{ __html: renderCv(v) }} />
                   </div>
                   <div>
-                    <b>{t(x.es, x.en)}</b>
-                    <p className="small muted">{t(x.useEs, x.useEn)}</p>
+                    <b>{templateName(x.id, t)}</b>
+                    <p className="small muted">{templateUse(x.id, t)}</p>
                   </div>
                   <Badge tone={x.ats === 'risk' ? 'danger' : 'success'}>{atsLabel(x.ats, t)}</Badge>
                 </button>

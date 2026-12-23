@@ -1,14 +1,15 @@
 'use client';
-import { Loader2, MessagesSquare, Plug, SendHorizontal, Trash2 } from 'lucide-react';
+import { Loader2, MessagesSquare, Plug, SendHorizontal, Trash2, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { getChoice, useProviders } from './AiTask.tsx';
-import { api, type T } from './api.ts';
+import { api, type T, jsonHeaders } from './api.ts';
+import { useAiMode } from './ai.tsx';
 import { Button, Callout, Empty, IconButton, useConfirm } from './kit.tsx';
 
 type Msg = { id: string; role: 'user' | 'assistant'; text: string; at: string };
 
-/** Formato mínimo y seguro: párrafos, listas y **negritas**. Sin HTML. */
+/** Minimal, safe formatting: paragraphs, lists and **bold**. No HTML. */
 function Rich({ text }: { text: string }) {
   const inline = (s: string) =>
     s
@@ -72,6 +73,7 @@ export function Chat({
   starters: string[];
   intro: string;
 }) {
+  const [aiMode] = useAiMode();
   const providers = useProviders(person);
   const [msgs, setMsgs] = useState<Msg[] | null>(null),
     [text, setText] = useState(''),
@@ -106,7 +108,7 @@ export function Chat({
     try {
       const r = await fetch(`/api/people/${person}/chat/${scope}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: jsonHeaders(),
         body: JSON.stringify({
           message: q,
           provider: current.id,
@@ -124,21 +126,28 @@ export function Chat({
     }
     setBusy(false);
   };
+  if (aiMode === 'off')
+    return (
+      <p className="ai-off small muted">
+        <Sparkles aria-hidden />
+        <span>
+          {t('ai.offNote', { action: t('common.assistant') })}{' '}
+          <Link href={`/p/${person}/settings#ia`}>{t('ai.turnOn')}</Link>
+        </span>
+      </p>
+    );
   if (providers !== null && !current)
     return (
       <Empty
         icon={Plug}
-        title={t('Conecte una IA para conversar', 'Connect an AI to chat')}
+        title={t('chat.connectAnAiToChat')}
         action={
           <Link className="btn primary" href={`/p/${person}/settings#ia`}>
-            {t('Conectar IA', 'Connect AI')}
+            {t('common.connectAi')}
           </Link>
         }
       >
-        {t(
-          'El asistente usa Claude Code, Codex, Gemini, Grok u Ollama instalados en su computadora.',
-          'The assistant uses Claude Code, Codex, Gemini, Grok or Ollama installed on your computer.',
-        )}
+        {t('chat.theAssistantUsesClaudeCodeCodex')}
       </Empty>
     );
   return (
@@ -153,17 +162,14 @@ export function Chat({
           <IconButton
             size="sm"
             icon={Trash2}
-            label={t('Borrar conversación', 'Clear conversation')}
+            label={t('chat.clearConversation')}
             onClick={async () => {
               if (
                 await ask({
-                  title: t('Borrar conversación', 'Clear conversation'),
-                  body: t(
-                    'Se borra el historial de este chat. Sus vacantes no cambian.',
-                    'This chat history is deleted. Your jobs do not change.',
-                  ),
-                  ok: t('Borrar', 'Clear'),
-                  cancel: t('Cancelar', 'Cancel'),
+                  title: t('chat.clearConversation'),
+                  body: t('chat.thisChatHistoryIsDeletedYour'),
+                  ok: t('common.clear'),
+                  cancel: t('common.cancel'),
                 })
               ) {
                 await api(`/${person}/chat/${scope}`, 'DELETE');
@@ -179,9 +185,7 @@ export function Chat({
         ) : (
           !msgs.length && (
             <div className="stack-sm" style={{ justifyItems: 'start' }}>
-              <p className="muted">
-                {t('Pregunte lo que quiera. Por ejemplo:', 'Ask anything. For example:')}
-              </p>
+              <p className="muted">{t('chat.askAnythingForExample')}</p>
               {starters.map((s) => (
                 <button
                   key={s}
@@ -203,9 +207,9 @@ export function Chat({
         {busy && (
           <div className="bubble assistant row" role="status">
             <Loader2 className="spin" size={16} aria-hidden />
-            {t('Pensando…', 'Thinking…')} <span className="muted small">{secs}s</span>
+            {t('common.thinking')} <span className="muted small">{secs}s</span>
             <Button size="sm" variant="ghost" onClick={() => abort.current?.abort()}>
-              {t('Detener', 'Stop')}
+              {t('chat.stop')}
             </Button>
           </div>
         )}
@@ -222,8 +226,8 @@ export function Chat({
         <textarea
           className="input"
           rows={1}
-          aria-label={t('Su pregunta', 'Your question')}
-          placeholder={t('Escriba su pregunta… (Enter para enviar)', 'Type your question… (Enter to send)')}
+          aria-label={t('chat.yourQuestion')}
+          placeholder={t('chat.typeYourQuestionEnterToSend')}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -234,14 +238,11 @@ export function Chat({
           }}
         />
         <Button type="submit" variant="primary" icon={SendHorizontal} disabled={!text.trim() || busy}>
-          {t('Enviar', 'Send')}
+          {t('common.send')}
         </Button>
       </form>
       <p className="muted small" style={{ padding: '0 16px 12px' }}>
-        {t(
-          'Lee sus vacantes, postulaciones y perfil (sin datos de contacto) y solo aconseja: no cambia nada.',
-          'It reads your jobs, applications and profile (no contact details) and only advises: it changes nothing.',
-        )}
+        {t('chat.itReadsYourJobsApplicationsAnd')}
       </p>
       {confirmNode}
     </div>

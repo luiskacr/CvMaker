@@ -1,14 +1,14 @@
 'use client';
 import { GitCommitHorizontal, GitCompare, RotateCcw, Save } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { compareDocs, type Row } from '../lib/compare.ts';
-import type { Letter } from '../lib/letter.ts';
-import type { Cv } from '../lib/schema.ts';
+import { compareDocs, type Row } from '../core/compare.ts';
+import type { Letter } from '../core/schema.ts';
+import type { Cv } from '../core/schema.ts';
 import { api, type T } from './api.ts';
 import { Badge, Button, Dialog, useConfirm, useToast } from './kit.tsx';
 
 type V = { id: string; at: string; message: string };
-/** Historial al estilo git: guardar versión con mensaje, comparar y volver atrás sin perder nada. */
+/** Git-like history: save a version with a message, compare, and go back without losing anything. */
 export function Versions({
   base,
   t,
@@ -43,29 +43,24 @@ export function Versions({
         onSubmit={async (e) => {
           e.preventDefault();
           await before?.();
-          await api(`${base}/commit`, 'POST', { message: msg || t('Versión guardada', 'Saved version') });
+          await api(`${base}/commit`, 'POST', { message: msg || t('versions.savedVersion') });
           setMsg('');
           await load();
-          toast(t('Versión guardada', 'Version saved'));
+          toast(t('versions.versionSaved'));
         }}
       >
         <input
           className="input grow"
-          aria-label={t('Qué cambió', 'What changed')}
-          placeholder={t('Qué cambió (opcional)', 'What changed (optional)')}
+          aria-label={t('versions.whatChanged')}
+          placeholder={t('versions.whatChangedOptional')}
           value={msg}
           onChange={(e) => setMsg(e.target.value)}
         />
         <Button type="submit" icon={Save}>
-          {t('Guardar versión', 'Save version')}
+          {t('versions.saveVersion')}
         </Button>
       </form>
-      <p className="muted small">
-        {t(
-          'Se guarda solo mientras edita; una versión es una foto con nombre, como un commit. Cada descarga crea una versión automáticamente.',
-          'Edits save automatically; a version is a named snapshot, like a commit. Each download creates one automatically.',
-        )}
-      </p>
+      <p className="muted small">{t('versions.editsSaveAutomaticallyAVersionIs')}</p>
       <ol className="timeline">
         {(list ?? []).map((v, i) => (
           <li key={v.id}>
@@ -77,7 +72,7 @@ export function Versions({
               {i === 0 && (
                 <>
                   {' '}
-                  <Badge>{t('última', 'latest')}</Badge>
+                  <Badge>{t('versions.latest')}</Badge>
                 </>
               )}
               <div className="small muted">{fmt(v.at)}</div>
@@ -90,12 +85,12 @@ export function Versions({
                     await before?.();
                     const old = await api<Cv | Letter>(`${base}/versions/${v.id}`);
                     setDiff({
-                      title: `${v.message} → ${t('actual', 'current')}`,
-                      rows: compareDocs(old, current()),
+                      title: `${v.message} → ${t('common.current')}`,
+                      rows: compareDocs(old, current(), t),
                     });
                   }}
                 >
-                  {t('Comparar con lo actual', 'Compare with current')}
+                  {t('versions.compareWithCurrent')}
                 </Button>
                 <Button
                   size="sm"
@@ -104,24 +99,21 @@ export function Versions({
                   onClick={async () => {
                     if (
                       await ask({
-                        title: t('Volver a esta versión', 'Restore this version'),
-                        body: t(
-                          'Lo actual se guarda antes como versión, así que no se pierde nada.',
-                          'The current state is saved as a version first, so nothing is lost.',
-                        ),
-                        ok: t('Restaurar', 'Restore'),
-                        cancel: t('Cancelar', 'Cancel'),
+                        title: t('versions.restoreThisVersion'),
+                        body: t('versions.theCurrentStateIsSavedAs'),
+                        ok: t('versions.restore'),
+                        cancel: t('common.cancel'),
                       })
                     ) {
                       await before?.();
                       const r = await api<{ doc: Cv | Letter }>(`${base}/restore`, 'POST', { version: v.id });
                       onRestored(r.doc);
                       await load();
-                      toast(t('Versión restaurada', 'Version restored'));
+                      toast(t('versions.versionRestored'));
                     }
                   }}
                 >
-                  {t('Restaurar', 'Restore')}
+                  {t('versions.restore')}
                 </Button>
               </div>
             </div>
@@ -148,30 +140,30 @@ export function DiffDialog({
     n = diff?.rows.filter((r) => r.status !== 'same').length ?? 0;
   const tone = { changed: 'warning', added: 'success', removed: 'danger', same: '' } as const,
     lab = {
-      changed: t('Cambió', 'Changed'),
-      added: t('Nuevo', 'Added'),
-      removed: t('Quitado', 'Removed'),
-      same: t('Igual', 'Same'),
+      changed: t('versions.changed'),
+      added: t('versions.added'),
+      removed: t('versions.removed'),
+      same: t('versions.same'),
     };
   return (
     <Dialog
       wide
       open={!!diff}
       onClose={onClose}
-      title={t('Comparar versiones', 'Compare versions')}
+      title={t('versions.compareVersions')}
       description={diff?.title}
     >
       <div className="row between">
         <span className="small muted">
-          {n} {t('diferencias', 'differences')}
+          {n} {t('versions.differences')}
         </span>
         <label className="row small">
           <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
-          {t('Mostrar también lo que no cambió', 'Also show unchanged')}
+          {t('versions.alsoShowUnchanged')}
         </label>
       </div>
       {!rows.length ? (
-        <p className="muted">{t('Son iguales.', 'They are identical.')}</p>
+        <p className="muted">{t('versions.theyAreIdentical')}</p>
       ) : (
         <div className="list" style={{ maxHeight: '60vh', overflow: 'auto' }}>
           {rows.map((r) => (

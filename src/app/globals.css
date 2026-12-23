@@ -130,7 +130,7 @@ small,
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
 }
-/* Botones */
+/* Buttons */
 .btn {
   font: inherit;
   font-weight: 500;
@@ -204,7 +204,7 @@ small,
   opacity: 0.45;
   cursor: not-allowed;
 }
-/* Campos */
+/* Form fields */
 .field {
   display: grid;
   gap: 6px;
@@ -249,10 +249,25 @@ textarea.input {
   min-height: 60px;
   max-height: 420px;
 }
+/* Selects draw their own chevron, 12 px from the edge (the native arrow sits too close to it). */
 select.input {
-  padding-right: 28px;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
 }
-/* Tarjetas y piezas */
+html[data-theme='dark'] select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+/* Cards and small pieces */
 .card {
   background: var(--bg);
   border: 1px solid var(--border);
@@ -563,7 +578,7 @@ select.input {
   height: 22px;
   color: var(--fg-muted);
 }
-/* Gráficos */
+/* Charts */
 .meter {
   height: 8px;
   background: var(--muted-2);
@@ -649,7 +664,7 @@ select.input {
 .st.unknown {
   background: var(--viz-none);
 }
-/* Diálogos y avisos */
+/* Dialogs and notices */
 dialog {
   background: var(--bg);
   border: 0;
@@ -728,7 +743,7 @@ dialog > .df {
     background-position: -200% 0;
   }
 }
-/* Estructura */
+/* Layout */
 .app {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -866,7 +881,7 @@ dialog > .df {
     padding: 20px 16px 80px;
   }
 }
-/* Inicio */
+/* Home */
 .home {
   max-width: 520px;
   margin: 10vh auto;
@@ -899,7 +914,7 @@ dialog > .df {
   font-size: 13px;
   flex: none;
 }
-/* Tabla */
+/* Table */
 table.t {
   width: 100%;
   border-collapse: collapse;
@@ -923,7 +938,7 @@ table.t {
 .t tr.link:hover td {
   background: var(--muted);
 }
-/* Columnas de carrera */
+/* Career columns */
 .lanes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -977,7 +992,8 @@ table.t {
   width: auto;
   min-height: 30px;
   height: 30px;
-  padding: 2px 26px 2px 8px;
+  padding: 2px 30px 2px 8px;
+  background-position: right 8px center;
   font-size: 13px;
 }
 .scroll {
@@ -1122,7 +1138,7 @@ table.t {
 .empty .card.flat {
   text-align: left;
 }
-/* Pasos y línea de tiempo */
+/* Steps and timeline */
 .stepper {
   list-style: none;
   padding: 0;
@@ -1216,7 +1232,7 @@ table.t {
   height: 14px;
   color: var(--fg-muted);
 }
-/* Tablero */
+/* Board */
 .board {
   display: grid;
   grid-template-columns: repeat(5, minmax(180px, 1fr));
@@ -1274,7 +1290,7 @@ table.t {
 .today a:hover b {
   text-decoration: underline;
 }
-/* Rangos salariales */
+/* Salary ranges */
 .ranges {
   display: grid;
   gap: 10px;
@@ -1362,7 +1378,7 @@ table.t {
   }
 }
 
-/* Ajustar un resultado */
+/* Refining an AI result */
 .refine {
   display: grid;
   gap: 8px;
@@ -1431,7 +1447,7 @@ table.t {
   resize: none;
 }
 
-/* Modo oscuro: sigue al sistema salvo que la persona elija claro u oscuro en Ajustes. */
+/* Dark mode: follows the system unless the person picks light or dark in Settings. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
@@ -1511,7 +1527,7 @@ table.t {
 .main {
   overflow-x: clip;
 }
-/* Calendario */
+/* Calendar */
 .cal {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1587,7 +1603,7 @@ table.t {
 .legend svg {
   color: var(--fg-muted);
 }
-/* Barras de métricas: un solo color, valor al final */
+/* Metric bars: one color, value at the end */
 .bars {
   display: grid;
   gap: 8px;
@@ -1623,9 +1639,19 @@ input[type='range'],
 input[type='checkbox'] {
   accent-color: var(--primary);
 }
-/* App de escritorio en Mac: barra de título integrada; se arrastra la ventana desde la franja superior */
+/* Desktop app on Mac: integrated title bar; the window is dragged from the top strip */
+/* The brand stays pinned below the traffic lights: when the sidebar scrolls (short windows), only the
+   navigation moves, and it passes under the brand instead of the brand going under the window buttons. */
 html[data-desktop='mac'] .sidebar {
-  padding-top: 44px;
+  padding-top: 0;
+}
+html[data-desktop='mac'] .sidebar .brand {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -10px;
+  padding: 44px 18px 12px;
+  background: var(--sidebar);
 }
 html[data-desktop='mac'] body::before {
   content: '';
@@ -1639,4 +1665,264 @@ html[data-desktop='mac'] body::before {
 }
 html[data-desktop='mac'] .mobile-bar {
   padding-left: 84px;
+}
+
+/* AI: badge on everything AI does, and the note shown when AI is off */
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.ai-badge svg {
+  width: 12px;
+  height: 12px;
+}
+.ai-off {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+.ai-off svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+/* Choice cards (one option among a few, with an explanation) */
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.choice {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.choice svg {
+  width: 18px;
+  height: 18px;
+  color: var(--fg-muted);
+}
+.choice:hover {
+  background: var(--muted);
+}
+.choice[aria-checked='true'] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  background: var(--primary-soft);
+}
+.choice[aria-checked='true'] svg {
+  color: var(--primary);
+}
+.choice:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Getting-started guide */
+.guide-group {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  margin: 8px 0 0;
+}
+.guide {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.guide a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.guide a:hover {
+  background: var(--muted);
+}
+.guide a > .grow {
+  display: grid;
+  gap: 2px;
+}
+.guide a.done b {
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+.guide-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+}
+.guide a.done .guide-mark {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+.guide-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.guide a > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Welcome on the first run */
+.welcome {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.welcome-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.welcome-item p {
+  margin-top: 2px;
+}
+.welcome-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.welcome-icon svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 640px) {
+  .welcome {
+    grid-template-columns: 1fr;
+  }
+}
+/* AI buttons inside centered empty states stay centered too */
+.empty .ai-row {
+  justify-content: center;
+}
+.empty .ai-off {
+  justify-self: center;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+/* Import dialog steps */
+.import-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.linkedin-steps {
+  text-align: left;
+  padding-left: 18px;
+  margin: 4px 0 0;
+  display: grid;
+  gap: 2px;
+}
+
+/* Home dashboard */
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.stage-card {
+  color: inherit;
+  text-decoration: none;
+}
+.stage-card:hover {
+  border-color: var(--fg-muted);
+}
+@media (max-width: 900px) {
+  .stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.today .ti {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--muted);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+a.choice,
+label.choice {
+  text-decoration: none;
+}
+.logo-mark {
+  flex: none;
+  display: block;
+}
+
+/* Holidays in the calendar */
+.cal-d.holiday {
+  background: var(--muted);
+}
+.cal-holiday {
+  display: block;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-holiday-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--muted);
+  border: 1px solid var(--border);
 }

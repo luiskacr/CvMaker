@@ -1,4 +1,4 @@
-// Lo único que la página puede pedirle a la app de escritorio.
+// The only things the page can ask of the desktop app.
 const { contextBridge, ipcRenderer } = require('electron');
 const dataDir = (process.argv.find((a) => a.startsWith('--cvmaker-data=')) ?? '').slice(
   '--cvmaker-data='.length,
