@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest an idea or an improvement.
+title: '[Feature] '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or missing today in your job search with CvMaker?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you would like CvMaker to do.
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Does it need AI?
+      description: Everything essential in CvMaker must also work without AI.
+      options:
+        - No, it works without AI
+        - AI would make it faster, but it also works by hand
+        - It only makes sense with AI
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Other ways to solve it, or how you work around it today.
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Principles
+      options:
+        - label: The idea does not invent facts for the person, apply or send messages for them, or automate LinkedIn.
+          required: true

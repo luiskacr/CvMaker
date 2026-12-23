@@ -1,0 +1,41 @@
+name: Country, job sites or holidays
+description: Add a country or region, a job site, or fix its holidays (markets/).
+title: '[Market] '
+labels: [markets]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Countries live in `markets/*.json` (see markets/README.md). You can also open a pull request directly.
+  - type: input
+    id: market
+    attributes:
+      label: Country or region
+      placeholder: Chile
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What to change
+      options:
+        - New country or region
+        - Add or fix job sites
+        - Add or fix public holidays
+        - Currency, paper size or CV template
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Site names and links, or holidays with their dates or rules.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Official or reliable links (labor law, government holiday list, the site itself).
+    validations:
+      required: true

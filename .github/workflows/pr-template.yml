@@ -1,0 +1,24 @@
+name: Pull request template
+
+# Fails when the pull request description does not follow .github/pull_request_template.md.
+# Make this check required in the branch protection of main so that it cannot be skipped.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  description:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check the description
+        env:
+          # Passed through the environment, never interpolated into the script.
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-pr.mjs
