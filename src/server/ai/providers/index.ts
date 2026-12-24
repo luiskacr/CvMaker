@@ -3,6 +3,7 @@
  * The registry maps each provider in the catalog (core/ai-providers.ts) to its strategy.
  */
 import { PROVIDERS, type ProviderStatus } from '../../../core/ai-providers.ts';
+import type { AiRouteStep } from '../../../core/ai-routing.ts';
 import { UserError } from '../../errors.ts';
 import { cliProvider } from './cli.ts';
 import { httpProvider } from './http.ts';
@@ -30,6 +31,61 @@ export async function detectProviders(refresh = false): Promise<ProviderStatus[]
   );
   cache = { at: Date.now(), list };
   return list;
+}
+
+/** Errors after which the next program of the route is tried (not cancelling, not a bad answer). */
+const TRY_NEXT = new Set<string>([
+  'errors.notInstalled',
+  'errors.signIn',
+  'errors.aiLimit',
+  'errors.aiNoAccess',
+  'errors.couldNotStart',
+  'errors.aiTooSlow',
+  'errors.programFailed',
+  'errors.aiError',
+  'errors.chooseAi',
+]);
+
+/** The route a request asks for: `route` (several programs in order) or the older single `provider`. */
+export function routeFromBody(body: Record<string, unknown>): AiRouteStep[] {
+  const raw = Array.isArray(body.route) ? body.route : [{ id: body.provider, model: body.model }];
+  return raw
+    .map((s) => ({ id: String(s?.id ?? ''), model: String(s?.model ?? '').slice(0, 100) }))
+    .filter((s) => registry.has(s.id))
+    .slice(0, PROVIDERS.length);
+}
+
+export type RouteResult = { raw: string; used: string; skipped: { id: string; error: string }[] };
+
+/**
+ * Runs a prompt with the first program of the route that answers. When one fails or reaches its usage
+ * limit, the next one takes over; the errors are kept to tell the person what happened.
+ */
+export async function runAiRoute(
+  route: AiRouteStep[],
+  prompt: string,
+  schema: object,
+  options: RunOptions = {},
+): Promise<RouteResult> {
+  if (!route.length) throw new UserError('errors.chooseAi');
+  const skipped: RouteResult['skipped'] = [];
+  for (const [i, step] of route.entries()) {
+    try {
+      const raw = await runAi(step.id, prompt, schema, { ...options, model: step.model || options.model });
+      return { raw, used: step.id, skipped };
+    } catch (e) {
+      const key = (e as UserError).key;
+      if (options.signal?.aborted || !TRY_NEXT.has(key) || i === route.length - 1) {
+        if (skipped.length && e instanceof UserError)
+          throw new UserError('errors.allAiFailed', {
+            detail: [...skipped.map((s) => `${s.id}: ${s.error}`), `${step.id}: ${e.message}`].join(' · '),
+          });
+        throw e;
+      }
+      skipped.push({ id: step.id, error: (e as Error).message });
+    }
+  }
+  throw new UserError('errors.chooseAi');
 }
 
 /** Runs a prompt with a provider and returns the raw answer. */

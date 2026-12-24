@@ -414,7 +414,10 @@
   "errors": {
     "addSourceFirst": "Primero agregue el CV o LinkedIn",
     "aiError": "Error de la IA",
+    "aiLimit": "{name} llegó a su límite de uso por ahora.",
+    "aiNoAccess": "Su cuenta de {name} no permite usarlo así (puede que falte la suscripción o un permiso de su organización).",
     "aiTooSlow": "La IA tardó demasiado (10 min)",
+    "allAiFailed": "Ninguna IA conectada pudo hacerlo: {detail}",
     "analyzeJobFirst": "Primero analice la vacante",
     "answerOne": "Responda al menos una pregunta",
     "brokenFile": "Archivo dañado: {file}",
@@ -1303,6 +1306,7 @@
     "chipAgent": "IA: agente",
     "chipAuto": "IA: {name}",
     "chipChat": "IA: con un chat",
+    "fallbackUsed": "{skipped} no pudo esta vez; lo hizo {used}.",
     "howToConnect": "Ver opciones",
     "installSteps": "Instale uno de estos programas, abra una sesión en él una vez y vuelva a buscar. Mientras tanto, CvMaker usará el modo chat.",
     "lookAgain": "Buscar de nuevo",

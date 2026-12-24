@@ -2,7 +2,14 @@
 import { DEFAULT_LANG, isLanguage, translator, type Lang } from '../../core/i18n.ts';
 import { AuthError, NotFoundError, UserError } from '../errors.ts';
 
-export const json = (value: unknown, status = 200) => Response.json(value, { status });
+export const json = (value: unknown, status = 200, headers?: HeadersInit) =>
+  Response.json(value, { status, headers });
+
+/** Which AI answered, and which ones were skipped and why (the UI tells the person). */
+export const aiHeaders = (r: { used: string; skipped: { id: string; error: string }[] }) => ({
+  'x-cvmaker-ai': r.used,
+  ...(r.skipped.length ? { 'x-cvmaker-ai-skipped': encodeURIComponent(JSON.stringify(r.skipped)) } : {}),
+});
 export const ok = () => json({ ok: true });
 export const notFound = () => json({ error: 'Not found' }, 404);
 

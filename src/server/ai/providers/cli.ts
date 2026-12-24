@@ -104,6 +104,28 @@ const STRATEGIES: Record<string, CliStrategy> = {
     return extractAnswer(r.stdout);
   },
 
+  // GitHub Copilot CLI: the prompt goes on stdin (with -p, piped input is context). Without permission
+  // flags it denies anything that needs approval; shell, file writes, web and its built-in MCP servers are
+  // also denied explicitly, and it ignores instruction files.
+  async copilot(bin, prompt, _schema, o, cwd) {
+    const args = [
+      '-p',
+      loadTemplate('system/cli-wrapper'),
+      '-s',
+      '--no-auto-update',
+      '--no-ask-user',
+      '--no-custom-instructions',
+      '--disable-builtin-mcps',
+      '--deny-tool=shell',
+      '--deny-tool=write',
+      '--deny-tool=url',
+      ...modelArgs(o.model),
+    ];
+    const r = await runProcess(bin, args, { input: prompt, cwd, signal: o.signal });
+    if (r.code !== 0 && !r.stdout.trim()) throw failure('copilot', r);
+    return extractAnswer(r.stdout);
+  },
+
   async grok(bin, prompt, _schema, o, cwd) {
     if (IS_WINDOWS && prompt.length > 30000) {
       throw new UserError('errors.grokWindowsLong');

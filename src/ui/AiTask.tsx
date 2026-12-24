@@ -15,9 +15,10 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { ProviderStatus } from '../core/ai-providers.ts';
 import type { Task } from '../core/ai-tasks.ts';
+import { TASK_USE } from '../core/ai-routing.ts';
 import { api, type T, jsonHeaders } from './api.ts';
-import { useAiMode } from './ai.tsx';
-import { Button, Callout, CopyButton, IconButton, Segmented } from './kit.tsx';
+import { fallbackNote, useAiMode, useAiPrefs, useAiRoute } from './ai.tsx';
+import { Button, Callout, CopyButton, IconButton, Segmented, useToast } from './kit.tsx';
 
 type Mode = 'direct' | 'agent' | 'chat';
 let cached: Promise<ProviderStatus[]> | null = null;
@@ -31,13 +32,6 @@ export function useProviders(id: string, refresh = 0) {
   }, [id, refresh]);
   return list;
 }
-export const getChoice = () =>
-  typeof localStorage === 'undefined'
-    ? { provider: '', model: '' }
-    : {
-        provider: localStorage.getItem('cvmaker.provider') ?? '',
-        model: localStorage.getItem(`cvmaker.model.${localStorage.getItem('cvmaker.provider') ?? ''}`) ?? '',
-      };
 
 /** Asks the AI for something: directly with an installed program, with an agent in the folder, or by copying into a chat. */
 export function AiTask<R>({
@@ -73,8 +67,11 @@ export function AiTask<R>({
   const [text, setText] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
-    [secs, setSecs] = useState(0),
-    [choice, setChoice] = useState({ provider: '', model: '' });
+    [secs, setSecs] = useState(0);
+  const use = TASK_USE[task];
+  const route = useAiRoute(use, providers);
+  const [prefs, savePrefs] = useAiPrefs();
+  const toast = useToast();
   const abort = useRef<AbortController | null>(null);
   // Change requests for redoing the result; stored per task to keep iterating later.
   const key = `cvmaker.refine.${path}.${task}`;
@@ -94,16 +91,14 @@ export function AiTask<R>({
   };
   const payload = () => ({ ...(body?.() ?? {}), feedback: sending.current });
   useEffect(() => {
-    setChoice(getChoice());
-  }, []);
-  useEffect(() => {
     if (!busy) return;
     setSecs(0);
     const h = setInterval(() => setSecs((s) => s + 1), 1000);
     return () => clearInterval(h);
   }, [busy]);
   const installed = providers?.filter((p) => p.installed) ?? [];
-  const current = installed.find((p) => p.id === choice.provider) ?? installed[0];
+  // The first program of the route does the work; the next ones take over if it fails.
+  const current = installed.find((p) => p.id === route[0]?.id);
   const effective: Mode = mode === 'direct' && !current ? 'chat' : mode;
   const pick = (m: Mode) => setAiMode(m === 'direct' ? 'auto' : m);
   const run = async (f: () => Promise<void>) => {
@@ -134,16 +129,14 @@ export function AiTask<R>({
       const r = await fetch(`/api/people${path}/run/${task}`, {
         method: 'POST',
         headers: jsonHeaders(),
-        body: JSON.stringify({
-          ...payload(),
-          provider: current!.id,
-          model: current!.id === choice.provider ? choice.model : '',
-        }),
+        body: JSON.stringify({ ...payload(), route }),
         signal: abort.current.signal,
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error ?? `Error ${r.status}`);
       onResult(j as R);
+      const note = fallbackNote(r, providers, t);
+      if (note) toast(note);
       setOpen(false);
       if (sending.current.length) {
         saveAsks(sending.current);
@@ -289,10 +282,7 @@ export function AiTask<R>({
                 style={{ width: 'auto' }}
                 aria-label={t('aiTask.aiProgram')}
                 value={current?.id}
-                onChange={(e) => {
-                  localStorage.setItem('cvmaker.provider', e.target.value);
-                  setChoice(getChoice());
-                }}
+                onChange={(e) => savePrefs({ ...prefs, uses: { ...prefs.uses, [use]: e.target.value } })}
               >
                 {installed.map((p) => (
                   <option key={p.id} value={p.id}>

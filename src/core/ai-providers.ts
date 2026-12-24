@@ -67,6 +67,15 @@ export const PROVIDERS: ProviderInfo[] = [
     beta: true,
   },
   {
+    id: 'copilot',
+    name: 'GitHub Copilot',
+    kind: 'cli',
+    vendor: 'GitHub',
+    install: 'https://docs.github.com/copilot/how-tos/copilot-cli',
+    login: 'copilot login',
+    beta: true,
+  },
+  {
     id: 'ollama',
     name: 'Ollama',
     kind: 'http',

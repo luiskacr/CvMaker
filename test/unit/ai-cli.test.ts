@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { cliProvider } from '../../src/server/ai/providers/cli.ts';
+import { runAiRoute } from '../../src/server/ai/providers/index.ts';
 import { findBinary, windowsDirs } from '../../src/server/ai/providers/process.ts';
 
 const windows = process.platform === 'win32';
@@ -22,7 +23,9 @@ const args = process.argv.slice(2);
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const record = JSON.stringify({ ok: true, args, input });
-if (process.env.FAKE_FAIL) { process.stderr.write('Error: Not logged in. Run \`codex login\`.'); process.exit(1); }
+const name = import.meta.url.split('/').pop().replace('-fake.mjs', '');
+const failure = process.env['FAKE_FAIL_' + name] ?? (process.env.FAKE_FAIL && 'Error: Not logged in. Run \`codex login\`.');
+if (failure) { process.stderr.write(failure); process.exit(1); }
 const out = args.indexOf('-o');
 if (out >= 0) writeFileSync(args[out + 1], record);
 else process.stdout.write(JSON.stringify({ result: record }));
@@ -45,6 +48,7 @@ before(() => {
   mkdirSync(bin, { recursive: true });
   install('codex');
   install('claude');
+  install('copilot');
   process.env.PATH = [bin, savedPath].join(path.delimiter);
 });
 after(() => {
@@ -86,6 +90,60 @@ describe('AI command-line programs', () => {
       });
     } finally {
       delete process.env.FAKE_FAIL;
+    }
+  });
+
+  it('GitHub Copilot: prompt on stdin, tools and instruction files denied', async () => {
+    const answer = JSON.parse(await cliProvider('copilot').run(prompt, schema, {}));
+    assert.equal(answer.input, prompt);
+    for (const flag of ['-p', '-s', '--no-custom-instructions', '--disable-builtin-mcps']) {
+      assert.ok(answer.args.includes(flag), flag);
+    }
+    for (const tool of ['shell', 'write', 'url'])
+      assert.ok(answer.args.includes(`--deny-tool=${tool}`), tool);
+  });
+
+  it('several AIs: when one reaches its limit, the next one answers', async () => {
+    process.env.FAKE_FAIL_claude = 'Error: Rate limit reached. Try again later.';
+    try {
+      const r = await runAiRoute(
+        [
+          { id: 'claude', model: '' },
+          { id: 'codex', model: '' },
+        ],
+        prompt,
+        schema,
+      );
+      assert.equal(r.used, 'codex');
+      assert.equal(r.skipped[0].id, 'claude');
+      assert.match(r.skipped[0].error, /limit/);
+    } finally {
+      delete process.env.FAKE_FAIL_claude;
+    }
+  });
+
+  it('several AIs: if all fail, says what happened with each', async () => {
+    process.env.FAKE_FAIL_claude = 'usage limit reached';
+    process.env.FAKE_FAIL_codex = 'Error: Access denied by policy settings';
+    try {
+      await assert.rejects(
+        runAiRoute(
+          [
+            { id: 'claude', model: '' },
+            { id: 'codex', model: '' },
+          ],
+          prompt,
+          schema,
+        ),
+        (e: Error) => {
+          assert.match(e.message, /claude: .*limit/);
+          assert.match(e.message, /codex: .*Codex/);
+          return true;
+        },
+      );
+    } finally {
+      delete process.env.FAKE_FAIL_claude;
+      delete process.env.FAKE_FAIL_codex;
     }
   });
 

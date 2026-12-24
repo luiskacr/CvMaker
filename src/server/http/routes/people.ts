@@ -15,7 +15,7 @@ import {
   coachHistory,
 } from '../../ai/chat.ts';
 import { renderPrompt } from '../../ai/prompts.ts';
-import { detectProviders, runAi } from '../../ai/providers/index.ts';
+import { detectProviders, routeFromBody, runAi } from '../../ai/providers/index.ts';
 import { checkCompany } from '../../services/company-monitor.ts';
 import { addCalendarEvent, calendarEvents, toIcs } from '../../services/calendar.ts';
 import { decide, listInbox, mcpServerPath } from '../../services/inbox.ts';
@@ -256,8 +256,7 @@ export function registerPeopleRoutes(router: Router) {
   // --- Assistant and achievement coach ---
 
   const runOptions = (body: Record<string, unknown>, signal: AbortSignal) => ({
-    provider: String(body.provider ?? ''),
-    model: String(body.model ?? ''),
+    route: routeFromBody(body),
     signal,
   });
   router.get('/people/:id/chat/:scope', async ({ params: { id, scope } }) =>

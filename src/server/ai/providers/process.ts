@@ -205,6 +205,24 @@ export function extractAnswer(stdout: string): string {
 
 /** Turns a failed run into a readable error, hinting at sign-in problems. */
 export function failure(id: string, r: ProcessOutput): UserError {
+  // Usage limits first: their messages sometimes mention the account too.
+  if (
+    /rate.?limit|usage limit|quota|too many requests|\b429\b|limit (reached|exceeded)|out of credits/i.test(
+      r.stderr,
+    )
+  ) {
+    const p = PROVIDERS.find((x) => x.id === id);
+    return new UserError('errors.aiLimit', { name: p?.name ?? id });
+  }
+  // Signed in, but the account has no access (no subscription, or an organization policy).
+  if (
+    /access denied by policy|subscription does not include|not (enabled|entitled)|no active subscription/i.test(
+      r.stderr,
+    )
+  ) {
+    const p = PROVIDERS.find((x) => x.id === id);
+    return new UserError('errors.aiNoAccess', { name: p?.name ?? id });
+  }
   if (/log ?in|logged|auth|sign in|credential|api key/i.test(r.stderr)) {
     const p = PROVIDERS.find((x) => x.id === id);
     return new UserError('errors.signIn', { name: p?.name ?? id, command: p?.login ?? id });

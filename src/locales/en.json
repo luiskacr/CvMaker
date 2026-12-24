@@ -414,7 +414,10 @@
   "errors": {
     "addSourceFirst": "Add a CV or LinkedIn first",
     "aiError": "AI error",
+    "aiLimit": "{name} has reached its usage limit for now.",
+    "aiNoAccess": "Your {name} account does not allow this use (a subscription or an organization permission may be missing).",
     "aiTooSlow": "The AI took too long",
+    "allAiFailed": "None of the connected AIs could do it: {detail}",
     "analyzeJobFirst": "Analyze the job first",
     "answerOne": "Answer at least one question",
     "brokenFile": "Broken file: {file}",
@@ -1303,6 +1306,7 @@
     "chipAgent": "AI: agent",
     "chipAuto": "AI: {name}",
     "chipChat": "AI: with a chat",
+    "fallbackUsed": "{skipped} could not this time; {used} did it.",
     "howToConnect": "See options",
     "installSteps": "Install one of these programs, sign in to it once and look again. Meanwhile CvMaker uses chat mode.",
     "lookAgain": "Look again",
