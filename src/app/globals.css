@@ -2041,3 +2041,24 @@ label.choice {
 .card.card-highlight {
   border-color: var(--primary);
 }
+
+.card.card-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+
+/* A checkbox with a label and an optional hint below it */
+label.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+label.check input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.block {
+  display: block;
+}

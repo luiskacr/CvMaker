@@ -142,6 +142,7 @@ export const MANUAL: ManualTopic[] = [
       { text: 'manual.dataS1', href: '/settings', show: 'settings-data' },
       { text: 'manual.dataS2', href: '/settings', show: 'settings-data' },
       { text: 'manual.dataS3' },
+      { text: 'manual.dataS4', href: '/settings', show: 'settings-delete' },
     ],
   },
   {

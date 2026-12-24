@@ -12,6 +12,7 @@ import {
   Plug,
   RefreshCw,
   Sun,
+  Trash2,
   Upload,
   XCircle,
   type LucideIcon,
@@ -81,7 +82,54 @@ export function SettingsPage() {
       <Appearance />
       <AiConnections />
       <DataCard />
+      <DeleteProfile />
     </div>
+  );
+}
+
+/**
+ * Deleting this profile (for example one created by mistake). Asks first, naming the person; the folder goes
+ * to the data folder's trash, so it can be recovered.
+ */
+function DeleteProfile() {
+  const { id, d, t } = usePerson();
+  const [ask, confirmNode] = useConfirm();
+  const [error, setError] = useState(''),
+    [busy, setBusy] = useState(false);
+  const remove = async () => {
+    const ok = await ask({
+      title: t('settingsPage.deleteProfileTitle', { name: d.config.name }),
+      body: t('settingsPage.deleteProfileBody'),
+      ok: t('settingsPage.deleteProfile'),
+      cancel: t('common.cancel'),
+    });
+    if (!ok) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/${id}`, 'DELETE');
+      // Choices remembered for this profile on this computer go too.
+      for (const key of Object.keys(localStorage)) {
+        if (key === `cvmaker.guide.${id}` || key.startsWith(`cvmaker.guide.${id}.`))
+          localStorage.removeItem(key);
+      }
+      location.href = '/';
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title={t('settingsPage.deleteProfile')} tour="settings-delete" className="card-danger">
+      <p className="muted">{t('settingsPage.deleteProfileHint')}</p>
+      <div>
+        <Button variant="danger" icon={Trash2} loading={busy} onClick={remove}>
+          {t('settingsPage.deleteProfile')}
+        </Button>
+      </div>
+      {error && <Callout tone="danger" title={error} />}
+      {confirmNode}
+    </Card>
   );
 }
 

@@ -35,6 +35,14 @@ const visible = (selector: string) => {
   return !!el && el.offsetParent !== null && el.getClientRects().length > 0;
 };
 
+/** Whether the tour was already seen (or skipped) on this computer. */
+export const tourSeen = () => !!localStorage.getItem(DONE);
+/** Asks for the tour on the next visit to Home (or not): the option shown when creating a profile. */
+export function requestTour(show: boolean) {
+  if (show) localStorage.removeItem(DONE);
+  else localStorage.setItem(DONE, 'done');
+}
+
 /** Starts the tour on the current page. */
 export function startTour(t: T) {
   const steps: DriveStep[] = STEPS.filter(([target]) => !target || visible(target)).map(

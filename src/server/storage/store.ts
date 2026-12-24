@@ -152,6 +152,18 @@ export async function backupFile(file: string, minutes = 0) {
 
 export const removeFile = (file: string) => rm(file, { force: true });
 
+/**
+ * Deleting a person moves their whole folder to <data>/trash/people/, outside the profile list, so it can
+ * be recovered by moving it back. Returns where it went.
+ */
+export async function movePersonToTrash(person: string): Promise<string> {
+  const from = personPath(person);
+  const to = path.join(dataDir(), 'trash', 'people', `${timestamp()}-${person}`);
+  await mkdir(path.dirname(to), { recursive: true });
+  await rename(from, to);
+  return to;
+}
+
 /** Nothing is really deleted: folders go to the person's trash/. */
 export async function moveToTrash(person: string, folder: string) {
   await mkdir(personPath(person, 'trash'), { recursive: true });
