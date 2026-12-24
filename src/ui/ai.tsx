@@ -8,11 +8,14 @@
  */
 import { Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import type { AiMode } from '../core/guide.ts';
 import type { T } from './api.ts';
 
-export type AiMode = 'off' | 'chat' | 'auto' | 'agent';
+export type { AiMode };
 const KEY = 'cvmaker.aiMode';
-const EVENT = 'cvmaker-ai-mode';
+/** Fired whenever the person chooses a mode, even the one already in effect. */
+export const AI_MODE_EVENT = 'cvmaker-ai-mode';
+const EVENT = AI_MODE_EVENT;
 
 function readMode(): AiMode {
   if (typeof localStorage === 'undefined') return 'auto';

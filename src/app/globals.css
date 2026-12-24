@@ -1926,3 +1926,223 @@ label.choice {
   background: var(--muted);
   border: 1px solid var(--border);
 }
+
+/* Guided tour (driver.js), in the app's colors; follows light and dark mode through the variables */
+.driver-popover.cvm-tour {
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  padding: 18px 18px 14px;
+  max-width: 340px;
+  font-family: inherit;
+}
+.cvm-tour .driver-popover-title {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cvm-tour .driver-popover-description {
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.cvm-tour .driver-popover-progress-text {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.cvm-tour .driver-popover-footer button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-shadow: none;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  padding: 6px 12px;
+}
+.cvm-tour .driver-popover-footer .driver-popover-next-btn {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.cvm-tour .driver-popover-footer .driver-popover-next-btn:hover {
+  background: var(--primary-hover);
+}
+.cvm-tour .driver-popover-close-btn {
+  color: var(--fg-muted);
+}
+.cvm-tour .driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: var(--bg);
+}
+.cvm-tour .driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: var(--bg);
+}
+.cvm-tour .driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: var(--bg);
+}
+.cvm-tour .driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: var(--bg);
+}
+
+/* Help: topics on the left, the selected topic on the right */
+.manual {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.manual-topics {
+  display: grid;
+  gap: 2px;
+  position: sticky;
+  top: 16px;
+}
+.manual-topics .nav {
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.manual-topics .nav[aria-current='page'] {
+  background: var(--muted-2);
+}
+.manual-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.manual-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.manual-steps li:first-child {
+  border-top: 0;
+}
+@media (max-width: 900px) {
+  .manual {
+    grid-template-columns: 1fr;
+  }
+  .manual-topics {
+    position: static;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}
+
+.card.card-highlight {
+  border-color: var(--primary);
+}
+
+.card.card-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+
+/* A checkbox with a label and an optional hint below it */
+label.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+label.check input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.block {
+  display: block;
+}
+
+/* Sidebar: the person row, the collapse button, and the smaller menu (icons only) */
+.person-row {
+  padding: 4px 8px 10px;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.sidebar-toggle {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--fg-muted);
+}
+.app {
+  transition: grid-template-columns 0.15s;
+}
+.app.collapsed {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.app.collapsed .sidebar {
+  padding-inline: 8px;
+}
+.app.collapsed .sidebar .brand,
+.app.collapsed .person-row,
+.app.collapsed .sidebar .nav {
+  justify-content: center;
+  padding-inline: 0;
+}
+.app.collapsed .person-row {
+  gap: 0;
+}
+/* Labels stay for screen readers; each icon shows its name on hover */
+.app.collapsed .nav-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app.collapsed .sidebar .nav {
+  position: relative;
+}
+.app.collapsed .sidebar .nav .badge {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 14px;
+}
+/* Mac desktop app: room for the window buttons above the collapsed menu */
+html[data-desktop='mac'] .app.collapsed {
+  grid-template-columns: 80px minmax(0, 1fr);
+}
+html[data-desktop='mac'] .app.collapsed .sidebar .brand {
+  margin: 0 -8px;
+  padding: 44px 0 12px;
+}
+/* Small windows: the menu slides in at full width, collapsed or not */
+@media (max-width: 900px) {
+  .app.collapsed {
+    grid-template-columns: 1fr;
+  }
+  .app.collapsed .nav-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .app.collapsed .sidebar .brand,
+  .app.collapsed .person-row,
+  .app.collapsed .sidebar .nav {
+    justify-content: flex-start;
+    padding-inline: 8px;
+  }
+  .sidebar-toggle {
+    display: none;
+  }
+}

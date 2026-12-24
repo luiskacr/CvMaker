@@ -23,6 +23,7 @@ import { fetchPosting } from '../../services/job-fetcher.ts';
 import { jobPath, loadJobSummaries } from '../../storage/jobs.ts';
 import {
   createPersonWithConfig,
+  deletePerson,
   deleteCompany,
   listCompanies,
   listPeopleSummaries,
@@ -86,6 +87,11 @@ export function registerPeopleRoutes(router: Router) {
   router.post('/people', async ({ req }) =>
     json({ id: await createPersonWithConfig(Config.parse(await readJsonStrict(req))) }),
   );
+
+  router.delete('/people/:id', async ({ params: { id } }) => {
+    await deletePerson(id);
+    return json({ ok: true });
+  });
 
   /** Everything the person pages need in one request. */
   router.get('/people/:id', async ({ params: { id } }) => {

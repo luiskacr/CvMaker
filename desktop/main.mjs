@@ -14,6 +14,10 @@ const serverJs = res('server', 'server.js') ?? path.join(repo, '.next-desktop', 
 const mcp = res('mcp.mjs') ?? path.join(repo, 'scripts', 'mcp.mjs');
 const dataDir = process.env.CVMAKER_DATA ?? path.join(app.getPath('userData'), 'data');
 const stateFile = path.join(app.getPath('userData'), 'window.json');
+// Windows and Linux: the window icon (when packaged, Windows also takes it from CvMaker.exe). On Windows the
+// app id groups the windows under CvMaker's taskbar icon instead of Electron's.
+const windowIcon = path.join(here, 'build', 'icon.png');
+if (process.platform === 'win32') app.setAppUserModelId('cr.cvmaker.desktop');
 /**
  * Menu and dialog texts, in desktop/locales/<lang>.json. The system language picks the file (English if
  * there is none). Called after the app is ready, because getLocale needs it.
@@ -152,7 +156,7 @@ function createWindow() {
     backgroundColor: '#ffffff',
     ...(mac
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 16 } }
-      : { autoHideMenuBar: true }),
+      : { autoHideMenuBar: true, ...(existsSync(windowIcon) ? { icon: windowIcon } : {}) }),
     webPreferences: {
       preload: path.join(here, 'preload.cjs'),
       contextIsolation: true,

@@ -12,12 +12,14 @@ import {
   Plug,
   RefreshCw,
   Sun,
+  Trash2,
   Upload,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { useProviders } from '../AiTask.tsx';
 import { AiBadge, useAiMode, type AiMode } from '../ai.tsx';
+import type { ProviderStatus } from '../../core/ai-providers.ts';
 import type { Config } from '../../core/schema.ts';
 import { api, apiRoot } from '../api.ts';
 import { ConfigFields } from '../fields.tsx';
@@ -35,6 +37,7 @@ import {
   useConfirm,
   useToast,
 } from '../kit.tsx';
+import { markAiTested } from '../onboarding.tsx';
 import { SaveState, usePerson } from '../shell.tsx';
 
 export function SettingsPage() {
@@ -79,7 +82,54 @@ export function SettingsPage() {
       <Appearance />
       <AiConnections />
       <DataCard />
+      <DeleteProfile />
     </div>
+  );
+}
+
+/**
+ * Deleting this profile (for example one created by mistake). Asks first, naming the person; the folder goes
+ * to the data folder's trash, so it can be recovered.
+ */
+function DeleteProfile() {
+  const { id, d, t } = usePerson();
+  const [ask, confirmNode] = useConfirm();
+  const [error, setError] = useState(''),
+    [busy, setBusy] = useState(false);
+  const remove = async () => {
+    const ok = await ask({
+      title: t('settingsPage.deleteProfileTitle', { name: d.config.name }),
+      body: t('settingsPage.deleteProfileBody'),
+      ok: t('settingsPage.deleteProfile'),
+      cancel: t('common.cancel'),
+    });
+    if (!ok) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/${id}`, 'DELETE');
+      // Choices remembered for this profile on this computer go too.
+      for (const key of Object.keys(localStorage)) {
+        if (key === `cvmaker.guide.${id}` || key.startsWith(`cvmaker.guide.${id}.`))
+          localStorage.removeItem(key);
+      }
+      location.href = '/';
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title={t('settingsPage.deleteProfile')} tour="settings-delete" className="card-danger">
+      <p className="muted">{t('settingsPage.deleteProfileHint')}</p>
+      <div>
+        <Button variant="danger" icon={Trash2} loading={busy} onClick={remove}>
+          {t('settingsPage.deleteProfile')}
+        </Button>
+      </div>
+      {error && <Callout tone="danger" title={error} />}
+      {confirmNode}
+    </Card>
   );
 }
 
@@ -120,6 +170,7 @@ function AiConnections() {
         provider: p,
         model: models[p] ?? '',
       });
+      if (r.ok) markAiTested(p);
       setTest((x) => ({
         ...x,
         [p]: {
@@ -140,7 +191,7 @@ function AiConnections() {
     ['auto', t('ai.modeAuto'), t('ai.modeAutoHint'), Plug],
   ];
   return (
-    <section id="ia">
+    <section id="ia" data-tour="settings-ai">
       <Card
         title={
           <span className="row" style={{ gap: 8 }}>
@@ -206,12 +257,7 @@ function AiConnections() {
                   )}
                 </div>
                 {current && test[current.id]?.msg && (
-                  <span
-                    className="small"
-                    style={{ color: test[current.id]?.ok ? 'var(--success)' : 'var(--danger)' }}
-                  >
-                    {test[current.id]?.msg}
-                  </span>
+                  <TestResult provider={current} result={test[current.id]!} />
                 )}
               </>
             ) : (
@@ -312,6 +358,7 @@ function AiConnections() {
                         <Button size="sm" icon={Plug} loading={test[p.id]?.busy} onClick={() => probe(p.id)}>
                           {t('settingsPage.test')}
                         </Button>
+                        {test[p.id]?.msg && <TestResult provider={p} result={test[p.id]!} />}
                       </>
                     ) : (
                       <a className="btn ghost sm" href={p.install} target="_blank" rel="noreferrer">
@@ -329,6 +376,39 @@ function AiConnections() {
         </Fold>
       </Card>
     </section>
+  );
+}
+
+/**
+ * Result of a connection test. When it fails, the details (program, version, where it was found, system and
+ * error) can be copied to ask for help, without guessing what went wrong.
+ */
+function TestResult({
+  provider,
+  result,
+}: {
+  provider: ProviderStatus;
+  result: { ok?: boolean; msg?: string };
+}) {
+  const { t } = usePerson();
+  const details = [
+    `CvMaker — ${t('settingsPage.connectionDetails')}`,
+    `${provider.name} (${provider.id}) ${provider.version}`.trim(),
+    provider.detail,
+    navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''),
+    result.msg ?? '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return (
+    <div className="row" style={{ alignItems: 'flex-start', gap: 8 }}>
+      <span className="small" style={{ color: result.ok ? 'var(--success)' : 'var(--danger)', flex: 1 }}>
+        {result.msg}
+      </span>
+      {!result.ok && (
+        <CopyButton text={details} label={t('settingsPage.copyDetails')} done={t('common.copied')} />
+      )}
+    </div>
   );
 }
 
@@ -451,7 +531,7 @@ function DataCard() {
     setDesk((window as unknown as { cvmaker?: { dataDir: string; openData: () => void } }).cvmaker ?? null);
   }, []);
   return (
-    <Card title={t('settingsPage.yourData')}>
+    <Card title={t('settingsPage.yourData')} tour="settings-data">
       <p className="muted">{t('settingsPage.dataIntro')}</p>
       <div className="choice-grid">
         <a className="choice" href={`/api/data/export?person=${id}`} download>

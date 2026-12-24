@@ -3,6 +3,7 @@
  * Whatever runs the task (an installed CLI, an agent in the folder, or a chat the person copies into),
  * the answer goes through `parseResult` and is validated here.
  */
+import { findJsonObject } from './json-answer.ts';
 import type { z } from 'zod';
 import { LocalizedError } from './i18n.ts';
 import {
@@ -76,16 +77,9 @@ export const isTask = (name: string, inJob: boolean): name is Task =>
  * and validates it. Throws a LocalizedError the person can act on.
  */
 export function parseResult<T extends Task>(task: T, raw: string): TaskResult<T> {
-  const start = raw.indexOf('{');
-  const end = raw.lastIndexOf('}');
-  if (start < 0 || end < start) throw new LocalizedError('errors.noJson');
-  let json: unknown;
-  try {
-    json = JSON.parse(raw.slice(start, end + 1));
-  } catch {
-    throw new LocalizedError('errors.brokenJson');
-  }
-  const result = TASK_SCHEMAS[task].safeParse(json);
+  const found = findJsonObject(raw);
+  if (!found.ok) throw new LocalizedError(found.reason === 'none' ? 'errors.noJson' : 'errors.brokenJson');
+  const result = TASK_SCHEMAS[task].safeParse(found.value);
   if (!result.success) {
     const details = result.error.issues
       .slice(0, 3)

@@ -108,8 +108,11 @@ if (args.has('--run')) {
   removeUnpackedApps();
   console.log(`\nInstalled ${target}`);
 } else if (args.has('--win')) {
-  const canBuildInstaller = process.platform === 'win32' || process.arch === 'x64';
-  electronBuilder(`--win ${canBuildInstaller ? 'nsis zip' : 'zip'} --x64`);
+  const onWindows = process.platform === 'win32';
+  const canBuildInstaller = onWindows || process.arch === 'x64';
+  // Writing the icon into CvMaker.exe needs Wine outside Windows: the release workflow builds on Windows.
+  const editExe = onWindows ? '' : '-c.win.signAndEditExecutable=false ';
+  electronBuilder(`${editExe}--win ${canBuildInstaller ? 'nsis zip' : 'zip'} --x64`);
 } else {
   electronBuilder(isMac && args.has('--all-arch') ? '--mac --arm64 --x64' : arch);
   removeUnpackedApps();

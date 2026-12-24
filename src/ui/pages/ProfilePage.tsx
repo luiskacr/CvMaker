@@ -60,7 +60,7 @@ export function ProfilePage() {
       <PageHeader title={t('common.profile')} description={t('profilePage.yourFullInformationYourCvAnd')}>
         <SaveState {...save} t={t} />
         {aiMode !== 'off' && !empty && (
-          <Button icon={Upload} onClick={() => setImporting(true)}>
+          <Button icon={Upload} onClick={() => setImporting(true)} data-tour="profile-import">
             {t('profilePage.importWithAi')}
           </Button>
         )}
@@ -70,7 +70,7 @@ export function ProfilePage() {
           icon={FileUp}
           title={t('profilePage.startWithYourCvOrLinkedin')}
           action={
-            <div className="row" style={{ justifyContent: 'center' }}>
+            <div className="row" style={{ justifyContent: 'center' }} data-tour="profile-import">
               <Button
                 variant="primary"
                 icon={PencilLine}

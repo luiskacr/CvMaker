@@ -6,7 +6,10 @@ import {
   FileText,
   Home,
   Inbox,
+  LifeBuoy,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   Sparkles,
@@ -37,9 +40,11 @@ import { DEFAULT_LANG, translator } from '../core/i18n.ts';
 import { api, setApiLanguage, type T } from './api.ts';
 import { initials } from './format.ts';
 import { ProgressWatcher } from './onboarding.tsx';
+import { FirstRunTour, ShowMe } from './tour.tsx';
 import { Logo } from './Logo.tsx';
 import { Callout, IconButton, Skeleton, Toasts } from './kit.tsx';
 
+const SIDEBAR = 'cvmaker.sidebar';
 export type Linkedin = Omit<LinkedinResult, 'suggestions'> & {
   suggestions: (LinkedinResult['suggestions'][number] & Pick<Suggestion, 'warnings'>)[];
   done?: string[];
@@ -99,6 +104,14 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
     [jobs, setJobs] = useState<JobRow[] | null>(null),
     [open, setOpen] = useState(false);
   const path = usePathname();
+  // A smaller menu (icons only), remembered on this computer. Read after mounting to match the server render.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => setCollapsed(localStorage.getItem(SIDEBAR) === 'collapsed'), []);
+  const toggleCollapsed = () =>
+    setCollapsed((c) => {
+      localStorage.setItem(SIDEBAR, c ? 'expanded' : 'collapsed');
+      return !c;
+    });
   const [companies, setCompanies] = useState<Record<string, Company>>({}),
     [inboxNew, setInboxNew] = useState(0);
   const reloadInbox = useCallback(() => {
@@ -168,9 +181,16 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
       current = href ? path.startsWith(full) : path === full;
     const n = href === '/inbox' ? inboxNew : 0;
     return (
-      <Link key={href} href={full} className="nav" aria-current={current ? 'page' : undefined}>
+      <Link
+        key={href}
+        href={full}
+        className="nav"
+        aria-current={current ? 'page' : undefined}
+        data-tour={`nav${href || '/home'}`}
+        title={collapsed ? label : undefined}
+      >
         <I aria-hidden />
-        <span className="grow">{label}</span>
+        <span className="grow nav-label">{label}</span>
         {n > 0 && (
           <span className="badge primary" aria-label={`${n} ${t('shell.new')}`}>
             {n}
@@ -181,19 +201,19 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
   };
   return (
     <Toasts>
-      <div className="app">
+      <div className={`app ${collapsed ? 'collapsed' : ''}`}>
         <aside className={`sidebar ${open ? 'open' : ''}`} aria-label={t('shell.navigation')}>
           <Link href="/" className="brand" style={{ color: 'inherit', textDecoration: 'none' }}>
             <Logo size={24} />
-            CvMaker
+            <span className="nav-label">CvMaker</span>
           </Link>
           {d && (
-            <div className="row" style={{ padding: '4px 8px 10px', gap: 10 }}>
+            <div className="row person-row" title={collapsed ? d.config.name : undefined}>
               <span className="avatar" aria-hidden>
                 {initials(d.config.name)}
               </span>
               <span
-                className="grow"
+                className="grow nav-label"
                 style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}
               >
                 {d.config.name}
@@ -204,10 +224,21 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
           <div className="grow" />
           <div className="sep" />
           {link(['/settings', t('common.settings'), Settings])}
-          <Link href="/" className="nav">
+          {link(['/help', t('common.help'), LifeBuoy])}
+          <Link href="/" className="nav" title={collapsed ? t('shell.switchProfile') : undefined}>
             <Users aria-hidden />
-            {t('shell.switchProfile')}
+            <span className="nav-label">{t('shell.switchProfile')}</span>
           </Link>
+          <button
+            type="button"
+            className="nav sidebar-toggle"
+            aria-expanded={!collapsed}
+            title={collapsed ? t('shell.expandMenu') : undefined}
+            onClick={toggleCollapsed}
+          >
+            {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+            <span className="nav-label">{collapsed ? t('shell.expandMenu') : t('shell.collapseMenu')}</span>
+          </button>
         </aside>
         {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden />}
         <div className="main">
@@ -233,6 +264,8 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
               }}
             >
               <ProgressWatcher />
+              <FirstRunTour />
+              <ShowMe />
               {children}
             </C.Provider>
           ) : (

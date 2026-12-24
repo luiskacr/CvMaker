@@ -209,7 +209,7 @@ export function CalendarPage() {
         </Button>
       </PageHeader>
       {holidayMarkets.length > 0 && (
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 8 }} data-tour="calendar-holidays">
           <span className="small muted">{t('calendarPage.holidaysOf')}</span>
           {holidayMarkets.map((m) => {
             const on = !hiddenHolidays.includes(m.id);
