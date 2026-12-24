@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useProviders } from '../AiTask.tsx';
 import { AiBadge, useAiMode, type AiMode } from '../ai.tsx';
+import type { ProviderStatus } from '../../core/ai-providers.ts';
 import type { Config } from '../../core/schema.ts';
 import { api, apiRoot } from '../api.ts';
 import { ConfigFields } from '../fields.tsx';
@@ -206,12 +207,7 @@ function AiConnections() {
                   )}
                 </div>
                 {current && test[current.id]?.msg && (
-                  <span
-                    className="small"
-                    style={{ color: test[current.id]?.ok ? 'var(--success)' : 'var(--danger)' }}
-                  >
-                    {test[current.id]?.msg}
-                  </span>
+                  <TestResult provider={current} result={test[current.id]!} />
                 )}
               </>
             ) : (
@@ -312,6 +308,7 @@ function AiConnections() {
                         <Button size="sm" icon={Plug} loading={test[p.id]?.busy} onClick={() => probe(p.id)}>
                           {t('settingsPage.test')}
                         </Button>
+                        {test[p.id]?.msg && <TestResult provider={p} result={test[p.id]!} />}
                       </>
                     ) : (
                       <a className="btn ghost sm" href={p.install} target="_blank" rel="noreferrer">
@@ -329,6 +326,39 @@ function AiConnections() {
         </Fold>
       </Card>
     </section>
+  );
+}
+
+/**
+ * Result of a connection test. When it fails, the details (program, version, where it was found, system and
+ * error) can be copied to ask for help, without guessing what went wrong.
+ */
+function TestResult({
+  provider,
+  result,
+}: {
+  provider: ProviderStatus;
+  result: { ok?: boolean; msg?: string };
+}) {
+  const { t } = usePerson();
+  const details = [
+    `CvMaker — ${t('settingsPage.connectionDetails')}`,
+    `${provider.name} (${provider.id}) ${provider.version}`.trim(),
+    provider.detail,
+    navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''),
+    result.msg ?? '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return (
+    <div className="row" style={{ alignItems: 'flex-start', gap: 8 }}>
+      <span className="small" style={{ color: result.ok ? 'var(--success)' : 'var(--danger)', flex: 1 }}>
+        {result.msg}
+      </span>
+      {!result.ok && (
+        <CopyButton text={details} label={t('settingsPage.copyDetails')} done={t('common.copied')} />
+      )}
+    </div>
   );
 }
 

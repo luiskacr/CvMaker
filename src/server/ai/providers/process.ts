@@ -1,9 +1,10 @@
 /** Finding and running AI command-line programs safely. */
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { PROVIDERS } from '../../../core/ai-providers.ts';
 import type { MessageKey } from '../../../core/i18n.ts';
 import { UserError } from '../../errors.ts';
 
@@ -29,17 +30,15 @@ export async function findBinary(name: string): Promise<string | null> {
   ]) {
     dirs.add(d);
   }
-  if (IS_WINDOWS) {
-    dirs.add(path.join(process.env.APPDATA ?? '', 'npm'));
-    dirs.add(path.join(process.env.LOCALAPPDATA ?? '', 'Programs'));
-  }
+  if (IS_WINDOWS) for (const d of windowsDirs(name)) dirs.add(d);
   try {
     const nvm = path.join(HOME, '.nvm', 'versions', 'node');
     for (const v of await readdir(nvm)) dirs.add(path.join(nvm, v, 'bin'));
   } catch {
     // No nvm.
   }
-  const extensions = IS_WINDOWS ? ['.exe', '.cmd', '.bat', ''] : [''];
+  // On Windows, extensionless files next to the .cmd shims are scripts for Unix shells: they cannot run.
+  const extensions = IS_WINDOWS ? ['.exe', '.cmd', '.bat'] : [''];
   for (const dir of dirs) {
     for (const ext of extensions) {
       const candidate = path.join(dir, name + ext);
@@ -51,7 +50,43 @@ export async function findBinary(name: string): Promise<string | null> {
       }
     }
   }
-  return null;
+  return IS_WINDOWS ? whereOnWindows(name) : null;
+}
+
+/** Folders where Windows installers put these programs: npm, pnpm, Volta, Bun, Scoop, winget. */
+export function windowsDirs(
+  name: string,
+  env: Record<string, string | undefined> = process.env,
+  home = HOME,
+): string[] {
+  const appData = env.APPDATA ?? path.join(home, 'AppData', 'Roaming');
+  const local = env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local');
+  return [
+    path.join(appData, 'npm'),
+    path.join(local, 'pnpm'),
+    path.join(local, 'Volta', 'bin'),
+    path.join(home, 'scoop', 'shims'),
+    path.join(local, 'Microsoft', 'WinGet', 'Links'),
+    path.join(local, 'Programs'),
+    path.join(local, 'Programs', name),
+    path.join(local, 'Programs', name, 'bin'),
+    path.join(local, name, 'bin'),
+  ];
+}
+
+/** Last resort on Windows: ask the system, which knows the full PATH and App Paths. */
+function whereOnWindows(name: string): Promise<string | null> {
+  return new Promise((resolve) =>
+    execFile('where.exe', [name], { windowsHide: true, timeout: 5000 }, (err, stdout) => {
+      if (err) return resolve(null);
+      const found = stdout
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      // Prefer what can be run directly: an .exe, then a .cmd shim (never the extensionless Unix script).
+      resolve(found.find((f) => /\.exe$/i.test(f)) ?? found.find((f) => /\.(cmd|bat)$/i.test(f)) ?? null);
+    }),
+  );
 }
 
 /** Windows .cmd/.bat shims can only run through the shell. */
@@ -170,6 +205,9 @@ export function extractAnswer(stdout: string): string {
 
 /** Turns a failed run into a readable error, hinting at sign-in problems. */
 export function failure(id: string, r: ProcessOutput): UserError {
-  if (/login|auth|sign in|credential/i.test(r.stderr)) return new UserError('errors.signIn');
+  if (/log ?in|logged|auth|sign in|credential|api key/i.test(r.stderr)) {
+    const p = PROVIDERS.find((x) => x.id === id);
+    return new UserError('errors.signIn', { name: p?.name ?? id, command: p?.login ?? id });
+  }
   return new UserError('errors.programFailed', { id, detail: tail(r.stderr) || `exit code ${r.code}` });
 }

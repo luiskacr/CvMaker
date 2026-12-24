@@ -4,6 +4,7 @@
  * - Achievement coach: asks about one position to uncover measurable results and proposes CV bullets.
  * Histories are stored in chats/<scope>.json (last 100 messages).
  */
+import { findJsonObject } from '../../core/json-answer.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { languageInfo, translator } from '../../core/i18n.ts';
@@ -46,11 +47,8 @@ const languageName = (p: PersonData) => languageInfo(p.config.uiLanguage).englis
 
 /** Parses `{"<key>": ...}` from an answer; falls back to the raw text. */
 function parseJsonAnswer(raw: string): Record<string, unknown> | null {
-  try {
-    return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
-  } catch {
-    return null;
-  }
+  const found = findJsonObject(raw);
+  return found.ok ? found.value : null;
 }
 
 async function appendTurn(file: string, history: Message[], question: string, answer: string) {
