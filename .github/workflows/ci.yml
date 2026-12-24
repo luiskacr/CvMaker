@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, dev]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
@@ -19,3 +20,19 @@ jobs:
       - run: npm run format:check
       # Google Chrome is preinstalled on GitHub's Ubuntu runners, so PDF export tests run too.
       - run: npm test
+
+  # The desktop app ships for Windows: run the tests there too, plus the real Codex CLI (installed with npm,
+  # without a session) to check that CvMaker finds and launches it.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm install --global @openai/codex
+      - run: npm test
+        env:
+          CVMAKER_REAL_CODEX: '1'

@@ -1,7 +1,7 @@
 {
   "name": "cvmaker",
   "productName": "CvMaker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "CV, vacantes y entrevistas, en su computadora",
   "author": "CvMaker",
   "private": true,

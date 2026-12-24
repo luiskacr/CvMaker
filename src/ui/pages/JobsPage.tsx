@@ -83,7 +83,7 @@ export function JobsPage() {
     }
   };
   const add = (
-    <Button variant="primary" icon={Plus} onClick={() => setOpen(true)}>
+    <Button variant="primary" icon={Plus} onClick={() => setOpen(true)} data-tour="jobs-add">
       {t('jobsPage.addJob')}
     </Button>
   );

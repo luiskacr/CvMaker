@@ -67,6 +67,15 @@ export const PROVIDERS: ProviderInfo[] = [
     beta: true,
   },
   {
+    id: 'copilot',
+    name: 'GitHub Copilot',
+    kind: 'cli',
+    vendor: 'GitHub',
+    install: 'https://docs.github.com/copilot/how-tos/copilot-cli',
+    login: 'copilot login',
+    beta: true,
+  },
+  {
     id: 'ollama',
     name: 'Ollama',
     kind: 'http',
@@ -81,5 +90,43 @@ export const PROVIDERS: ProviderInfo[] = [
     vendor: 'Local',
     install: 'https://lmstudio.ai',
     login: 'lms server start',
+  },
+];
+
+/**
+ * Chat apps and agents that connect to CvMaker over MCP (src/server/services/ai-apps.ts). Once connected,
+ * they can do the AI tasks the person leaves for them, and propose jobs.
+ */
+export type McpAppInfo = {
+  id: string;
+  name: string;
+  vendor: string;
+  install: string;
+  /** The app must be restarted to pick up the connection. */
+  restart: boolean;
+};
+export type McpAppStatus = McpAppInfo & { installed: boolean; connected: boolean };
+
+export const MCP_APPS: McpAppInfo[] = [
+  {
+    id: 'claude-desktop',
+    name: 'Claude',
+    vendor: 'Anthropic',
+    install: 'https://claude.ai/download',
+    restart: true,
+  },
+  {
+    id: 'chatgpt',
+    name: 'ChatGPT',
+    vendor: 'OpenAI',
+    install: 'https://chatgpt.com/download',
+    restart: true,
+  },
+  {
+    id: 'claude-code',
+    name: 'Claude Code',
+    vendor: 'Anthropic',
+    install: 'https://code.claude.com/docs/en/quickstart',
+    restart: false,
   },
 ];

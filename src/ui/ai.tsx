@@ -8,11 +8,23 @@
  */
 import { Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import type { ProviderStatus } from '../core/ai-providers.ts';
+import {
+  aiRoute,
+  EMPTY_PREFS,
+  parsePrefs,
+  type AiPrefs,
+  type AiRouteStep,
+  type AiUse,
+} from '../core/ai-routing.ts';
+import type { AiMode } from '../core/guide.ts';
 import type { T } from './api.ts';
 
-export type AiMode = 'off' | 'chat' | 'auto' | 'agent';
+export type { AiMode };
 const KEY = 'cvmaker.aiMode';
-const EVENT = 'cvmaker-ai-mode';
+/** Fired whenever the person chooses a mode, even the one already in effect. */
+export const AI_MODE_EVENT = 'cvmaker-ai-mode';
+const EVENT = AI_MODE_EVENT;
 
 function readMode(): AiMode {
   if (typeof localStorage === 'undefined') return 'auto';
@@ -51,4 +63,62 @@ export function AiBadge({ t }: { t: T }) {
       {t('ai.badge')}
     </span>
   );
+}
+
+// Not 'cvmaker.ai': older versions stored the AI mode there.
+const PREFS = 'cvmaker.aiPrograms';
+const PREFS_EVENT = 'cvmaker-ai-prefs';
+/** Preferences saved by older versions: a single program and one model per program. */
+function readPrefs(): AiPrefs {
+  const legacyModels = Object.fromEntries(
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('cvmaker.model.'))
+      .map((k) => [k.slice('cvmaker.model.'.length), localStorage.getItem(k) ?? '']),
+  );
+  return parsePrefs(
+    localStorage.getItem(PREFS),
+    localStorage.getItem('cvmaker.provider') ?? '',
+    legacyModels,
+  );
+}
+
+/** Which AI programs to use and in what order, shared by every component and remembered on this computer. */
+export function useAiPrefs(): [AiPrefs, (next: AiPrefs) => void] {
+  const [prefs, setPrefs] = useState<AiPrefs>(EMPTY_PREFS);
+  useEffect(() => {
+    const sync = () => setPrefs(readPrefs());
+    sync();
+    addEventListener(PREFS_EVENT, sync);
+    addEventListener('storage', sync);
+    return () => {
+      removeEventListener(PREFS_EVENT, sync);
+      removeEventListener('storage', sync);
+    };
+  }, []);
+  const save = useCallback((next: AiPrefs) => {
+    localStorage.setItem(PREFS, JSON.stringify(next));
+    dispatchEvent(new Event(PREFS_EVENT));
+  }, []);
+  return [prefs, save];
+}
+
+/** The programs to try for a use, in order, among the installed ones. */
+export function useAiRoute(use: AiUse, providers: ProviderStatus[] | null): AiRouteStep[] {
+  const [prefs] = useAiPrefs();
+  const installed = (providers ?? []).filter((p) => p.installed).map((p) => p.id);
+  return aiRoute(prefs, use, installed);
+}
+
+/** Tells the person which AI did the work when the first one could not: "Claude reached its limit; Codex did it." */
+export function fallbackNote(res: Response, providers: ProviderStatus[] | null, t: T): string {
+  const used = res.headers.get('x-cvmaker-ai');
+  const skipped = res.headers.get('x-cvmaker-ai-skipped');
+  if (!used || !skipped) return '';
+  const name = (id: string) => providers?.find((p) => p.id === id)?.name ?? id;
+  try {
+    const list = JSON.parse(decodeURIComponent(skipped)) as { id: string; error: string }[];
+    return t('ai.fallbackUsed', { skipped: list.map((s) => name(s.id)).join(', '), used: name(used) });
+  } catch {
+    return '';
+  }
 }

@@ -1,4 +1,6 @@
+import { isIP } from 'node:net';
 import { UserError } from '../errors.ts';
+import { assertPublicHost, isPrivateAddress } from './net-guard.ts';
 
 /**
  * Reads job postings from public pages. Uses the platform's public API when there is one (Greenhouse, Lever,
@@ -36,7 +38,11 @@ export function checkUrl(raw: string): URL {
   if (!/^https?:$/.test(u.protocol)) {
     throw new UserError('errors.linkHttp');
   }
-  if (PRIVATE_HOST.test(u.hostname) || u.hostname.endsWith('.local')) {
+  if (
+    PRIVATE_HOST.test(u.hostname) ||
+    u.hostname.endsWith('.local') ||
+    (isIP(u.hostname.replace(/^\[|\]$/g, '')) && isPrivateAddress(u.hostname))
+  ) {
     throw new UserError('errors.localAddress');
   }
   if (BLOCKED.test(u.hostname)) {
@@ -45,10 +51,32 @@ export function checkUrl(raw: string): URL {
   return u;
 }
 
+/** Reads a response body, stopping as soon as it passes the size limit (never the whole thing first). */
+async function readCapped(r: Response): Promise<string> {
+  if (Number(r.headers.get('content-length') ?? 0) > MAX_BYTES) throw new UserError('errors.pageTooLarge');
+  const reader = r.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BYTES) {
+      await reader.cancel();
+      throw new UserError('errors.pageTooLarge');
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
 /** GET with redirects followed by hand, so every hop is validated before it is requested. */
 async function get(url: string, json = false): Promise<string> {
   let target = checkUrl(url);
   for (let hop = 0; ; hop++) {
+    // The name is resolved on every hop: a public name pointing at a local address is refused too.
+    await assertPublicHost(target.hostname, () => new UserError('errors.localAddress'));
     let r: Response;
     try {
       r = await fetch(target, {
@@ -69,9 +97,7 @@ async function get(url: string, json = false): Promise<string> {
       continue;
     }
     if (!r.ok) throw new UserError('errors.siteStatus', { status: r.status });
-    const buf = await r.arrayBuffer();
-    if (buf.byteLength > MAX_BYTES) throw new UserError('errors.pageTooLarge');
-    return new TextDecoder().decode(buf);
+    return readCapped(r);
   }
 }
 

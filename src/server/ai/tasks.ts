@@ -29,7 +29,7 @@ import {
   type TaskInput,
 } from './prompt-builder.ts';
 import { renderPrompt } from './prompts.ts';
-import { runAi, runMailSearch } from './providers/index.ts';
+import { routeFromBody, runAiRoute, runMailSearch } from './providers/index.ts';
 import { marketNamesForPrompt } from '../services/markets.ts';
 
 /** Where a task runs: the person, or one job. `base` is the folder for tasks/ and results/. */
@@ -365,12 +365,12 @@ export async function runTask(task: Task, body: Body, scope: TaskScope, signal?:
   const { prompt } = await prepareTask(task, body, scope);
   const schema = taskJsonSchema(task);
   const options = { model: String(body.model ?? ''), signal };
-  const raw =
+  const { raw, used, skipped } =
     task === 'mail' && body.connector
-      ? await runMailSearch(prompt, schema, options)
-      : await runAi(String(body.provider ?? ''), prompt, schema, options);
+      ? { raw: await runMailSearch(prompt, schema, options), used: 'claude', skipped: [] }
+      : await runAiRoute(routeFromBody(body), prompt, schema, options);
   await writeData(resultFile(scope, task), raw);
-  return finishTask(task, raw, scope);
+  return { result: await finishTask(task, raw, scope), used, skipped };
 }
 
 /** Uses an answer pasted by the person, or the one an agent saved. */

@@ -80,14 +80,17 @@ export function Card({
   action,
   children,
   className = '',
+  tour,
 }: {
   title?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Target for the guided tour and the manual's "Show me" (data-tour). */
+  tour?: string;
 }) {
   return (
-    <section className={`card ${className}`}>
+    <section className={`card ${className}`} data-tour={tour}>
       {(title || action) && (
         <div className="head">
           {title && <h2>{title}</h2>}

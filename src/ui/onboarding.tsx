@@ -4,72 +4,40 @@
  * (skip the optional AI part, hide the guide). Shared by Home and by the watcher that confirms each step.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAiMode } from './ai.tsx';
-import type { T } from './api.ts';
+import { gettingStarted, type Step } from '../core/guide.ts';
+import { AI_MODE_EVENT, useAiMode } from './ai.tsx';
 import { useToast } from './kit.tsx';
-import { usePerson, type Data, type JobRow } from './shell.tsx';
+import { usePerson } from './shell.tsx';
+
+export type { Step };
 
 const GUIDE_EVENT = 'cvmaker-guide';
 
-export type Step = { key: string; done: boolean; title: string; text: string; href: string };
-
-export function gettingStarted(d: Data, jobs: JobRow[] | null, aiChosen: boolean, t: T) {
-  const essentials: Step[] = [
-    {
-      key: 'profile',
-      done: (d.profile.experience.length > 0 || d.profile.education.length > 0) && !!d.profile.contact.name,
-      title: t('guide.profileTitle'),
-      text: t('guide.profileText'),
-      href: '/profile',
-    },
-    { key: 'cv', done: !!d.cv, title: t('guide.cvTitle'), text: t('guide.cvText'), href: '/cv' },
-    { key: 'job', done: !!jobs?.length, title: t('guide.jobTitle'), text: t('guide.jobText'), href: '/jobs' },
-    {
-      key: 'apply',
-      done: !!jobs?.some((j) => j.stage !== 'saved'),
-      title: t('guide.applyTitle'),
-      text: t('guide.applyText'),
-      href: jobs?.[0] ? `/jobs/${jobs[0].id}` : '/jobs',
-    },
-  ];
-  const aiSteps: Step[] = [
-    { key: 'ai', done: aiChosen, title: t('guide.aiTitle'), text: t('guide.aiText'), href: '/settings#ia' },
-    {
-      key: 'career',
-      done: !!d.career,
-      title: t('guide.careerTitle'),
-      text: t('guide.careerText'),
-      href: '/career',
-    },
-    {
-      key: 'analyze',
-      done: !!jobs?.some((j) => j.decision),
-      title: t('guide.analyzeTitle'),
-      text: t('guide.analyzeText'),
-      href: jobs?.[0] ? `/jobs/${jobs[0].id}` : '/jobs',
-    },
-    {
-      key: 'linkedin',
-      done: !!d.linkedin,
-      title: t('guide.linkedinTitle'),
-      text: t('guide.linkedinText'),
-      href: '/career?tab=linkedin',
-    },
-  ];
-  return { essentials, aiSteps };
+const AI_TESTED = 'cvmaker.aiTested';
+/** Called when a connection test works: the first step of the guide is then complete. */
+export function markAiTested(provider: string) {
+  localStorage.setItem(AI_TESTED, provider);
+  dispatchEvent(new Event(GUIDE_EVENT));
 }
 
 /** The person's choices about the guide, remembered per profile on this computer. */
 export function useGuide() {
   const { id, d, jobs, t } = usePerson();
   const [aiMode] = useAiMode();
-  const [state, setState] = useState({ hidden: false, aiSkipped: false, aiChosen: false, loaded: false });
+  const [state, setState] = useState({
+    hidden: false,
+    aiSkipped: false,
+    aiChosen: false,
+    aiTested: false,
+    loaded: false,
+  });
   const read = useCallback(
     () =>
       setState({
         hidden: localStorage.getItem(`cvmaker.guide.${id}`) === 'hidden',
         aiSkipped: localStorage.getItem(`cvmaker.guide.${id}.ai`) === 'skipped',
         aiChosen: !!localStorage.getItem('cvmaker.aiMode'),
+        aiTested: !!localStorage.getItem(AI_TESTED),
         loaded: true,
       }),
     [id],
@@ -78,14 +46,24 @@ export function useGuide() {
     read();
     // Every component using the guide updates when one of them changes it.
     addEventListener(GUIDE_EVENT, read);
-    return () => removeEventListener(GUIDE_EVENT, read);
+    // Choosing a mode counts as deciding, even if it is the default one already in effect.
+    addEventListener(AI_MODE_EVENT, read);
+    return () => {
+      removeEventListener(GUIDE_EVENT, read);
+      removeEventListener(AI_MODE_EVENT, read);
+    };
   }, [read, aiMode]);
   const set = (key: string, value: string | null) => {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
     dispatchEvent(new Event(GUIDE_EVENT));
   };
-  const { essentials, aiSteps } = gettingStarted(d, jobs, state.aiChosen, t);
+  const { essentials, aiSteps } = gettingStarted(
+    d,
+    jobs,
+    { chosen: state.aiChosen, mode: aiMode, tested: state.aiTested },
+    t,
+  );
   // The AI part counts only if AI is on and the person did not skip it.
   const aiActive = aiMode !== 'off' && !state.aiSkipped;
   const steps = aiActive ? [...essentials, ...aiSteps] : essentials;
@@ -96,6 +74,8 @@ export function useGuide() {
     aiActive,
     aiOff: aiMode === 'off',
     aiSkipped: state.aiSkipped,
+    /** The person has not said yet whether they want AI: Home asks first. */
+    aiUndecided: state.loaded && !state.aiChosen,
     hidden: state.hidden,
     /** Preferences read and job list loaded: the step states are final. */
     ready: state.loaded && jobs !== null,

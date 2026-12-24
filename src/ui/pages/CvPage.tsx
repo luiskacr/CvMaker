@@ -138,6 +138,7 @@ export function CvPage() {
         <Button
           variant="primary"
           icon={Plus}
+          data-tour="cv-new"
           onClick={() =>
             setNw({
               open: true,

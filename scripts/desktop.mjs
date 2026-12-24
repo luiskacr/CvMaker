@@ -85,10 +85,12 @@ function removeUnpackedApps() {
 
 function electronBuilder(target) {
   const electron = JSON.parse(readFileSync('node_modules/electron/package.json', 'utf8')).version;
+  // The app's version is the project's (package.json, bumped with `npm version`), not desktop/package.json's.
+  const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
   // --publish never: on CI, electron-builder would otherwise try to upload to GitHub itself after a push.
   // The Release workflow publishes the installers.
   run(
-    `npx electron-builder --config electron-builder.yml -c.electronVersion=${electron} --publish never ${target}`,
+    `npx electron-builder --config electron-builder.yml -c.electronVersion=${electron} -c.extraMetadata.version=${version} --publish never ${target}`,
   );
 }
 
@@ -108,8 +110,11 @@ if (args.has('--run')) {
   removeUnpackedApps();
   console.log(`\nInstalled ${target}`);
 } else if (args.has('--win')) {
-  const canBuildInstaller = process.platform === 'win32' || process.arch === 'x64';
-  electronBuilder(`--win ${canBuildInstaller ? 'nsis zip' : 'zip'} --x64`);
+  const onWindows = process.platform === 'win32';
+  const canBuildInstaller = onWindows || process.arch === 'x64';
+  // Writing the icon into CvMaker.exe needs Wine outside Windows: the release workflow builds on Windows.
+  const editExe = onWindows ? '' : '-c.win.signAndEditExecutable=false ';
+  electronBuilder(`${editExe}--win ${canBuildInstaller ? 'nsis zip' : 'zip'} --x64`);
 } else {
   electronBuilder(isMac && args.has('--all-arch') ? '--mac --arm64 --x64' : arch);
   removeUnpackedApps();

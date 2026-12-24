@@ -8,7 +8,8 @@ import { registerJobRoutes } from './routes/jobs.ts';
 import { registerLibraryRoutes } from './routes/library.ts';
 import { registerPeopleRoutes } from './routes/people.ts';
 import { registerSystemRoutes } from './routes/system.ts';
-import { isAllowedRequest } from './security.ts';
+import { translator } from '../../core/i18n.ts';
+import { hasSession, isAllowedRequest } from './security.ts';
 
 function buildRouter() {
   const router = new Router();
@@ -25,6 +26,13 @@ let router: Router | null = null;
 /** Handles one API request. `path` is the part after `/api/`, split by `/`. */
 export async function handleApiRequest(req: Request, path: string[]): Promise<Response> {
   if (!isAllowedRequest(req)) return Response.json({ error: 'Forbidden' }, { status: 403 });
+  if (!hasSession(req, path)) {
+    const t = translator(requestLanguage(req));
+    return Response.json(
+      { error: t('errors.sessionRequired'), code: 'errors.sessionRequired' },
+      { status: 403 },
+    );
+  }
   router ??= buildRouter();
   try {
     const match = router.match(req.method, path);

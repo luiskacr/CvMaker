@@ -31,6 +31,10 @@ describe('release', () => {
     assert.match(read('scripts/desktop.mjs'), /--publish never/);
   });
 
+  it('writes the CvMaker icon into the Windows executable', () => {
+    assert.match(config, /signAndEditExecutable: true/);
+  });
+
   it('builds Mac zips next to the dmg', () => {
     assert.match(config, /target: \[dmg, zip\]/);
   });

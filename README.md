@@ -7,6 +7,7 @@
 **Your job search, organized.** Evidence-backed CVs, every application tracked, and AI only when you want it.
 Everything runs on your computer.
 
+[![Status: beta](https://img.shields.io/badge/status-beta-orange)](#status-beta)
 [![Release](https://img.shields.io/github/v/release/luiskacr/CvMaker?color=17634d)](https://github.com/luiskacr/CvMaker/releases/latest)
 [![CI](https://github.com/luiskacr/CvMaker/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/luiskacr/CvMaker/actions/workflows/ci.yml)
 [![Node 24](https://img.shields.io/badge/node-24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org)
@@ -21,6 +22,11 @@ Everything runs on your computer.
 <img src="docs/images/dashboard.png" alt="CvMaker home: application stages, what to do today, the next 14 days and recent jobs" width="900" />
 
 </div>
+
+<a id="status-beta"></a>
+
+> [!WARNING]
+> **CvMaker is a beta (0.x).** It works and is used every day, but it is still in development: expect bugs, and things may change between versions. Download a copy of your data now and then (Settings → Your data), and please [report what you find](https://github.com/luiskacr/CvMaker/issues/new/choose). Version 1.0 will mark the first stable release.
 
 ## Why CvMaker
 
@@ -120,9 +126,10 @@ Everything essential works without AI. When you want it, AI imports your CV, ana
 |---|---|
 | **No AI** | AI buttons are hidden. |
 | **With a chat** | Copy the instructions into ChatGPT, Claude or Gemini and paste the answer back. Nothing to install. |
-| **Automatic** | Uses the AI program already on your computer with your own session: Claude Code, Codex, Gemini, Antigravity, Grok, or local models with Ollama and LM Studio. No API keys. |
+| **Automatic** | Uses the AI programs already on your computer with your own session: Claude Code, Codex, Gemini, GitHub Copilot, Antigravity, Grok, or local models with Ollama and LM Studio. No API keys. Connect several: CvMaker uses them in your order and switches to the next one if one fails or reaches its limit. You can also pick one per use. |
+| **Connected app** | Connect the Claude or ChatGPT desktop app you already use with one click (MCP). Tell it “Do my pending CvMaker tasks” and the results come back to CvMaker for you to review. |
 
-Prompts live in [`prompts/`](prompts/README.md) as Markdown, so they can be improved without touching code.
+Before connecting any AI, CvMaker shows what data is shared and with whom. Prompts live in [`prompts/`](prompts/README.md) as Markdown, so they can be improved without touching code.
 
 ## Any country, any language
 
@@ -139,6 +146,7 @@ Prompts live in [`prompts/`](prompts/README.md) as Markdown, so they can be impr
 |---|---|
 | [Product](docs/product.md) | What CvMaker does and its principles |
 | [Architecture](docs/architecture.md) | Layers, patterns, data layout, AI and security |
+| [Security](docs/security.md) | How your data is protected, and the last security review |
 | [Development](docs/development.md) | Setup, tests, languages, markets, common changes |
 | [Design](docs/design.md) | Interface rules and components |
 | [Desktop app](docs/desktop.md) | Install and build installers |

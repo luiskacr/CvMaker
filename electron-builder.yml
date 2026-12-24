@@ -7,7 +7,18 @@ directories:
   app: desktop
   output: dist-desktop
   buildResources: desktop/build
-files: [main.mjs, preload.cjs, loading.html, package.json, 'locales/*.json', '!**/node_modules/**/*']
+files:
+  [
+    main.mjs,
+    preload.cjs,
+    loading.html,
+    package.json,
+    'locales/*.json',
+    'build/icon.png',
+    updater.mjs,
+    update-key.pem,
+    '!**/node_modules/**/*',
+  ]
 npmRebuild: false
 afterPack: scripts/after-pack.cjs
 extraResources:
@@ -32,7 +43,9 @@ win:
   artifactName: CvMaker-${version}-windows-portable.${ext}
   icon: desktop/build/icon.png
   target: [nsis, zip]
-  signAndEditExecutable: false
+  # Writes the icon, name and version into CvMaker.exe (taskbar, Start menu, window). It does not sign: there
+  # is no certificate. Building for Windows from a Mac turns it off (it needs Wine there), see scripts/desktop.mjs.
+  signAndEditExecutable: true
 nsis:
   artifactName: CvMaker-${version}-windows-setup.${ext}
   oneClick: false

@@ -1,6 +1,6 @@
 {
   "name": "cvmaker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "docx": "^9.16.2",
+    "driver.js": "^1.14.0",
     "fflate": "^0.8.4",
     "lucide-react": "^1.89.0",
     "mammoth": "^1.13.1",
@@ -41,7 +42,7 @@
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "electron": "^45.7.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "prettier": "^3.10.3",
     "typescript": "5.9"

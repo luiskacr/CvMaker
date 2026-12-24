@@ -3,7 +3,8 @@ import { BookmarkPlus, Check, Loader2, Plus, SendHorizontal, Sparkles, Trash2, W
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CoachReply, Growth, Story } from '../core/schema.ts';
-import { getChoice, useProviders } from './AiTask.tsx';
+import { useProviders } from './AiTask.tsx';
+import { useAiRoute } from './ai.tsx';
 import { api, type T, jsonHeaders } from './api.ts';
 import {
   Badge,
@@ -311,6 +312,7 @@ export function Coach({
   const { id } = usePerson(),
     providers = useProviders(id),
     toast = useToast();
+  const route = useAiRoute('profile', providers);
   const [msgs, setMsgs] = useState<Msg[]>([]),
     [props, setProps] = useState<CoachReply['proposals']>([]),
     [text, setText] = useState(''),
@@ -319,8 +321,7 @@ export function Coach({
   const end = useRef<HTMLDivElement>(null),
     abort = useRef<AbortController | null>(null);
   const installed = providers?.filter((p) => p.installed) ?? [],
-    ch = getChoice(),
-    current = installed.find((p) => p.id === ch.provider) ?? installed[0];
+    current = installed.find((p) => p.id === route[0]?.id);
   const send = useCallback(
     async (q: string) => {
       if (!current || busy) return;
@@ -335,8 +336,7 @@ export function Coach({
           headers: jsonHeaders(),
           body: JSON.stringify({
             message: q,
-            provider: current.id,
-            model: current.id === ch.provider ? ch.model : '',
+            route,
           }),
           signal: abort.current.signal,
         });
@@ -350,7 +350,7 @@ export function Coach({
       }
       setBusy(false);
     },
-    [current, busy, id, exp, ch.provider, ch.model],
+    [current, busy, id, exp, route],
   );
   useEffect(() => {
     if (!open) return;

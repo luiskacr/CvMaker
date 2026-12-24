@@ -22,6 +22,7 @@ import {
   createPerson,
   listFiles,
   listPeople,
+  movePersonToTrash,
   personPath,
   readData,
   readOptional,
@@ -67,6 +68,12 @@ export async function createPersonWithConfig(config: Config): Promise<string> {
   const id = await createPerson(config.name);
   await writeData(personFile(id, 'config'), config);
   return id;
+}
+
+/** Removes a person from the list; their folder goes to the data folder's trash (recoverable). */
+export async function deletePerson(id: string): Promise<void> {
+  if (!(await readData(personFile(id, 'config')))) throw new NotFoundError('errors.personNotFound');
+  await movePersonToTrash(id);
 }
 
 export async function listPeopleSummaries(): Promise<{ id: string; name: string }[]> {

@@ -59,7 +59,7 @@ Interface changes also need screenshots (before and after, at 1440 and 1024 px w
 
 1. On `dev`, bump the version in a pull request: `npm version 0.2.0 --no-git-tag-version` ([semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes).
 2. Open a pull request from `dev` to `main` titled "Release 0.2.0" and merge it with **Create a merge commit** (not squash), so `main` and `dev` keep the same history.
-3. The **Release** workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)) builds the Mac (`.dmg` and `.zip`, Apple Silicon and Intel) and Windows (installer and portable `.zip`) apps, tags `v0.2.0` and publishes the release with notes generated from the merged pull requests. A merge to `main` without a new version publishes nothing.
+3. The **Release** workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)) builds the Mac (`.dmg` and `.zip`, Apple Silicon and Intel) and Windows (installer and portable `.zip`) apps, tags `v0.2.0` and publishes the release with notes generated from the merged pull requests. A merge to `main` without a new version publishes nothing. It also signs the checksum list with the `CVMAKER_UPDATE_KEY` secret; installed apps verify that signature before updating themselves.
 
 Hotfixes: branch `hotfix/<name>` from `main`, bump the patch version, open a pull request to `main`, and after the release merge `main` back into `dev`.
 

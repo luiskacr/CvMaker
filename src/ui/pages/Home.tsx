@@ -6,6 +6,7 @@ import { ConfigFields, type ConfigValue } from '../fields.tsx';
 import { Button, Callout, Card, Skeleton } from '../kit.tsx';
 import { browserLanguage, initials } from '../format.ts';
 import { Logo } from '../Logo.tsx';
+import { requestTour, tourSeen } from '../tour.tsx';
 import { DEFAULT_LANG, translator } from '../../core/i18n.ts';
 
 export function Home() {
@@ -19,12 +20,15 @@ export function Home() {
   });
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
-    [adding, setAdding] = useState(false);
+    [adding, setAdding] = useState(false),
+    [tour, setTour] = useState(true);
   const t = translator(v.uiLanguage);
   // Start in the browser's language when there is a locale for it.
   useEffect(() => {
     const lang = browserLanguage();
     set((x) => ({ ...x, uiLanguage: lang, cvLanguage: lang }));
+    // Offered by default the first time; afterwards it stays available to see the tour again.
+    setTour(!tourSeen());
   }, []);
   useEffect(() => {
     api<{ id: string; name: string }[]>('').then(
@@ -39,7 +43,9 @@ export function Home() {
     setBusy(true);
     setError('');
     try {
-      location.href = `/p/${(await api<{ id: string }>('', 'POST', v)).id}`;
+      const { id } = await api<{ id: string }>('', 'POST', v);
+      requestTour(tour);
+      location.href = `/p/${id}`;
     } catch (x) {
       setError((x as Error).message);
       setBusy(false);
@@ -130,6 +136,13 @@ export function Home() {
             }}
           >
             <ConfigFields v={v} set={set} t={t} />
+            <label className="check">
+              <input type="checkbox" checked={tour} onChange={(e) => setTour(e.target.checked)} />
+              <span>
+                {t('home.showTour')}
+                <span className="small muted block">{t('home.showTourHint')}</span>
+              </span>
+            </label>
             <p className="muted small">{t('home.eachPersonHasSeparateDataAnyone')}</p>
             <div>
               <button className="btn primary" disabled={!v.name.trim() || busy}>

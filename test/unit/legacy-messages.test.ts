@@ -18,3 +18,10 @@ describe('legacy warnings', () => {
     assert.equal(translator('es')(undefined as never), '');
   });
 });
+
+describe('translator', () => {
+  it('is the same function for the same language (stable for React effects)', () => {
+    assert.equal(translator('es'), translator('es'));
+    assert.notEqual(translator('es'), translator('en'));
+  });
+});
