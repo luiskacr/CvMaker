@@ -85,10 +85,12 @@ function removeUnpackedApps() {
 
 function electronBuilder(target) {
   const electron = JSON.parse(readFileSync('node_modules/electron/package.json', 'utf8')).version;
+  // The app's version is the project's (package.json, bumped with `npm version`), not desktop/package.json's.
+  const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
   // --publish never: on CI, electron-builder would otherwise try to upload to GitHub itself after a push.
   // The Release workflow publishes the installers.
   run(
-    `npx electron-builder --config electron-builder.yml -c.electronVersion=${electron} --publish never ${target}`,
+    `npx electron-builder --config electron-builder.yml -c.electronVersion=${electron} -c.extraMetadata.version=${version} --publish never ${target}`,
   );
 }
 

@@ -496,6 +496,7 @@
     "questionTooLong": "The question is too long",
     "responseTooLarge": "Response too large",
     "resultNotSaved": "The agent has not saved the result yet",
+    "sessionRequired": "Open CvMaker from the app or its launcher to get in. This keeps anyone else on this computer from seeing your data.",
     "signIn": "Sign in to {name}: open a terminal, run “{command}” and test again.",
     "siteForbids": "This site does not allow other programs to read its pages. Copy and paste the text.",
     "siteStatus": "The site answered {status}",
@@ -504,6 +505,8 @@
     "tooManyRedirects": "Too many redirects",
     "unexpected": "Unexpected error; check the terminal",
     "unexpectedFormat": "Unexpected answer format: {details}",
+    "unsafeShim": "For safety, CvMaker cannot start {name} this way on Windows. Reinstall it with npm or use another program.",
+    "updateUnreachable": "Could not check for new versions (offline, or GitHub is not answering).",
     "uploadTypes": "Use PDF, DOCX, TXT, MD, CSV or the LinkedIn ZIP.",
     "versionNotFound": "Version not found",
     "writeAnswerFirst": "Write your answer first",
@@ -1144,6 +1147,8 @@
     "yourData": "Your data"
   },
   "shell": {
+    "beta": "Beta",
+    "betaHint": "CvMaker {version} is a beta: still in development.",
     "collapseMenu": "Collapse menu",
     "expandMenu": "Expand menu",
     "home": "Home",
@@ -1154,7 +1159,8 @@
     "retry": "Retry",
     "saved": "Saved",
     "saving": "Saving…",
-    "switchProfile": "Switch profile"
+    "switchProfile": "Switch profile",
+    "version": "Version {version}"
   },
   "templates": {
     "classicName": "Classic chronological",
@@ -1524,5 +1530,27 @@
     "useAppsForTasks": "Use the connected apps for tasks",
     "useProgram": "Use {name}",
     "yourPrograms": "Your AI programs"
+  },
+  "updates": {
+    "auto": "Check for updates automatically",
+    "autoHint": "Once a day, CvMaker asks GitHub whether there is a new version. It sends none of your data.",
+    "bannerText": "A new version of CvMaker is available ({version}).",
+    "betaBody": "It works, but it is still in development: it may have bugs and change between versions. Download a copy of your data now and then (Settings → Your data) and tell us what you find on GitHub.",
+    "betaTitle": "CvMaker is a beta",
+    "checkNow": "Check for updates",
+    "currentVersion": "Installed version:",
+    "dismiss": "Hide this notice",
+    "downloadAndInstall": "Download and install",
+    "downloadFailed": "The update could not be downloaded or verified ({detail}). Nothing was installed.",
+    "installAndRestart": "Install and restart",
+    "installHint": "CvMaker closes for a few seconds and reopens with the new version. Your data does not change.",
+    "newVersion": "A new version is available: {version}",
+    "seeOnGithub": "See the release on GitHub",
+    "seeWhatsNew": "See what's new",
+    "title": "Updates",
+    "upToDate": "You have the latest version.",
+    "verified": "The download is verified with CvMaker's signature before it is installed.",
+    "webHint": "In the web version, download the new version from GitHub or update the code with git pull.",
+    "whatsNew": "What's new:"
   }
 }

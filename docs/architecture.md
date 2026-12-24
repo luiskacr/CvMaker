@@ -96,12 +96,7 @@ The only run with tools is "search my email": Claude Code with read-only Gmail/O
 
 ## Security
 
-- The server listens on `127.0.0.1`. Every API request must have a `localhost` host, and cross-site browser requests are refused (CSRF and DNS rebinding).
-- Ids from URLs are validated before touching the disk; paths with `..` are rejected.
-- External agents only get `/api/agent/*` with a bearer token compared in constant time. With `/agent/inbox` they propose jobs and read a proposal's status. With `/agent/tasks` they list the AI tasks the person left for connected apps, read one (its instructions include profile data, never email or phone) and send its result, which is validated and then reviewed by the person. Task ids resolve only to `tasks/<task>.md` files of a person, job or document; nothing else in the data folder is reachable. The person grants this per app, after a notice about what is shared.
-- Job links: http(s) only, no private or local addresses, every redirect validated before it is followed, an honest user agent, and sites that forbid automated reading (LinkedIn, Indeed, Glassdoor) are refused.
-- PDFs are printed offline with JavaScript disabled.
-- Imports from `.zip` reject paths that escape the person's folder.
+The threat model, how each part is protected and the last review are in [security.md](security.md).
 
 ## Background jobs
 
