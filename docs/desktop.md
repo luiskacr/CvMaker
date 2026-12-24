@@ -17,13 +17,25 @@ CvMaker installs as a regular Mac or Windows app: its own window and icon, no te
 
 ## Install
 
-Download the installer for your system from the [latest release](https://github.com/luiskacr/CvMaker/releases/latest).
+Download the installer for your system from the [latest release](https://github.com/luiskacr/CvMaker/releases/latest). Later versions install from the app itself (see [Updates](#updates)).
 
 **Mac:** open `CvMaker-<version>-mac-arm64.dmg` (Apple Silicon) or `…-mac-x64.dmg` (Intel) and drag CvMaker to Applications. The app is not signed with an Apple certificate, so the first time macOS says it cannot verify it: close the dialog, go to **System Settings → Privacy & Security** and choose **Open Anyway**. This is needed only once.
 
 **Windows:** run `CvMaker-<version>-windows-setup.exe`, or unzip `CvMaker-<version>-windows-portable.zip` and open `CvMaker.exe`. If "Windows protected your PC" appears, choose **More info → Run anyway**.
 
 **Requirements:** Google Chrome or Microsoft Edge (for PDFs). For direct AI, an AI program installed and signed in (for example Claude Code).
+
+## Updates
+
+Once a day (it can be turned off in Settings → Updates) CvMaker asks GitHub for the repository's latest release. It sends nothing about the person. When there is a newer version, a notice appears; Settings shows what changed (from the release notes) and, in the desktop app, **Download and install**:
+
+1. The app downloads the release's `SHA256SUMS.txt` and `SHA256SUMS.txt.sig` and checks the signature with the public key it ships (`desktop/update-key.pem`, ed25519). Only the release workflow can sign, with the GitHub secret `CVMAKER_UPDATE_KEY`.
+2. It downloads the installer for the computer and checks its SHA-256 against the signed list. Downloads only come from this repository's release URLs.
+3. **macOS:** after the app quits, the new `CvMaker.app` replaces the current one (the old one is restored if anything fails) and reopens. **Windows (installed):** the installer runs silently and reopens the app. **Windows portable and Linux:** the release page opens.
+
+Data is never touched. The web version shows the notice and links to the release.
+
+**Signing key:** the private key lives only in the repository secret `CVMAKER_UPDATE_KEY` (and a backup in the maintainer's keychain). `scripts/sign-release.mjs` refuses a key that does not match `desktop/update-key.pem`. To rotate it, ship a version with the new public key signed with the old one first; versions without the new key will need a manual download afterwards.
 
 ## Build from source
 

@@ -94,6 +94,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - uses: actions/download-artifact@v4
         with:
           path: installers
@@ -102,9 +105,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
+          CVMAKER_UPDATE_KEY: ${{ secrets.CVMAKER_UPDATE_KEY }}
         run: |
           ls -la installers
           (cd installers && sha256sum * > SHA256SUMS.txt)
+          # The desktop app installs an update only if this signature matches its public key.
+          node scripts/sign-release.mjs installers/SHA256SUMS.txt
           sed "s/{{version}}/$VERSION/g" .github/release-notes.md > notes.md
           gh release create "v$VERSION" installers/* \
             --target "$GITHUB_SHA" \

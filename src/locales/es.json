@@ -506,6 +506,7 @@
     "unexpected": "Error inesperado; revise la terminal",
     "unexpectedFormat": "La respuesta no tiene el formato esperado: {details}",
     "unsafeShim": "Por seguridad, CvMaker no puede abrir {name} así en Windows. Reinstálelo con npm o use otro programa.",
+    "updateUnreachable": "No se pudo revisar si hay versiones nuevas (sin conexión o GitHub no responde).",
     "uploadTypes": "Use PDF, DOCX, TXT, MD, CSV o el ZIP de LinkedIn.",
     "versionNotFound": "La versión no existe",
     "writeAnswerFirst": "Escriba su respuesta primero",
@@ -1526,5 +1527,25 @@
     "useAppsForTasks": "Usar las apps conectadas para las tareas",
     "useProgram": "Usar {name}",
     "yourPrograms": "Sus programas de IA"
+  },
+  "updates": {
+    "auto": "Buscar actualizaciones automáticamente",
+    "autoHint": "Una vez al día, CvMaker pregunta a GitHub si hay una versión nueva. No envía datos suyos.",
+    "bannerText": "Hay una versión nueva de CvMaker ({version}).",
+    "checkNow": "Buscar actualizaciones",
+    "currentVersion": "Versión instalada:",
+    "dismiss": "Ocultar este aviso",
+    "downloadAndInstall": "Descargar e instalar",
+    "downloadFailed": "No se pudo descargar o verificar la actualización ({detail}). No se instaló nada.",
+    "installAndRestart": "Instalar y reiniciar",
+    "installHint": "CvMaker se cerrará unos segundos y se abrirá con la versión nueva. Sus datos no cambian.",
+    "newVersion": "Hay una versión nueva: {version}",
+    "seeOnGithub": "Ver la versión en GitHub",
+    "seeWhatsNew": "Ver novedades",
+    "title": "Actualizaciones",
+    "upToDate": "Tiene la versión más reciente.",
+    "verified": "La descarga se verifica con la firma de CvMaker antes de instalarse.",
+    "webHint": "En la versión web, descargue la versión nueva desde GitHub o actualice el código con git pull.",
+    "whatsNew": "Qué trae:"
   }
 }

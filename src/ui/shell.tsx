@@ -41,6 +41,7 @@ import { api, setApiLanguage, type T } from './api.ts';
 import { initials } from './format.ts';
 import { ProgressWatcher } from './onboarding.tsx';
 import { FirstRunTour, ShowMe } from './tour.tsx';
+import { UpdateBanner } from './updates.tsx';
 import { Logo } from './Logo.tsx';
 import { Callout, IconButton, Skeleton, Toasts } from './kit.tsx';
 
@@ -266,6 +267,7 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
               <ProgressWatcher />
               <FirstRunTour />
               <ShowMe />
+              <UpdateBanner />
               {children}
             </C.Provider>
           ) : (

@@ -10,6 +10,7 @@ import { UserError } from '../../errors.ts';
 import { exportZip, importZip, MAX_ZIP_BYTES } from '../../services/data-transfer.ts';
 import { getTask, listPendingTasks, submitTaskResult } from '../../services/agent-tasks.ts';
 import { checkAgentToken, propose, proposalStatus } from '../../services/inbox.ts';
+import { checkForUpdate } from '../../services/updates.ts';
 import { deleteCustomMarket, listMarkets, saveCustomMarket } from '../../services/markets.ts';
 import { timestamp } from '../../storage/store.ts';
 import { download, json, ok, readJsonStrict, requestLanguage } from '../respond.ts';
@@ -57,6 +58,8 @@ export function registerSystemRoutes(router: Router) {
       },
     });
   });
+
+  router.get('/update', async ({ url }) => json(await checkForUpdate(url.searchParams.has('force'))));
 
   router.get('/markets', ({ req }) => json(listMarkets(requestLanguage(req))));
   router.put('/markets/:id', async ({ req, params }) =>

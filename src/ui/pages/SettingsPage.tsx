@@ -34,6 +34,7 @@ import {
   useToast,
 } from '../kit.tsx';
 import { SaveState, usePerson } from '../shell.tsx';
+import { UpdatesCard } from '../updates.tsx';
 
 export function SettingsPage() {
   const { id, d, patch, t } = usePerson();
@@ -77,6 +78,7 @@ export function SettingsPage() {
       <Appearance />
       <AiConnections />
       <DataCard />
+      <UpdatesCard />
       <DeleteProfile />
     </div>
   );

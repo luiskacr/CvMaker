@@ -3,6 +3,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell, utilityProcess } from 'electron';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { downloadUpdate, prepareInstall } from './updater.mjs';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -109,6 +110,7 @@ async function startServer() {
       CVMAKER_NODE: process.execPath,
       CVMAKER_DESKTOP: '1',
       CVMAKER_SESSION_KEY: SESSION_KEY,
+      CVMAKER_VERSION: app.getVersion(),
     },
   });
   server.stdout?.pipe(log);
@@ -226,8 +228,54 @@ function menu() {
   );
 }
 
-ipcMain.handle('cvmaker:open-data', () => shell.openPath(dataDir));
-ipcMain.handle('cvmaker:open-browser', () => shell.openExternal(browserUrl()));
+/** Only CvMaker's own pages may ask the app for anything. */
+const fromApp = (e) => local(e.senderFrame?.url ?? '');
+const handle = (channel, fn) =>
+  ipcMain.handle(channel, (e, ...args) => {
+    if (!fromApp(e)) throw new Error('forbidden');
+    return fn(e, ...args);
+  });
+
+handle('cvmaker:open-data', () => shell.openPath(dataDir));
+handle('cvmaker:open-browser', () => shell.openExternal(browserUrl()));
+
+// --- Updates (see updater.mjs): the page asks; this process decides what to download and install. ---
+const semverNewer = (a, b) => {
+  const p = (v) =>
+    v
+      .split('-')[0]
+      .split('.')
+      .map((n) => Number.parseInt(n, 10) || 0);
+  const [x, y] = [p(a), p(b)];
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+};
+let pendingUpdate = null;
+handle('cvmaker:update-download', async (e) => {
+  const result = await downloadUpdate({
+    current: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    execPath: process.execPath,
+    dir: path.join(app.getPath('userData'), 'updates'),
+    publicKeyPem: readFileSync(path.join(here, 'update-key.pem'), 'utf8'),
+    newer: semverNewer,
+    onProgress: (p) => e.sender.send('cvmaker:update-progress', p),
+  });
+  if (result.manual) {
+    void shell.openExternal(result.manual);
+    return { manual: true, version: result.version };
+  }
+  pendingUpdate = result;
+  return { ready: true, version: result.version };
+});
+handle('cvmaker:update-install', async () => {
+  if (!pendingUpdate) throw new Error('nothing-downloaded');
+  const start = await prepareInstall(pendingUpdate, process.execPath);
+  start();
+  quitting = true;
+  app.quit();
+});
 
 /**
  * Every web page the app shows (the main window, PDFs and windows it opens) follows the same rules: it can
