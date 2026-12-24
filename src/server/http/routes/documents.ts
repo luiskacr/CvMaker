@@ -19,8 +19,9 @@ import { cvToPdf, letterToPdf, pdfText } from '../../documents/pdf.ts';
 import { readUpload } from '../../documents/upload.ts';
 import { writeData } from '../../storage/store.ts';
 import { loadTaskResult, prepareTask, runTask } from '../../ai/tasks.ts';
+import { taskResultReady } from '../../services/agent-tasks.ts';
 import { taskScopeOf, type DocumentScope } from '../document-scope.ts';
-import { binary, download, json, notFound, ok, readJson, readJsonStrict } from '../respond.ts';
+import { aiHeaders, binary, download, json, notFound, ok, readJson, readJsonStrict } from '../respond.ts';
 import type { RouteContext, Router } from '../router.ts';
 
 const SAFE_FILE = /^[\p{L}\p{N}][\p{L}\p{N}._-]*$/u;
@@ -105,10 +106,20 @@ export function registerDocumentRoutes(
       const body = await readJson(ctx.req);
       const taskScope = taskScopeOf(scope);
       if (mode === 'task') return json(await prepareTask(task, body, taskScope));
-      if (mode === 'run') return json(await runTask(task, body, taskScope, ctx.req.signal));
+      if (mode === 'run') {
+        const r = await runTask(task, body, taskScope, ctx.req.signal);
+        return json(r.result, 200, aiHeaders(r));
+      }
       return json(await loadTaskResult(task, body, taskScope));
     });
   taskRoute('task');
   taskRoute('run');
   taskRoute('result');
+  // The app waits for a connected chat app or agent to finish a task.
+  router.get(route('status/:task'), async (ctx) => {
+    const scope = await resolve(ctx);
+    const task = ctx.params.task;
+    if (scope.kind !== 'cv' || !isTask(task, !!scope.job)) return notFound();
+    return json({ ready: await taskResultReady(taskScopeOf(scope).base, task) });
+  });
 }

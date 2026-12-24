@@ -95,6 +95,8 @@ async function startServer() {
       HOSTNAME: '127.0.0.1',
       CVMAKER_DATA: dataDir,
       CVMAKER_MCP: mcp,
+      // Connected chat apps start the MCP server with this app's engine, so Node is not needed.
+      CVMAKER_NODE: process.execPath,
       CVMAKER_DESKTOP: '1',
     },
   });

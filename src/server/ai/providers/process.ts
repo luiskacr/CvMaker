@@ -176,7 +176,7 @@ export const tail = (t: string) => t.trim().split('\n').slice(-4).join(' ').slic
  * Extracts the answer from the different output formats of these programs: a JSON envelope
  * (one object, or one per line) with the answer in one of several fields, or plain text.
  */
-export function extractAnswer(stdout: string): string {
+export function extractAnswer(stdout: string, id = 'AI'): string {
   const tryParse = (t: string) => {
     try {
       return JSON.parse(t);
@@ -191,9 +191,9 @@ export function extractAnswer(stdout: string): string {
   for (const j of candidates) {
     if (j.is_error === true || j.status === 'ERROR' || (j.error && !j.response && !j.result)) {
       const detail = String(j.result ?? j.error?.message ?? j.error ?? '');
-      throw detail
-        ? new UserError('errors.programFailed', { id: 'AI', detail })
-        : new UserError('errors.aiError');
+      // Errors inside the answer get the same reading as errors on stderr: sign in, limits, no access.
+      if (!detail) throw new UserError('errors.aiError');
+      throw failure(id, { code: 1, stdout: '', stderr: detail });
     }
     const value =
       j.structured_output ?? j.response ?? j.result ?? j.text ?? j.output ?? j.message?.content ?? j.content;
@@ -205,9 +205,28 @@ export function extractAnswer(stdout: string): string {
 
 /** Turns a failed run into a readable error, hinting at sign-in problems. */
 export function failure(id: string, r: ProcessOutput): UserError {
-  if (/log ?in|logged|auth|sign in|credential|api key/i.test(r.stderr)) {
+  // Usage limits first: their messages sometimes mention the account too.
+  if (
+    /rate.?limit|usage limit|quota|too many requests|\b429\b|limit (reached|exceeded)|out of credits/i.test(
+      r.stderr,
+    )
+  ) {
     const p = PROVIDERS.find((x) => x.id === id);
-    return new UserError('errors.signIn', { name: p?.name ?? id, command: p?.login ?? id });
+    return new UserError('errors.aiLimit', { name: p?.name ?? id });
+  }
+  // Signed in, but the account has no access (no subscription, or an organization policy).
+  if (
+    /access denied by policy|subscription does not include|not (enabled|entitled)|no active subscription/i.test(
+      r.stderr,
+    )
+  ) {
+    const p = PROVIDERS.find((x) => x.id === id);
+    return new UserError('errors.aiNoAccess', { name: p?.name ?? id });
+  }
+  const known = PROVIDERS.find((x) => x.id === id);
+  // Sign-in problems name the command to run; for an unknown program the original message says more.
+  if (known && /log ?in|logged|auth|sign in|credential|api key/i.test(r.stderr)) {
+    return new UserError('errors.signIn', { name: known.name, command: known.login });
   }
   return new UserError('errors.programFailed', { id, detail: tail(r.stderr) || `exit code ${r.code}` });
 }

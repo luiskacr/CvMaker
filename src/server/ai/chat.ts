@@ -15,7 +15,8 @@ import { loadJob, loadJobSummaries, type JobRecord } from '../storage/jobs.ts';
 import { personFile, type PersonData } from '../storage/people.ts';
 import { personPath, readData, removeFile, writeData } from '../storage/store.ts';
 import { dataBlock, personInstruction, renderPrompt } from './prompts.ts';
-import { runAi, type RunOptions } from './providers/index.ts';
+import type { AiRouteStep } from '../../core/ai-routing.ts';
+import { runAiRoute, type RunOptions } from './providers/index.ts';
 
 const Message = z.object({
   id: z.string(),
@@ -182,7 +183,7 @@ export async function askAssistant(
   p: PersonData,
   scope: string,
   message: string,
-  options: RunOptions & { provider: string },
+  options: RunOptions & { route: AiRouteStep[] },
 ) {
   const question = message.trim();
   if (!question) throw new UserError('errors.writeQuestion');
@@ -200,7 +201,7 @@ export async function askAssistant(
     message: personInstruction(question),
   });
   const schema = { type: 'object', properties: { answer: { type: 'string' } }, required: ['answer'] };
-  const raw = await runAi(options.provider, prompt, schema, options);
+  const { raw } = await runAiRoute(options.route, prompt, schema, options);
   const json = parseJsonAnswer(raw);
   return appendTurn(file, history, question, typeof json?.answer === 'string' ? json.answer : raw);
 }
@@ -215,7 +216,7 @@ export async function askCoach(
   p: PersonData,
   position: string,
   message: string,
-  options: RunOptions & { provider: string },
+  options: RunOptions & { route: AiRouteStep[] },
 ) {
   const job = p.profile.experience.find((x) => x.id === position);
   if (!job) throw new UserError('errors.positionNotFound');
@@ -259,7 +260,7 @@ export async function askCoach(
     },
     required: ['reply'],
   };
-  const raw = await runAi(options.provider, prompt, schema, options);
+  const { raw } = await runAiRoute(options.route, prompt, schema, options);
   const parsed = CoachReply.safeParse(parseJsonAnswer(raw));
   const reply = parsed.success ? parsed.data : { reply: raw, proposals: [] };
   return { history: await appendTurn(file, history, text, reply.reply), proposals: reply.proposals };

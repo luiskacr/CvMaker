@@ -194,6 +194,15 @@ describe('AI answers', () => {
     assert.ok(!isTask('job', false) && !isTask('career', true) && !isTask('constructor', false));
   });
 
+  it('reads errors inside an AI answer like errors on stderr (sign in, limits)', () => {
+    const answer = (result: string) => JSON.stringify({ type: 'result', is_error: true, result });
+    assert.throws(
+      () => extractAnswer(answer('Not logged in · Please run /login'), 'claude'),
+      /Sign in to Claude Code/,
+    );
+    assert.throws(() => extractAnswer(answer('Usage limit reached'), 'claude'), /usage limit/);
+  });
+
   it('extracts the answer from each CLI output format and surfaces errors', () => {
     assert.equal(
       extractAnswer(

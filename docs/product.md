@@ -38,6 +38,7 @@ These rules apply to every feature, prompt and agent integration.
 | Interviews | Preparation by stage, answer practice, mock interviews by text or voice, transcript debrief |
 | Calendar | Interviews, next steps, suggested follow-ups and waits; public holidays of the person's countries (each can be hidden); follow-ups counted in business days; .ics export |
 | Analysis | Funnel, channels, close reasons, weekly volume; AI patterns; matching pasted emails to applications; offer comparison |
+| AI connections | Several AI programs at once, in the person's order, with automatic fallback when one fails or reaches its limit, and optionally one per use; one-click connection of Claude and ChatGPT desktop apps and Claude Code over MCP (after a notice about shared data), which then do the tasks the person leaves for them |
 | Agents | Local API and MCP server to propose jobs to an inbox; the person accepts, postpones or dismisses |
 | Help | Guided tour of every section on first launch (replayable); an in-app manual with searchable topics whose steps open the page (“Go”) or point at the exact button (“Show me”) |
 | Data | Download a copy of the current data, or bring in data from another computer (never overwrites). Every profile change keeps the previous version in `history/` |

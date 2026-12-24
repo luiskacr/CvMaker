@@ -2,7 +2,8 @@
 import { Loader2, MessagesSquare, Plug, SendHorizontal, Trash2, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { getChoice, useProviders } from './AiTask.tsx';
+import { useProviders } from './AiTask.tsx';
+import { useAiRoute } from './ai.tsx';
 import { api, type T, jsonHeaders } from './api.ts';
 import { useAiMode } from './ai.tsx';
 import { Button, Callout, Empty, IconButton, useConfirm } from './kit.tsx';
@@ -75,6 +76,7 @@ export function Chat({
 }) {
   const [aiMode] = useAiMode();
   const providers = useProviders(person);
+  const route = useAiRoute('chat', providers);
   const [msgs, setMsgs] = useState<Msg[] | null>(null),
     [text, setText] = useState(''),
     [busy, setBusy] = useState(false),
@@ -96,8 +98,7 @@ export function Chat({
     return () => clearInterval(h);
   }, [busy]);
   const installed = providers?.filter((p) => p.installed) ?? [],
-    choice = getChoice(),
-    current = installed.find((p) => p.id === choice.provider) ?? installed[0];
+    current = installed.find((p) => p.id === route[0]?.id);
   const send = async (q: string) => {
     if (!q.trim() || busy || !current) return;
     setBusy(true);
@@ -111,8 +112,7 @@ export function Chat({
         headers: jsonHeaders(),
         body: JSON.stringify({
           message: q,
-          provider: current.id,
-          model: current.id === choice.provider ? choice.model : '',
+          route,
         }),
         signal: abort.current.signal,
       });

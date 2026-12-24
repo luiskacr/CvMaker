@@ -120,9 +120,10 @@ Everything essential works without AI. When you want it, AI imports your CV, ana
 |---|---|
 | **No AI** | AI buttons are hidden. |
 | **With a chat** | Copy the instructions into ChatGPT, Claude or Gemini and paste the answer back. Nothing to install. |
-| **Automatic** | Uses the AI program already on your computer with your own session: Claude Code, Codex, Gemini, Antigravity, Grok, or local models with Ollama and LM Studio. No API keys. |
+| **Automatic** | Uses the AI programs already on your computer with your own session: Claude Code, Codex, Gemini, GitHub Copilot, Antigravity, Grok, or local models with Ollama and LM Studio. No API keys. Connect several: CvMaker uses them in your order and switches to the next one if one fails or reaches its limit. You can also pick one per use. |
+| **Connected app** | Connect the Claude or ChatGPT desktop app you already use with one click (MCP). Tell it “Do my pending CvMaker tasks” and the results come back to CvMaker for you to review. |
 
-Prompts live in [`prompts/`](prompts/README.md) as Markdown, so they can be improved without touching code.
+Before connecting any AI, CvMaker shows what data is shared and with whom. Prompts live in [`prompts/`](prompts/README.md) as Markdown, so they can be improved without touching code.
 
 ## Any country, any language
 
