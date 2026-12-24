@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // CvMaker MCP server (stdio). CvMaker must be open.
 //   propose_job, proposal_status        send a job to the person's inbox and check what they decided.
-//   list_tasks, get_task,               do the AI tasks the person left for connected apps ("With an agent"):
+//   list_tasks, get_task,               do the AI tasks the person left for connected apps ("With a connected app"):
 //   submit_task_result                  read the instructions (they include profile data, never email or
 //                                       phone) and send back the JSON result, which the person reviews.
 // The person connects each app from CvMaker (Settings → AI), which writes this server into its settings.
@@ -168,7 +168,7 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
           list_tasks: () =>
             r.length
               ? `${r.length} pending task(s):\n${r.map((x) => `- ${x.id}: ${x.task}${x.job ? ` (job ${x.job})` : ''}, ${x.created}`).join('\n')}`
-              : 'No pending tasks. The person starts them in CvMaker with "With an agent".',
+              : 'No pending tasks. The person starts them in CvMaker with "With a connected app".',
           get_task: () =>
             `${r.prompt}\n\nAnswer with a JSON object that follows this schema, then call submit_task_result with id "${r.id}":\n${JSON.stringify(r.schema)}`,
           submit_task_result: () => 'Result saved. The person will review it in CvMaker.',

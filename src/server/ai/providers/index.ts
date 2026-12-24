@@ -140,7 +140,7 @@ export async function runMailSearch(
   );
   if (r.code !== 0 && !r.stdout.trim())
     throw new UserError('errors.programFailed', { id: 'claude', detail: tail(r.stderr) });
-  return extractAnswer(r.stdout);
+  return extractAnswer(r.stdout, 'claude');
 }
 
 export { extractAnswer };

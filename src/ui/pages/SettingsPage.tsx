@@ -1,10 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import {
-  CheckCircle2,
   CircleOff,
   Download,
-  ExternalLink,
   FolderOpen,
   MessageSquare,
   Monitor,
@@ -14,17 +12,15 @@ import {
   Sun,
   Trash2,
   Upload,
-  XCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { useProviders } from '../AiTask.tsx';
-import { AiBadge, useAiMode, type AiMode } from '../ai.tsx';
-import type { ProviderStatus } from '../../core/ai-providers.ts';
+import { AiApps, AiPrograms } from '../AiConnect.tsx';
+import { AiBadge, useAiMode, useAiPrefs, type AiMode } from '../ai.tsx';
 import type { Config } from '../../core/schema.ts';
 import { api, apiRoot } from '../api.ts';
 import { ConfigFields } from '../fields.tsx';
 import {
-  Badge,
   Button,
   Callout,
   Card,
@@ -37,7 +33,6 @@ import {
   useConfirm,
   useToast,
 } from '../kit.tsx';
-import { markAiTested } from '../onboarding.tsx';
 import { SaveState, usePerson } from '../shell.tsx';
 
 export function SettingsPage() {
@@ -140,51 +135,9 @@ function DeleteProfile() {
 function AiConnections() {
   const { id, t } = usePerson();
   const [mode, setMode] = useAiMode();
-  const [refresh, setRefresh] = useState(0),
-    list = useProviders(id, refresh);
-  const [provider, setProvider] = useState(''),
-    [models, setModels] = useState<Record<string, string>>({}),
-    [test, setTest] = useState<Record<string, { busy?: boolean; ok?: boolean; msg?: string }>>({});
-  useEffect(() => {
-    setProvider(localStorage.getItem('cvmaker.provider') ?? '');
-    setModels(
-      Object.fromEntries(
-        Object.keys(localStorage)
-          .filter((k) => k.startsWith('cvmaker.model.'))
-          .map((k) => [k.slice(14), localStorage.getItem(k) ?? '']),
-      ),
-    );
-  }, []);
-  const choose = (p: string) => {
-    setProvider(p);
-    localStorage.setItem('cvmaker.provider', p);
-  };
-  const setModel = (p: string, m: string) => {
-    setModels({ ...models, [p]: m });
-    localStorage.setItem(`cvmaker.model.${p}`, m);
-  };
-  const probe = async (p: string) => {
-    setTest({ ...test, [p]: { busy: true } });
-    try {
-      const r = await api<{ ok: boolean; ms: number; sample: string }>(`/${id}/ai/test`, 'POST', {
-        provider: p,
-        model: models[p] ?? '',
-      });
-      if (r.ok) markAiTested(p);
-      setTest((x) => ({
-        ...x,
-        [p]: {
-          ok: r.ok,
-          msg: r.ok ? t('settingsPage.worksS', { ms1000: (r.ms / 1000).toFixed(1) }) : r.sample,
-        },
-      }));
-    } catch (e) {
-      setTest((x) => ({ ...x, [p]: { ok: false, msg: (e as Error).message } }));
-    }
-  };
+  const list = useProviders(id);
+  const [prefs, savePrefs] = useAiPrefs();
   const installed = list?.filter((p) => p.installed) ?? [];
-  const missing = list?.filter((p) => !p.installed) ?? [];
-  const current = installed.find((p) => p.id === provider) ?? installed[0];
   const options: [AiMode, string, string, LucideIcon][] = [
     ['off', t('ai.modeOff'), t('ai.modeOffHint'), CircleOff],
     ['chat', t('ai.modeChat'), t('ai.modeChatHint'), MessageSquare],
@@ -220,71 +173,11 @@ function AiConnections() {
         {mode === 'chat' && <Callout title={t('ai.chatReadyTitle')}>{t('ai.chatReadyBody')}</Callout>}
 
         {(mode === 'auto' || mode === 'agent') && (
-          <div className="stack-sm">
-            {list === null ? (
-              <p className="muted small">{t('ai.lookingForPrograms')}</p>
-            ) : installed.length ? (
-              <>
-                <div className="row">
-                  <CheckCircle2 size={18} color="var(--success)" aria-hidden />
-                  <span className="grow">
-                    {t('ai.programFound', { name: current?.name ?? '' })}
-                    {installed.length > 1 && (
-                      <select
-                        className="input"
-                        style={{ width: 'auto', marginLeft: 8 }}
-                        aria-label={t('settingsPage.defaultProgram')}
-                        value={current?.id}
-                        onChange={(e) => choose(e.target.value)}
-                      >
-                        {installed.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </span>
-                  {current && (
-                    <Button
-                      size="sm"
-                      icon={Plug}
-                      loading={test[current.id]?.busy}
-                      onClick={() => probe(current.id)}
-                    >
-                      {t('ai.tryConnection')}
-                    </Button>
-                  )}
-                </div>
-                {current && test[current.id]?.msg && (
-                  <TestResult provider={current} result={test[current.id]!} />
-                )}
-              </>
-            ) : (
-              <Callout tone="warning" title={t('ai.noProgramTitle')}>
-                <p>{t('ai.installSteps')}</p>
-                <div className="row" style={{ marginTop: 8 }}>
-                  {missing
-                    .filter((p) => !p.beta)
-                    .map((p) => (
-                      <a
-                        key={p.id}
-                        className="btn secondary sm"
-                        href={p.install}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <ExternalLink aria-hidden />
-                        {p.name}
-                      </a>
-                    ))}
-                  <Button size="sm" variant="ghost" icon={RefreshCw} onClick={() => setRefresh((r) => r + 1)}>
-                    {t('ai.lookAgain')}
-                  </Button>
-                </div>
-              </Callout>
-            )}
-          </div>
+          <>
+            <AiPrograms />
+            <div className="sep" />
+            <AiApps />
+          </>
         )}
 
         {mode !== 'off' && <p className="muted small">{t('ai.privacy')}</p>}
@@ -304,111 +197,50 @@ function AiConnections() {
                 </Button>
               </div>
             </div>
-            <div className="stack-sm">
-              <div className="row between">
-                <b>{t('ai.programsAndModels')}</b>
-                <Button size="sm" variant="ghost" icon={RefreshCw} onClick={() => setRefresh((r) => r + 1)}>
-                  {t('common.searchAgain')}
-                </Button>
+            {installed.length > 0 && (
+              <div className="stack-sm">
+                <b>{t('aiConnect.models')}</b>
+                <div className="list">
+                  {installed.map((p) => (
+                    <label key={p.id} className="row between">
+                      <span>{p.name}</span>
+                      {p.models.length ? (
+                        <select
+                          className="input"
+                          style={{ width: 'auto' }}
+                          aria-label={`${t('settingsPage.modelFor')} ${p.name}`}
+                          value={prefs.models[p.id] ?? ''}
+                          onChange={(e) =>
+                            savePrefs({ ...prefs, models: { ...prefs.models, [p.id]: e.target.value } })
+                          }
+                        >
+                          <option value="">{t('settingsPage.automatic')}</option>
+                          {p.models.map((m) => (
+                            <option key={m}>{m}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          className="input"
+                          style={{ maxWidth: 220 }}
+                          aria-label={`${t('settingsPage.modelFor')} ${p.name}`}
+                          placeholder={t('settingsPage.modelOptional')}
+                          value={prefs.models[p.id] ?? ''}
+                          onChange={(e) =>
+                            savePrefs({ ...prefs, models: { ...prefs.models, [p.id]: e.target.value } })
+                          }
+                        />
+                      )}
+                    </label>
+                  ))}
+                </div>
               </div>
-              <div className="list">
-                {(list ?? []).map((p) => (
-                  <div key={p.id} className="row" style={{ flexWrap: 'wrap' }}>
-                    {p.installed ? (
-                      <CheckCircle2 size={18} color="var(--success)" aria-hidden />
-                    ) : (
-                      <XCircle size={18} color="var(--input)" aria-hidden />
-                    )}
-                    <div className="grow">
-                      <b>{p.name}</b> <span className="muted small">· {p.vendor}</span>{' '}
-                      {p.beta && <Badge tone="warning">beta</Badge>}
-                      <div className="small muted">
-                        {p.installed
-                          ? p.version || p.detail
-                          : p.kind === 'cli'
-                            ? t('settingsPage.installItAndRunOnceIn', { login: p.login })
-                            : t('settingsPage.installItDownloadAModelAnd', { login: p.login })}
-                      </div>
-                    </div>
-                    {p.installed ? (
-                      <>
-                        {p.models.length ? (
-                          <select
-                            className="input"
-                            style={{ width: 'auto' }}
-                            aria-label={`${t('settingsPage.modelFor')} ${p.name}`}
-                            value={models[p.id] ?? ''}
-                            onChange={(e) => setModel(p.id, e.target.value)}
-                          >
-                            <option value="">{t('settingsPage.automatic')}</option>
-                            {p.models.map((m) => (
-                              <option key={m}>{m}</option>
-                            ))}
-                          </select>
-                        ) : (
-                          <input
-                            className="input"
-                            style={{ maxWidth: 220 }}
-                            aria-label={`${t('settingsPage.modelFor')} ${p.name}`}
-                            placeholder={t('settingsPage.modelOptional')}
-                            value={models[p.id] ?? ''}
-                            onChange={(e) => setModel(p.id, e.target.value)}
-                          />
-                        )}
-                        <Button size="sm" icon={Plug} loading={test[p.id]?.busy} onClick={() => probe(p.id)}>
-                          {t('settingsPage.test')}
-                        </Button>
-                        {test[p.id]?.msg && <TestResult provider={p} result={test[p.id]!} />}
-                      </>
-                    ) : (
-                      <a className="btn ghost sm" href={p.install} target="_blank" rel="noreferrer">
-                        <ExternalLink aria-hidden />
-                        {t('settingsPage.install')}
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <p className="small muted">{t('settingsPage.whatYouSendLeavesYourComputer')}</p>
-            </div>
+            )}
             <AgentsSection />
           </div>
         </Fold>
       </Card>
     </section>
-  );
-}
-
-/**
- * Result of a connection test. When it fails, the details (program, version, where it was found, system and
- * error) can be copied to ask for help, without guessing what went wrong.
- */
-function TestResult({
-  provider,
-  result,
-}: {
-  provider: ProviderStatus;
-  result: { ok?: boolean; msg?: string };
-}) {
-  const { t } = usePerson();
-  const details = [
-    `CvMaker — ${t('settingsPage.connectionDetails')}`,
-    `${provider.name} (${provider.id}) ${provider.version}`.trim(),
-    provider.detail,
-    navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''),
-    result.msg ?? '',
-  ]
-    .filter(Boolean)
-    .join('\n');
-  return (
-    <div className="row" style={{ alignItems: 'flex-start', gap: 8 }}>
-      <span className="small" style={{ color: result.ok ? 'var(--success)' : 'var(--danger)', flex: 1 }}>
-        {result.msg}
-      </span>
-      {!result.ok && (
-        <CopyButton text={details} label={t('settingsPage.copyDetails')} done={t('common.copied')} />
-      )}
-    </div>
   );
 }
 

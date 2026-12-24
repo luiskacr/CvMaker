@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import type { ProviderStatus } from '../core/ai-providers.ts';
+import type { McpAppStatus, ProviderStatus } from '../core/ai-providers.ts';
 import type { Task } from '../core/ai-tasks.ts';
 import { TASK_USE } from '../core/ai-routing.ts';
 import { api, type T, jsonHeaders } from './api.ts';
@@ -23,6 +23,19 @@ import { Button, Callout, CopyButton, IconButton, Segmented, useToast } from './
 type Mode = 'direct' | 'agent' | 'chat';
 let cached: Promise<ProviderStatus[]> | null = null;
 /** AI programs installed on this computer (checked once per page session). */
+/** Chat apps connected over MCP (checked when needed). */
+function useConnectedApps(id: string, active: boolean) {
+  const [apps, setApps] = useState<McpAppStatus[]>([]);
+  useEffect(() => {
+    if (!active) return;
+    api<McpAppStatus[]>(`/${id}/ai/apps`).then(
+      (l) => setApps(l.filter((a) => a.connected)),
+      () => setApps([]),
+    );
+  }, [id, active]);
+  return apps;
+}
+
 export function useProviders(id: string, refresh = 0) {
   const [list, setList] = useState<ProviderStatus[] | null>(null);
   useEffect(() => {
@@ -157,6 +170,20 @@ export function AiTask<R>({
       void prepare();
     }
   };
+  // With a connected chat app, its result is loaded as soon as it arrives.
+  const apps = useConnectedApps(person, effective === 'agent');
+  useEffect(() => {
+    if (effective !== 'agent' || !job || !open || !apps.length) return;
+    const timer = setInterval(async () => {
+      const r = await api<{ ready: boolean }>(`${path}/status/${task}`).catch(() => ({ ready: false }));
+      if (r.ready) {
+        clearInterval(timer);
+        void load();
+      }
+    }, 3000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effective, job, open, apps.length, path, task]);
   const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 
   if (aiMode === 'off')
@@ -309,8 +336,46 @@ export function AiTask<R>({
       {effective === 'chat' && <p className="muted small">{t('ai.chatExplained')}</p>}
       {effective === 'agent' && <p className="muted small">{t('ai.agentExplained')}</p>}
       {effective !== 'direct' && !job && <p className="muted">{t('aiTask.preparing')}</p>}
-      {effective === 'agent' && job && (
+      {effective === 'agent' && job && apps.length > 0 && (
         <ol className="steps">
+          <li>
+            <div className="stack-sm">
+              <b>{t('aiTask.askConnectedApp', { names: apps.map((a) => a.name).join(' / ') })}</b>
+              <div className="code">
+                <code>{t('aiConnect.doTasksPhrase')}</code>
+                <CopyButton
+                  text={t('aiConnect.doTasksPhrase')}
+                  label={t('common.copy')}
+                  done={t('common.copied')}
+                />
+              </div>
+            </div>
+          </li>
+          <li>
+            <div className="stack-sm">
+              <b className="row" style={{ gap: 8 }}>
+                <Loader2 className="spin" size={16} aria-hidden />
+                {t('aiTask.waitingForApp')}
+              </b>
+              <div>
+                <Button size="sm" variant="ghost" loading={busy} onClick={() => load()}>
+                  {t('aiTask.loadResult')}
+                </Button>
+              </div>
+            </div>
+          </li>
+        </ol>
+      )}
+      {effective === 'agent' && job && apps.length === 0 && (
+        <ol className="steps">
+          <li>
+            <div>
+              <b>{t('aiTask.connectAppHint')}</b>{' '}
+              <Link className="small" href={`/p/${person}/settings#ia`}>
+                {t('ai.howToConnect')}
+              </Link>
+            </div>
+          </li>
           <li>
             <div>
               <b>{t('aiTask.openTheCvmakerFolder')}</b>

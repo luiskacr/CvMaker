@@ -46,7 +46,7 @@ const STRATEGIES: Record<string, CliStrategy> = {
     ];
     const r = await runProcess(bin, args, { input: prompt, cwd, signal: o.signal });
     if (r.code !== 0 && !r.stdout.trim()) throw failure('claude', r);
-    return extractAnswer(r.stdout);
+    return extractAnswer(r.stdout, 'claude');
   },
 
   async codex(bin, prompt, _schema, o, cwd) {
@@ -67,7 +67,7 @@ const STRATEGIES: Record<string, CliStrategy> = {
     const answer = await readFile(answerFile, 'utf8').catch(() => '');
     if (r.code === 0 && answer.trim()) return answer;
     if (r.code !== 0 && !r.stdout.trim()) throw failure('codex', r);
-    return extractAnswer(r.stdout);
+    return extractAnswer(r.stdout, 'codex');
   },
 
   async gemini(bin, prompt, _schema, o, cwd) {
@@ -82,7 +82,7 @@ const STRATEGIES: Record<string, CliStrategy> = {
     ];
     const r = await runProcess(bin, args, { input: prompt, cwd, signal: o.signal });
     if (r.code !== 0 && !r.stdout.trim()) throw failure('gemini', r);
-    return extractAnswer(r.stdout);
+    return extractAnswer(r.stdout, 'gemini');
   },
 
   async agy(bin, prompt, schema, o, cwd) {
@@ -101,7 +101,7 @@ const STRATEGIES: Record<string, CliStrategy> = {
     const input = `${JSON.stringify({ event: 'user', message: { content: prompt } })}\n`;
     const r = await runProcess(bin, args, { input, cwd, signal: o.signal });
     if (r.code !== 0 && !r.stdout.trim()) throw failure('agy', r);
-    return extractAnswer(r.stdout);
+    return extractAnswer(r.stdout, 'agy');
   },
 
   // GitHub Copilot CLI: the prompt goes on stdin (with -p, piped input is context). Without permission
@@ -123,7 +123,7 @@ const STRATEGIES: Record<string, CliStrategy> = {
     ];
     const r = await runProcess(bin, args, { input: prompt, cwd, signal: o.signal });
     if (r.code !== 0 && !r.stdout.trim()) throw failure('copilot', r);
-    return extractAnswer(r.stdout);
+    return extractAnswer(r.stdout, 'copilot');
   },
 
   async grok(bin, prompt, _schema, o, cwd) {
@@ -142,7 +142,7 @@ const STRATEGIES: Record<string, CliStrategy> = {
     ];
     const r = await runProcess(bin, args, { cwd, signal: o.signal });
     if (r.code !== 0 && !r.stdout.trim()) throw failure('grok', r);
-    return extractAnswer(r.stdout);
+    return extractAnswer(r.stdout, 'grok');
   },
 };
 
