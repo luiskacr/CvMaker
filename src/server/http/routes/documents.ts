@@ -19,6 +19,7 @@ import { cvToPdf, letterToPdf, pdfText } from '../../documents/pdf.ts';
 import { readUpload } from '../../documents/upload.ts';
 import { writeData } from '../../storage/store.ts';
 import { loadTaskResult, prepareTask, runTask } from '../../ai/tasks.ts';
+import { taskResultReady } from '../../services/agent-tasks.ts';
 import { taskScopeOf, type DocumentScope } from '../document-scope.ts';
 import { aiHeaders, binary, download, json, notFound, ok, readJson, readJsonStrict } from '../respond.ts';
 import type { RouteContext, Router } from '../router.ts';
@@ -114,4 +115,11 @@ export function registerDocumentRoutes(
   taskRoute('task');
   taskRoute('run');
   taskRoute('result');
+  // The app waits for a connected chat app or agent to finish a task.
+  router.get(route('status/:task'), async (ctx) => {
+    const scope = await resolve(ctx);
+    const task = ctx.params.task;
+    if (scope.kind !== 'cv' || !isTask(task, !!scope.job)) return notFound();
+    return json({ ready: await taskResultReady(taskScopeOf(scope).base, task) });
+  });
 }

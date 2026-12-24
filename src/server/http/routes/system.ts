@@ -1,11 +1,14 @@
 /**
  * Endpoints outside a person:
- *   /agent/inbox    API for external agents (token required): propose a job and check its status. It never reads profiles.
+ *   /agent/inbox    API for external agents (token required): propose a job and check its status.
+ *   /agent/tasks    API for chat apps and agents the person connected (token required): list the AI tasks the
+ *                   person left for them, read one, send back its result (validated; reviewed in the app).
  *   /data/...       export and import of people's data.
  *   /markets        the catalog of countries/regions and their job sites (bundled plus custom).
  */
 import { UserError } from '../../errors.ts';
 import { exportZip, importZip } from '../../services/data-transfer.ts';
+import { getTask, listPendingTasks, submitTaskResult } from '../../services/agent-tasks.ts';
 import { checkAgentToken, propose, proposalStatus } from '../../services/inbox.ts';
 import { deleteCustomMarket, listMarkets, saveCustomMarket } from '../../services/markets.ts';
 import { timestamp } from '../../storage/store.ts';
@@ -22,6 +25,20 @@ export function registerSystemRoutes(router: Router) {
   router.get('/agent/inbox/:proposal', async ({ req, params }) => {
     await checkAgentToken(req);
     return json(await proposalStatus(params.proposal));
+  });
+
+  router.get('/agent/tasks', async ({ req }) => {
+    await checkAgentToken(req);
+    return json(await listPendingTasks());
+  });
+  router.get('/agent/tasks/:task', async ({ req, params }) => {
+    await checkAgentToken(req);
+    return json(await getTask(params.task));
+  });
+  router.post('/agent/tasks/:task/result', async ({ req, params }) => {
+    await checkAgentToken(req);
+    const body = (await readJsonStrict(req)) as { result?: unknown; text?: unknown };
+    return json(await submitTaskResult(params.task, body.result ?? body.text));
   });
 
   router.get('/markets', ({ req }) => json(listMarkets(requestLanguage(req))));

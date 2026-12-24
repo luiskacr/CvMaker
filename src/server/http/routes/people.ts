@@ -18,6 +18,7 @@ import { renderPrompt } from '../../ai/prompts.ts';
 import { detectProviders, routeFromBody, runAi } from '../../ai/providers/index.ts';
 import { checkCompany } from '../../services/company-monitor.ts';
 import { addCalendarEvent, calendarEvents, toIcs } from '../../services/calendar.ts';
+import { connectMcpApp, disconnectMcpApp, listMcpApps } from '../../services/ai-apps.ts';
 import { decide, listInbox, mcpServerPath } from '../../services/inbox.ts';
 import { fetchPosting } from '../../services/job-fetcher.ts';
 import { jobPath, loadJobSummaries } from '../../storage/jobs.ts';
@@ -311,6 +312,17 @@ export function registerPeopleRoutes(router: Router) {
       signal: req.signal,
     });
     return json({ ok: /"ok"\s*:\s*true/.test(raw), ms: Date.now() - started, sample: raw.slice(0, 200) });
+  });
+  // Chat apps and agents connected over MCP: list, connect (writes CvMaker into their settings), disconnect.
+  router.get('/people/:id/ai/apps', async () => json(await listMcpApps()));
+  router.post('/people/:id/ai/apps/:app', async ({ params }) => {
+    await agentToken(); // The MCP server needs the token to exist.
+    await connectMcpApp(params.app);
+    return ok();
+  });
+  router.delete('/people/:id/ai/apps/:app', async ({ params }) => {
+    await disconnectMcpApp(params.app);
+    return ok();
   });
   const agentInfo = async (req: Request, renew: boolean) =>
     json({
