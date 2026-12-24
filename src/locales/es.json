@@ -1135,6 +1135,8 @@
     "yourData": "Sus datos"
   },
   "shell": {
+    "collapseMenu": "Contraer menú",
+    "expandMenu": "Expandir menú",
     "home": "Inicio",
     "navigation": "Navegación",
     "new": "nuevas",

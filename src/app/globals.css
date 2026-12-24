@@ -2062,3 +2062,87 @@ label.check input {
 .block {
   display: block;
 }
+
+/* Sidebar: the person row, the collapse button, and the smaller menu (icons only) */
+.person-row {
+  padding: 4px 8px 10px;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.sidebar-toggle {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--fg-muted);
+}
+.app {
+  transition: grid-template-columns 0.15s;
+}
+.app.collapsed {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.app.collapsed .sidebar {
+  padding-inline: 8px;
+}
+.app.collapsed .sidebar .brand,
+.app.collapsed .person-row,
+.app.collapsed .sidebar .nav {
+  justify-content: center;
+  padding-inline: 0;
+}
+.app.collapsed .person-row {
+  gap: 0;
+}
+/* Labels stay for screen readers; each icon shows its name on hover */
+.app.collapsed .nav-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app.collapsed .sidebar .nav {
+  position: relative;
+}
+.app.collapsed .sidebar .nav .badge {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 14px;
+}
+/* Mac desktop app: room for the window buttons above the collapsed menu */
+html[data-desktop='mac'] .app.collapsed {
+  grid-template-columns: 80px minmax(0, 1fr);
+}
+html[data-desktop='mac'] .app.collapsed .sidebar .brand {
+  margin: 0 -8px;
+  padding: 44px 0 12px;
+}
+/* Small windows: the menu slides in at full width, collapsed or not */
+@media (max-width: 900px) {
+  .app.collapsed {
+    grid-template-columns: 1fr;
+  }
+  .app.collapsed .nav-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .app.collapsed .sidebar .brand,
+  .app.collapsed .person-row,
+  .app.collapsed .sidebar .nav {
+    justify-content: flex-start;
+    padding-inline: 8px;
+  }
+  .sidebar-toggle {
+    display: none;
+  }
+}

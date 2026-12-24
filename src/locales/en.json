@@ -1135,6 +1135,8 @@
     "yourData": "Your data"
   },
   "shell": {
+    "collapseMenu": "Collapse menu",
+    "expandMenu": "Expand menu",
     "home": "Home",
     "navigation": "Navigation",
     "new": "new",

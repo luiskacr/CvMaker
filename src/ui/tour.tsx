@@ -8,27 +8,26 @@ import { driver, type DriveStep } from 'driver.js';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import type { MessageKey } from '../core/i18n.ts';
+import { NAV_STEPS } from '../core/tour.ts';
 import type { T } from './api.ts';
 import { usePerson } from './shell.tsx';
 
 const DONE = 'cvmaker.tour';
 
-/** [data-tour target, or null for a centered message], title, text. */
-const STEPS: [string | null, MessageKey, MessageKey][] = [
-  [null, 'tour.welcomeTitle', 'tour.welcomeText'],
-  ['nav/home', 'shell.home', 'tour.home'],
-  ['nav/profile', 'common.profile', 'tour.profile'],
-  ['nav/cv', 'tour.cvTitle', 'tour.cv'],
-  ['nav/jobs', 'common.jobs', 'tour.jobs'],
-  ['nav/search', 'common.search', 'tour.search'],
-  ['nav/inbox', 'common.inbox', 'tour.inbox'],
-  ['nav/calendar', 'common.calendar', 'tour.calendar'],
-  ['nav/career', 'common.career', 'tour.career'],
-  ['nav/analysis', 'common.analysis', 'tour.analysis'],
-  ['nav/settings', 'common.settings', 'tour.settings'],
-  ['nav/help', 'common.help', 'tour.help'],
-  ['ai-choice', 'tour.startTitle', 'tour.start'],
-];
+/**
+ * The tour's steps: a welcome, then the menu entries in the order they appear on screen (so it always goes
+ * one by one, top to bottom, even if the menu changes), then the first step of the guide.
+ */
+function tourSteps(): [string | null, MessageKey, MessageKey][] {
+  const menu = [...document.querySelectorAll<HTMLElement>('.sidebar [data-tour^="nav/"]')]
+    .map((el) => el.dataset.tour!)
+    .filter((target) => target in NAV_STEPS);
+  return [
+    [null, 'tour.welcomeTitle', 'tour.welcomeText'],
+    ...menu.map((target): [string, MessageKey, MessageKey] => [target, ...NAV_STEPS[target]]),
+    ['ai-choice', 'tour.startTitle', 'tour.start'],
+  ];
+}
 
 const visible = (selector: string) => {
   const el = document.querySelector<HTMLElement>(`[data-tour="${selector}"]`);
@@ -45,12 +44,12 @@ export function requestTour(show: boolean) {
 
 /** Starts the tour on the current page. */
 export function startTour(t: T) {
-  const steps: DriveStep[] = STEPS.filter(([target]) => !target || visible(target)).map(
-    ([target, title, text]) => ({
+  const steps: DriveStep[] = tourSteps()
+    .filter(([target]) => !target || visible(target))
+    .map(([target, title, text]) => ({
       ...(target ? { element: `[data-tour="${target}"]` } : {}),
       popover: { title: t(title), description: t(text) },
-    }),
-  );
+    }));
   const tour = driver({
     steps,
     showProgress: true,
