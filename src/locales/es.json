@@ -1318,10 +1318,15 @@
     "useAgent": "Usar modo agente"
   },
   "guide": {
+    "aiChoiceLater": "Puede cambiarlo cuando quiera en Ajustes.",
+    "aiChoiceText": "CvMaker funciona completo sin IA. La IA solo acelera tareas como importar su CV o analizar ofertas, y usted revisa todo antes de guardarlo.",
+    "aiChoiceTitle": "Primero: ¿quiere usar IA?",
+    "aiConnectText": "En Ajustes, elija el programa instalado y pulse «Probar».",
+    "aiConnectTitle": "Conecte su programa de IA",
     "aiOff": "La IA está desactivada. Todo lo esencial funciona igual.",
     "aiSkipped": "Omitió la parte con IA. Puede usar la IA cuando quiera desde cada pantalla.",
-    "aiText": "Con un chat que ya usa, con un programa en su computadora, o sin IA.",
-    "aiTitle": "Elija cómo usar la IA",
+    "aiText": "Es opcional: sin IA, con un chat que ya usa o con un programa en su computadora. Puede cambiarlo en Ajustes.",
+    "aiTitle": "Decida si quiere usar IA",
     "allStepsDone": "Listo: {step}. Terminó los primeros pasos; Inicio ahora muestra su búsqueda.",
     "analyzeText": "Compare cada requisito con su experiencia y adapte el CV sin inventar nada.",
     "analyzeTitle": "Analice una vacante y adapte su CV",

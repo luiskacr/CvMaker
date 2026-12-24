@@ -9,8 +9,11 @@ import {
   CalendarClock,
   Check,
   ChevronRight,
+  CircleOff,
   Hourglass,
   MailQuestion,
+  MessageSquare,
+  Plug,
   Plus,
   Search,
   type LucideIcon,
@@ -20,7 +23,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { businessDaysBetween } from '../../core/holidays.ts';
 import type { CalEvent } from '../../core/schema.ts';
 import { useMarkets } from '../markets.ts';
-import { AiBadge } from '../ai.tsx';
+import { AiBadge, useAiMode, type AiMode } from '../ai.tsx';
 import { api, type T } from '../api.ts';
 import { Badge, Button, Card, Empty, Meter } from '../kit.tsx';
 import { usePerson } from '../shell.tsx';
@@ -52,21 +55,25 @@ function Guide() {
   const done = g.essentials.filter((s) => s.done).length;
   return (
     <>
-      {g.next && (
-        <Link
-          href={`/p/${id}${g.next.href}`}
-          className="card row"
-          style={{ textDecoration: 'none', color: 'inherit', borderColor: 'var(--primary)' }}
-        >
-          <div className="grow">
-            <h2>{g.next.title}</h2>
-            <p className="muted">{g.next.text}</p>
-          </div>
-          <span className="btn primary">
-            {t('common.start')}
-            <ArrowRight aria-hidden />
-          </span>
-        </Link>
+      {g.aiUndecided ? (
+        <AiChoice />
+      ) : (
+        g.next && (
+          <Link
+            href={`/p/${id}${g.next.href}`}
+            className="card row"
+            style={{ textDecoration: 'none', color: 'inherit', borderColor: 'var(--primary)' }}
+          >
+            <div className="grow">
+              <h2>{g.next.title}</h2>
+              <p className="muted">{g.next.text}</p>
+            </div>
+            <span className="btn primary">
+              {t('common.start')}
+              <ArrowRight aria-hidden />
+            </span>
+          </Link>
+        )
       )}
       <Card
         title={t('guide.title')}
@@ -113,6 +120,38 @@ function Guide() {
         )}
       </Card>
     </>
+  );
+}
+
+/**
+ * First step: whether to use AI, answered right here. Everything works without AI; with a program, the next
+ * step opens Settings to connect it and test it.
+ */
+function AiChoice() {
+  const { t } = usePerson();
+  const [, setMode] = useAiMode();
+  const options: [AiMode, string, string, LucideIcon][] = [
+    ['off', t('ai.modeOff'), t('ai.modeOffHint'), CircleOff],
+    ['chat', t('ai.modeChat'), t('ai.modeChatHint'), MessageSquare],
+    ['auto', t('ai.modeAuto'), t('ai.modeAutoHint'), Plug],
+  ];
+  return (
+    <section className="card" style={{ borderColor: 'var(--primary)' }} data-tour="ai-choice">
+      <h2 className="row" style={{ gap: 8 }}>
+        {t('guide.aiChoiceTitle')} <AiBadge t={t} />
+      </h2>
+      <p className="muted">{t('guide.aiChoiceText')}</p>
+      <div className="choice-grid">
+        {options.map(([mode, label, hint, Icon]) => (
+          <button key={mode} type="button" className="choice" onClick={() => setMode(mode)}>
+            <Icon aria-hidden />
+            <b>{label}</b>
+            <span className="small muted">{hint}</span>
+          </button>
+        ))}
+      </div>
+      <p className="small muted">{t('guide.aiChoiceLater')}</p>
+    </section>
   );
 }
 

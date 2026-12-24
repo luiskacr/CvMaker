@@ -1,2 +1,7 @@
+# Keep LF line endings on every platform (Prettier and the tests expect them, also on Windows).
+* text=auto eol=lf
+*.png binary
+*.icns binary
+*.ico binary
 *.bat text eol=crlf
-*.command text eol=lf
+*.cmd text eol=crlf

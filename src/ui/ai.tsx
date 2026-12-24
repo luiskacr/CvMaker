@@ -8,9 +8,10 @@
  */
 import { Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import type { AiMode } from '../core/guide.ts';
 import type { T } from './api.ts';
 
-export type AiMode = 'off' | 'chat' | 'auto' | 'agent';
+export type { AiMode };
 const KEY = 'cvmaker.aiMode';
 const EVENT = 'cvmaker-ai-mode';
 

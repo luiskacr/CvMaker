@@ -1318,10 +1318,15 @@
     "useAgent": "Use agent mode"
   },
   "guide": {
+    "aiChoiceLater": "You can change it any time in Settings.",
+    "aiChoiceText": "CvMaker works fully without AI. AI only speeds up tasks such as importing your CV or analyzing postings, and you review everything before it is saved.",
+    "aiChoiceTitle": "First: do you want to use AI?",
+    "aiConnectText": "In Settings, choose the installed program and press “Test”.",
+    "aiConnectTitle": "Connect your AI program",
     "aiOff": "AI is turned off. All the essentials work the same.",
     "aiSkipped": "You skipped the AI part. You can use AI whenever you want from each screen.",
-    "aiText": "With a chat you already use, a program on your computer, or no AI.",
-    "aiTitle": "Choose how to use AI",
+    "aiText": "It is optional: no AI, a chat you already use, or a program on your computer. You can change it in Settings.",
+    "aiTitle": "Decide whether to use AI",
     "allStepsDone": "Done: {step}. You finished getting started; Home now shows your search.",
     "analyzeText": "Compare each requirement with your experience and tailor the CV without inventing anything.",
     "analyzeTitle": "Analyze a job and tailor your CV",

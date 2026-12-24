@@ -36,6 +36,7 @@ import {
   useConfirm,
   useToast,
 } from '../kit.tsx';
+import { markAiTested } from '../onboarding.tsx';
 import { SaveState, usePerson } from '../shell.tsx';
 
 export function SettingsPage() {
@@ -121,6 +122,7 @@ function AiConnections() {
         provider: p,
         model: models[p] ?? '',
       });
+      if (r.ok) markAiTested(p);
       setTest((x) => ({
         ...x,
         [p]: {
