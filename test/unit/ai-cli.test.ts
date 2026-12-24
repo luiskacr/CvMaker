@@ -160,3 +160,27 @@ describe('AI command-line programs', () => {
     }
   });
 });
+
+describe('Windows .cmd shims are never run through cmd.exe with untrusted text', () => {
+  it('reads the script that npm and pnpm shims start', async () => {
+    const { shimScript } = await import('../../src/server/ai/providers/process.ts');
+    const npm =
+      '@ECHO off\r\nGOTO start\r\n:start\r\nSETLOCAL\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n';
+    assert.equal(
+      shimScript(npm, 'C:\\npm'),
+      path.join('C:\\npm', 'node_modules\\@openai\\codex\\bin\\codex.js'),
+    );
+    assert.equal(
+      shimScript('@"node" "%~dp0claude-fake.mjs" %*', 'D:\\x'),
+      path.join('D:\\x', 'claude-fake.mjs'),
+    );
+    assert.equal(shimScript('@echo off\r\nsome-other.exe %*', 'C:\\x'), null);
+  });
+
+  it('refuses untrusted text for a shim it cannot read', { skip: !windows }, async () => {
+    const { runProcess } = await import('../../src/server/ai/providers/process.ts');
+    const odd = path.join(bin, 'odd.cmd');
+    writeFileSync(odd, '@echo off\r\nexit /b 0\r\n');
+    await assert.rejects(runProcess(odd, ['text with "quotes" & more'], { cwd: root }), /cannot start/);
+  });
+});

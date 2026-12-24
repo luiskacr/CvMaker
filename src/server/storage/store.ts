@@ -105,7 +105,8 @@ export async function readOptional<T>(
  * Strings and bytes are written as they are; objects as JSON or YAML depending on the extension.
  */
 export async function writeData(file: string, value: unknown) {
-  await mkdir(path.dirname(file), { recursive: true });
+  // Personal data: folders and files only for this account (POSIX; Windows keeps the user's own folder ACL).
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   const tmp = `${file}.${randomUUID()}.tmp`;
   const content =
     typeof value === 'string' || value instanceof Uint8Array
@@ -113,7 +114,7 @@ export async function writeData(file: string, value: unknown) {
       : file.endsWith('.json')
         ? JSON.stringify(value, null, 2)
         : stringify(value);
-  await writeFile(tmp, content);
+  await writeFile(tmp, content, { mode: 0o600 });
   await rename(tmp, file);
 }
 

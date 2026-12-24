@@ -1,7 +1,7 @@
 /** Finding and running AI command-line programs safely. */
 import { execFile, spawn } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { access, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { PROVIDERS } from '../../../core/ai-providers.ts';
@@ -89,38 +89,76 @@ function whereOnWindows(name: string): Promise<string | null> {
   );
 }
 
-/** Windows .cmd/.bat shims can only run through the shell. */
+/** Windows .cmd/.bat shims would need cmd.exe, which re-parses arguments (see `windowsLaunch`). */
 export const needsShell = (bin: string) => IS_WINDOWS && /\.(cmd|bat)$/i.test(bin);
 
 export type ProcessOutput = { code: number | null; stdout: string; stderr: string };
+type Launch = { command: string; args: string[]; env: Record<string, string> };
 
 /**
- * Runs a program without a shell, so arguments are never interpreted. The only exception is Windows
- * .cmd shims, which never receive text typed by the person (the prompt always goes through stdin).
+ * The script an npm or pnpm .cmd shim starts, e.g. `"%dp0%\node_modules\@openai\codex\bin\codex.js" %*`.
+ * Null when the shim has another shape.
  */
-export function runProcess(
+export function shimScript(text: string, dir: string): string | null {
+  const m = /"%(?:~dp0|dp0%)\\?([^"%]+?\.[cm]?js)"/i.exec(text);
+  return m ? path.join(dir, m[1]) : null;
+}
+
+/**
+ * On Windows, cmd.exe re-parses the arguments of a .cmd/.bat file ("BatBadBut"): text from a posting or
+ * an email could break out of its quotes and run commands. So CvMaker never runs a shim through the shell
+ * with untrusted text: it reads the shim and starts its script with Node directly. The Node it uses is the
+ * one next to the shim, the one in PATH, or (desktop app) its own engine.
+ */
+async function windowsLaunch(bin: string): Promise<Launch | null> {
+  const script = shimScript(await readFile(bin, 'utf8').catch(() => ''), path.dirname(bin));
+  if (!script) return null;
+  const local = path.join(path.dirname(bin), 'node.exe');
+  const node =
+    (await access(local).then(
+      () => local,
+      () => null,
+    )) ?? (await findBinary('node'));
+  if (node) return { command: node, args: [script], env: {} };
+  const engine = process.env.CVMAKER_NODE;
+  return engine ? { command: engine, args: [script], env: { ELECTRON_RUN_AS_NODE: '1' } } : null;
+}
+
+/** What may go through cmd.exe when a shim cannot be read: no quotes, %, !, ^, &, |, <, >, newlines. */
+const SHELL_SAFE = /^[A-Za-z0-9 _@+=:,./\\-]*$/;
+
+/**
+ * Runs a program without a shell, so arguments are never interpreted. Windows .cmd shims are started
+ * through their script (see `windowsLaunch`); one that cannot be read only runs with plain arguments.
+ */
+export async function runProcess(
   bin: string,
   args: string[],
   options: { input?: string; cwd: string; signal?: AbortSignal; timeout?: number },
 ): Promise<ProcessOutput> {
+  let launch: Launch = { command: bin, args: [], env: {} };
+  let shell = false;
+  if (needsShell(bin)) {
+    const direct = await windowsLaunch(bin);
+    if (direct) launch = direct;
+    else if (args.every((a) => SHELL_SAFE.test(a))) shell = true;
+    else throw new UserError('errors.unsafeShim', { name: path.basename(bin) });
+  }
   return new Promise((resolve, reject) => {
-    const shell = needsShell(bin);
     const env = {
       ...process.env,
+      ...launch.env,
       PATH: [path.dirname(bin), process.env.PATH].join(path.delimiter),
       NO_COLOR: '1',
       CI: '1',
     };
-    const child = spawn(
-      shell ? `"${bin}"` : bin,
-      shell ? args.map((a) => `"${a.replace(/"/g, '""')}"`) : args,
-      {
-        cwd: options.cwd,
-        env,
-        shell,
-        windowsHide: true,
-      },
-    );
+    const all = [...launch.args, ...args];
+    const child = spawn(shell ? `"${bin}"` : launch.command, shell ? all.map((a) => `"${a}"`) : all, {
+      cwd: options.cwd,
+      env,
+      shell,
+      windowsHide: true,
+    });
     let stdout = '';
     let stderr = '';
     let settled = false;

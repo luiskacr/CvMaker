@@ -6,6 +6,9 @@ import { UserError } from '../errors.ts';
 import { createUniqueDir, dataDir, listPeople, personPath, SAFE_ID } from '../storage/store.ts';
 
 const MAX_IMPORT_BYTES = 1e9;
+const MAX_FILE_BYTES = 100e6;
+/** Largest .zip accepted (compressed). */
+export const MAX_ZIP_BYTES = 500e6;
 
 async function walk(dir: string, rel = ''): Promise<[relative: string, absolute: string][]> {
   const out: [string, string][] = [];
@@ -37,14 +40,23 @@ export async function exportZip(only?: string): Promise<Uint8Array> {
 /** Imports an exported .zip. A person who already exists comes in as a new copy: data is never overwritten. */
 export async function importZip(data: Uint8Array): Promise<{ id: string; from: string }[]> {
   let files: Record<string, Uint8Array>;
+  // Sizes are checked before anything is decompressed, so a "zip bomb" cannot fill the memory. Pending AI
+  // tasks and their results are not imported: a crafted file could plant instructions for connected apps.
+  let total = 0;
+  let tooLarge = false;
   try {
-    files = unzipSync(data);
+    files = unzipSync(data, {
+      filter: (f) => {
+        total += f.originalSize;
+        if (total > MAX_IMPORT_BYTES || f.originalSize > MAX_FILE_BYTES) tooLarge = true;
+        return !tooLarge && !/\/(tasks|results)\//.test(f.name);
+      },
+    });
   } catch {
     throw new UserError('errors.notZip');
   }
+  if (tooLarge) throw new UserError('errors.exportTooLarge');
   if (!files['cvmaker.json']) throw new UserError('errors.notExport');
-  const total = Object.values(files).reduce((sum, f) => sum + f.length, 0);
-  if (total > MAX_IMPORT_BYTES) throw new UserError('errors.exportTooLarge');
 
   const byPerson = new Map<string, [string, Uint8Array][]>();
   for (const [name, content] of Object.entries(files)) {

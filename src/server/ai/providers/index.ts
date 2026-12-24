@@ -46,11 +46,17 @@ const TRY_NEXT = new Set<string>([
   'errors.chooseAi',
 ]);
 
+/** Model names go to the AI program as an argument: only the characters real model names use. */
+export const cleanModel = (m: unknown) => {
+  const model = String(m ?? '').trim();
+  return /^[\w.:/@+-]{1,100}$/.test(model) ? model : '';
+};
+
 /** The route a request asks for: `route` (several programs in order) or the older single `provider`. */
 export function routeFromBody(body: Record<string, unknown>): AiRouteStep[] {
   const raw = Array.isArray(body.route) ? body.route : [{ id: body.provider, model: body.model }];
   return raw
-    .map((s) => ({ id: String(s?.id ?? ''), model: String(s?.model ?? '').slice(0, 100) }))
+    .map((s) => ({ id: String(s?.id ?? ''), model: cleanModel(s?.model) }))
     .filter((s) => registry.has(s.id))
     .slice(0, PROVIDERS.length);
 }
@@ -97,7 +103,7 @@ export async function runAi(
 ): Promise<string> {
   const provider = registry.get(providerId);
   if (!provider) throw new UserError('errors.chooseAi');
-  return provider.run(prompt, withoutMetaSchema(schema), options);
+  return provider.run(prompt, withoutMetaSchema(schema), { ...options, model: cleanModel(options.model) });
 }
 
 /** Read-only tools of Claude Code's mail connectors (Gmail and Outlook). */
@@ -133,7 +139,7 @@ export async function runMailSearch(
     '--allowedTools',
     MAIL_TOOLS.join(','),
     '--no-session-persistence',
-    ...(options.model ? ['--model', options.model] : []),
+    ...(cleanModel(options.model) ? ['--model', cleanModel(options.model)] : []),
   ];
   const r = await inEmptyFolder((cwd) =>
     runProcess(bin, args, { input: prompt, cwd, signal: options.signal }),

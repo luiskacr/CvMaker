@@ -140,6 +140,7 @@ Before connecting any AI, CvMaker shows what data is shared and with whom. Promp
 |---|---|
 | [Product](docs/product.md) | What CvMaker does and its principles |
 | [Architecture](docs/architecture.md) | Layers, patterns, data layout, AI and security |
+| [Security](docs/security.md) | How your data is protected, and the last security review |
 | [Development](docs/development.md) | Setup, tests, languages, markets, common changes |
 | [Design](docs/design.md) | Interface rules and components |
 | [Desktop app](docs/desktop.md) | Install and build installers |
