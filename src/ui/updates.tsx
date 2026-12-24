@@ -8,6 +8,7 @@ import { Download, ExternalLink, RefreshCw, RotateCw, Sparkles, X } from 'lucide
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import type { UpdateInfo } from '../core/updates.ts';
+import { APP_VERSION, isBeta } from '../core/version.ts';
 import { apiRoot } from './api.ts';
 import { Button, Callout, Card, Meter } from './kit.tsx';
 import { fmtDate } from './format.ts';
@@ -133,12 +134,17 @@ export function UpdatesCard() {
       <Card title={t('updates.title')}>
         <div className="row between">
           <span>
-            {t('updates.currentVersion')} <b>{info?.current ?? '—'}</b>
+            {t('updates.currentVersion')} <b>{info?.current ?? APP_VERSION}</b>
           </span>
           <Button size="sm" variant="ghost" icon={RefreshCw} loading={checking} onClick={() => check(true)}>
             {t('updates.checkNow')}
           </Button>
         </div>
+        {isBeta(info?.current ?? APP_VERSION) && (
+          <Callout tone="warning" title={t('updates.betaTitle')}>
+            {t('updates.betaBody')}
+          </Callout>
+        )}
         {error && <Callout tone="warning" title={error} />}
         {info && !info.available && !error && <p className="small muted">{t('updates.upToDate')}</p>}
         {info?.available && (

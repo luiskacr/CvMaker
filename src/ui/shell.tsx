@@ -40,6 +40,7 @@ import { DEFAULT_LANG, translator } from '../core/i18n.ts';
 import { api, setApiLanguage, type T } from './api.ts';
 import { initials } from './format.ts';
 import { ProgressWatcher } from './onboarding.tsx';
+import { APP_VERSION, isBeta } from '../core/version.ts';
 import { FirstRunTour, ShowMe } from './tour.tsx';
 import { UpdateBanner } from './updates.tsx';
 import { Logo } from './Logo.tsx';
@@ -207,6 +208,11 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
           <Link href="/" className="brand" style={{ color: 'inherit', textDecoration: 'none' }}>
             <Logo size={24} />
             <span className="nav-label">CvMaker</span>
+            {isBeta() && (
+              <span className="beta-badge nav-label" title={t('shell.betaHint', { version: APP_VERSION })}>
+                {t('shell.beta')}
+              </span>
+            )}
           </Link>
           {d && (
             <div className="row person-row" title={collapsed ? d.config.name : undefined}>
@@ -240,6 +246,14 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
             {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
             <span className="nav-label">{collapsed ? t('shell.expandMenu') : t('shell.collapseMenu')}</span>
           </button>
+          <Link
+            href={`/p/${id}/settings#updates`}
+            className="app-version nav-label"
+            title={isBeta() ? t('shell.betaHint', { version: APP_VERSION }) : undefined}
+          >
+            {t('shell.version', { version: APP_VERSION })}
+            {isBeta() && ` · ${t('shell.beta')}`}
+          </Link>
         </aside>
         {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden />}
         <div className="main">

@@ -1,3 +1,6 @@
+> [!WARNING]
+> **Beta.** CvMaker {{version}} is still in development: expect bugs and changes between versions. Keep a copy of your data (Settings → Your data) and [report what you find](https://github.com/luiskacr/CvMaker/issues/new/choose).
+
 ## Download
 
 | System | File |

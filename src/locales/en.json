@@ -1147,6 +1147,8 @@
     "yourData": "Your data"
   },
   "shell": {
+    "beta": "Beta",
+    "betaHint": "CvMaker {version} is a beta: still in development.",
     "collapseMenu": "Collapse menu",
     "expandMenu": "Expand menu",
     "home": "Home",
@@ -1157,7 +1159,8 @@
     "retry": "Retry",
     "saved": "Saved",
     "saving": "Saving…",
-    "switchProfile": "Switch profile"
+    "switchProfile": "Switch profile",
+    "version": "Version {version}"
   },
   "templates": {
     "classicName": "Classic chronological",
@@ -1532,6 +1535,8 @@
     "auto": "Check for updates automatically",
     "autoHint": "Once a day, CvMaker asks GitHub whether there is a new version. It sends none of your data.",
     "bannerText": "A new version of CvMaker is available ({version}).",
+    "betaBody": "It works, but it is still in development: it may have bugs and change between versions. Download a copy of your data now and then (Settings → Your data) and tell us what you find on GitHub.",
+    "betaTitle": "CvMaker is a beta",
     "checkNow": "Check for updates",
     "currentVersion": "Installed version:",
     "dismiss": "Hide this notice",

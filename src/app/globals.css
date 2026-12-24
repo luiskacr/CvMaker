@@ -2274,3 +2274,30 @@ html[data-desktop='mac'] .app.collapsed .sidebar .brand {
     margin: 12px 12px 0;
   }
 }
+
+/* Beta badge next to the brand, and the version at the bottom of the sidebar */
+.beta-badge {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+}
+.app-version {
+  display: block;
+  padding: 6px 8px 2px;
+  font-size: 11px;
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+.app-version:hover {
+  color: var(--fg);
+}
+.app.collapsed .app-version,
+.app.collapsed .beta-badge {
+  display: none;
+}

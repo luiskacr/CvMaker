@@ -7,6 +7,7 @@
 **Your job search, organized.** Evidence-backed CVs, every application tracked, and AI only when you want it.
 Everything runs on your computer.
 
+[![Status: beta](https://img.shields.io/badge/status-beta-orange)](#status-beta)
 [![Release](https://img.shields.io/github/v/release/luiskacr/CvMaker?color=17634d)](https://github.com/luiskacr/CvMaker/releases/latest)
 [![CI](https://github.com/luiskacr/CvMaker/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/luiskacr/CvMaker/actions/workflows/ci.yml)
 [![Node 24](https://img.shields.io/badge/node-24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org)
@@ -21,6 +22,11 @@ Everything runs on your computer.
 <img src="docs/images/dashboard.png" alt="CvMaker home: application stages, what to do today, the next 14 days and recent jobs" width="900" />
 
 </div>
+
+<a id="status-beta"></a>
+
+> [!WARNING]
+> **CvMaker is a beta (0.x).** It works and is used every day, but it is still in development: expect bugs, and things may change between versions. Download a copy of your data now and then (Settings → Your data), and please [report what you find](https://github.com/luiskacr/CvMaker/issues/new/choose). Version 1.0 will mark the first stable release.
 
 ## Why CvMaker
 
