@@ -48,10 +48,16 @@ export const format = (text: string, params?: Params) =>
 /** The text for a key in a language, with placeholders filled. */
 export type Translate = (key: MessageKey, params?: Params) => string;
 
-export const translator =
-  (lang: Lang): Translate =>
-  (key, params) =>
-    format(lookup(lang, key) ?? lookup(DEFAULT_LANG, key) ?? String(key ?? ''), params);
+const translators = new Map<Lang, Translate>();
+/** The translate function of a language. The same function every time, so React effects can depend on it. */
+export function translator(lang: Lang): Translate {
+  let t = translators.get(lang);
+  if (!t) {
+    t = (key, params) => format(lookup(lang, key) ?? lookup(DEFAULT_LANG, key) ?? String(key ?? ''), params);
+    translators.set(lang, t);
+  }
+  return t;
+}
 
 /** A text to show later, in whatever language the reader uses. Core logic returns these instead of strings. */
 export type Message = { key: MessageKey; params?: Params };

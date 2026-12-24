@@ -104,6 +104,13 @@ Edit the Markdown file in `prompts/` and run `npm test`. To try it in the instal
 
 Add it to the matching module in `src/server/http/routes/`. Routes are matched in registration order, so register specific paths before generic ones. Add a flow test.
 
+### Add a manual topic or step
+
+1. Add the topic or step to `MANUAL` in `src/core/manual.ts`: `href` opens a page, `show` points at an element.
+2. Mark that element with `data-tour="<target>"` (`Card` takes `tour="<target>"`).
+3. Add its texts to every file in `src/locales/` (namespace `manual`).
+4. `test/unit/manual.test.ts` checks that every text, page and target exists.
+
 ### Add an AI provider
 
 Add it to `PROVIDERS` in `src/core/ai-providers.ts`, then add a strategy in `src/server/ai/providers/cli.ts` or `http.ts`.

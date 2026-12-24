@@ -143,7 +143,7 @@ function AiConnections() {
     ['auto', t('ai.modeAuto'), t('ai.modeAutoHint'), Plug],
   ];
   return (
-    <section id="ia">
+    <section id="ia" data-tour="settings-ai">
       <Card
         title={
           <span className="row" style={{ gap: 8 }}>
@@ -483,7 +483,7 @@ function DataCard() {
     setDesk((window as unknown as { cvmaker?: { dataDir: string; openData: () => void } }).cvmaker ?? null);
   }, []);
   return (
-    <Card title={t('settingsPage.yourData')}>
+    <Card title={t('settingsPage.yourData')} tour="settings-data">
       <p className="muted">{t('settingsPage.dataIntro')}</p>
       <div className="choice-grid">
         <a className="choice" href={`/api/data/export?person=${id}`} download>

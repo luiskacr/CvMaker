@@ -136,10 +136,15 @@ function AiChoice() {
     ['auto', t('ai.modeAuto'), t('ai.modeAutoHint'), Plug],
   ];
   return (
-    <section className="card" style={{ borderColor: 'var(--primary)' }} data-tour="ai-choice">
-      <h2 className="row" style={{ gap: 8 }}>
-        {t('guide.aiChoiceTitle')} <AiBadge t={t} />
-      </h2>
+    <Card
+      tour="ai-choice"
+      className="card-highlight"
+      title={
+        <span className="row" style={{ gap: 8 }}>
+          {t('guide.aiChoiceTitle')} <AiBadge t={t} />
+        </span>
+      }
+    >
       <p className="muted">{t('guide.aiChoiceText')}</p>
       <div className="choice-grid">
         {options.map(([mode, label, hint, Icon]) => (
@@ -151,7 +156,7 @@ function AiChoice() {
         ))}
       </div>
       <p className="small muted">{t('guide.aiChoiceLater')}</p>
-    </section>
+    </Card>
   );
 }
 

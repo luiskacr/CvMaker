@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+// driver.js styles first, so globals.css can restyle the tour with the app's colors.
+import 'driver.js/dist/driver.css';
 import './globals.css';
 // The favicon is src/app/icon.png (generated from the app icon by scripts/build-icon.mjs).
 export const metadata: Metadata = { title: 'CvMaker' };

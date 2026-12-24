@@ -6,6 +6,7 @@ import {
   FileText,
   Home,
   Inbox,
+  LifeBuoy,
   Menu,
   Search,
   Settings,
@@ -37,6 +38,7 @@ import { DEFAULT_LANG, translator } from '../core/i18n.ts';
 import { api, setApiLanguage, type T } from './api.ts';
 import { initials } from './format.ts';
 import { ProgressWatcher } from './onboarding.tsx';
+import { FirstRunTour, ShowMe } from './tour.tsx';
 import { Logo } from './Logo.tsx';
 import { Callout, IconButton, Skeleton, Toasts } from './kit.tsx';
 
@@ -168,7 +170,13 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
       current = href ? path.startsWith(full) : path === full;
     const n = href === '/inbox' ? inboxNew : 0;
     return (
-      <Link key={href} href={full} className="nav" aria-current={current ? 'page' : undefined}>
+      <Link
+        key={href}
+        href={full}
+        className="nav"
+        aria-current={current ? 'page' : undefined}
+        data-tour={`nav${href || '/home'}`}
+      >
         <I aria-hidden />
         <span className="grow">{label}</span>
         {n > 0 && (
@@ -204,6 +212,7 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
           <div className="grow" />
           <div className="sep" />
           {link(['/settings', t('common.settings'), Settings])}
+          {link(['/help', t('common.help'), LifeBuoy])}
           <Link href="/" className="nav">
             <Users aria-hidden />
             {t('shell.switchProfile')}
@@ -233,6 +242,8 @@ export function Shell({ id, children }: { id: string; children: ReactNode }) {
               }}
             >
               <ProgressWatcher />
+              <FirstRunTour />
+              <ShowMe />
               {children}
             </C.Provider>
           ) : (

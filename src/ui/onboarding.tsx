@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gettingStarted, type Step } from '../core/guide.ts';
-import { useAiMode } from './ai.tsx';
+import { AI_MODE_EVENT, useAiMode } from './ai.tsx';
 import { useToast } from './kit.tsx';
 import { usePerson } from './shell.tsx';
 
@@ -46,7 +46,12 @@ export function useGuide() {
     read();
     // Every component using the guide updates when one of them changes it.
     addEventListener(GUIDE_EVENT, read);
-    return () => removeEventListener(GUIDE_EVENT, read);
+    // Choosing a mode counts as deciding, even if it is the default one already in effect.
+    addEventListener(AI_MODE_EVENT, read);
+    return () => {
+      removeEventListener(GUIDE_EVENT, read);
+      removeEventListener(AI_MODE_EVENT, read);
+    };
   }, [read, aiMode]);
   const set = (key: string, value: string | null) => {
     if (value === null) localStorage.removeItem(key);
